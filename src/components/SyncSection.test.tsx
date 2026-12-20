@@ -92,6 +92,31 @@ describe('SyncSection', () => {
   })
 })
 
+describe('SyncSection — vỏ app native', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    history.replaceState(null, '', '/')
+    vi.stubEnv('VITE_NOTIONRAY_PLUGINS', '')
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  it('native, chưa có key → ô gốc server và ô dán key', async () => {
+    vi.stubGlobal('Capacitor', { isNativePlatform: () => true, getPlatform: () => 'android' })
+    setup()
+    expect(await screen.findByTestId('goc-server')).toBeInTheDocument()
+    expect(screen.getByTestId('dan-key')).toBeInTheDocument()
+  })
+
+  it('không native → đúng nhánh cũ, không có ô gốc server', () => {
+    setup()
+    expect(screen.getByTestId('dan-key')).toBeInTheDocument()
+    expect(screen.queryByTestId('goc-server')).toBeNull()
+  })
+})
+
 describe('SyncSection — sao chép key của máy này', () => {
   beforeEach(() => {
     localStorage.clear()

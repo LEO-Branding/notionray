@@ -1,5 +1,5 @@
 import { urlServer } from '../lib/gocServer'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useAppDispatch } from '../store/AppStoreProvider'
 import { createId } from '../utils/id'
 import { clearApiKey, readSyncSettings } from '../sync/syncStore'
@@ -10,6 +10,7 @@ import { xoaCacheNguoiDung } from '../sync/nguoiDungStore'
 import { t } from '../i18n'
 import { layDangNhap } from '../plugins/dangKy'
 import DangNhapBangKey from './DangNhapBangKey'
+import { laVoNative } from '../lib/voNative'
 import { dubbingBat } from './dubbing/cheDoDub'
 
 interface SyncSectionProps {
@@ -35,6 +36,8 @@ interface SyncSectionProps {
  * key cho máy này. CHỈ UI: lượt quay về `?sso=` xử lý ở `SsoExchange.tsx`
  * (mount cố định ở App) vì popover này thường ĐÓNG lúc quay về.
  */
+const DangNhapApp = lazy(() => import('../mobile/DangNhapApp'))
+
 function SyncSection({ onMoQuanLyKey, onMoQuanLyAudio, laAdmin = false }: SyncSectionProps) {
   const dangNhap = layDangNhap()
   const dispatch = useAppDispatch()
@@ -150,6 +153,10 @@ function SyncSection({ onMoQuanLyKey, onMoQuanLyAudio, laAdmin = false }: SyncSe
         >
           {t('dongBo.dangNhapLeo', { ten: dangNhap.ten })}
         </a>
+      ) : laVoNative() ? (
+        <Suspense fallback={null}>
+          <DangNhapApp />
+        </Suspense>
       ) : (
         <DangNhapBangKey />
       )}

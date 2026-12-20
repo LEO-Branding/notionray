@@ -30,6 +30,27 @@ export default {
     nhan: 'API key',
     dung: 'Dùng key này',
   },
+  app: {
+    gocNhan: 'Địa chỉ server',
+    gocLuu: 'Lưu',
+    gocSai: 'Nhập địa chỉ server dạng https://… (hoặc http://…), không kèm thành phần phụ.',
+    gocKhongToi:
+      'Không kết nối được server đó. Kiểm tra địa chỉ và mạng, và đảm bảo server đã liệt kê app này trong CORS_ORIGINS.',
+    dangNhapTrinhDuyet: 'Đăng nhập bằng trình duyệt',
+    maThietBi: 'Mã cần xác nhận trong trình duyệt: {ma}',
+    moLinkDuyet: 'Mở trang duyệt',
+    huy: 'Huỷ',
+    thuLai: 'Thử lại',
+    loi: {
+      'khong-bat-dau': 'Server không bắt đầu được phiên đăng nhập. Kiểm tra địa chỉ server rồi thử lại.',
+      'mat-mang': 'Không kết nối được server. Kiểm tra mạng rồi thử lại.',
+      'phan-hoi-sai': 'Server trả về phản hồi không mong đợi. Hãy thử lại.',
+      'ma-khong-con': 'Mã không còn hiệu lực. Thử lại để lấy mã mới.',
+      'da-giao': 'Phiên đăng nhập này đã được dùng. Thử lại để lấy phiên mới.',
+      'het-han': 'Phiên đăng nhập hết hạn trước khi được duyệt. Hãy thử lại.',
+      huy: 'Đã huỷ đăng nhập.',
+    },
+  },
   duyet: {
     loiMoDau: {
       saiDinhDang: 'Đường dẫn duyệt máy không hợp lệ — chạy lại lệnh notionray-mcp login --url <URL server của bạn> để lấy link mới.',

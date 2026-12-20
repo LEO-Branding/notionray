@@ -28,6 +28,27 @@ export default {
     nhan: 'API key',
     dung: 'Use this key',
   },
+  app: {
+    gocNhan: 'Server address',
+    gocLuu: 'Save',
+    gocSai: 'Enter the server address as https://… (or http://…) with no extra parts.',
+    gocKhongToi:
+      'Could not reach that server. Check the address and the connection, and make sure the server lists this app in CORS_ORIGINS.',
+    dangNhapTrinhDuyet: 'Sign in with the browser',
+    maThietBi: 'Code to confirm in the browser: {ma}',
+    moLinkDuyet: 'Open the approval page',
+    huy: 'Cancel',
+    thuLai: 'Try again',
+    loi: {
+      'khong-bat-dau': 'The server did not start a sign-in. Check the server address and try again.',
+      'mat-mang': 'Could not reach the server. Check your connection and try again.',
+      'phan-hoi-sai': 'The server sent an unexpected reply. Try again.',
+      'ma-khong-con': 'The code is no longer valid. Try again to get a new one.',
+      'da-giao': 'This sign-in was already used. Try again to get a new one.',
+      'het-han': 'The sign-in expired before it was approved. Try again.',
+      huy: 'Sign-in cancelled.',
+    },
+  },
   duyet: {
     loiMoDau: {
       saiDinhDang: 'The device approval link is not valid — run notionray-mcp login --url <your server URL> again to get a new link.',
