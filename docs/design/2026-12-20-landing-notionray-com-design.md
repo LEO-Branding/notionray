@@ -39,27 +39,32 @@ The audience is developers, self-hosters and people looking for an open-source, 
 | D4 | English at `/`, Vietnamese at `/vi/`, a visible language switch, no automatic redirect by `Accept-Language`. | Redirecting by browser language hides one version from crawlers and overrides a reader who picked a language on purpose. |
 | D5 | Images come from `docs/assets/` and `public/`; the build copies them into the output. | Copying the files into `site/`: two copies drift, and the README screenshots are the ones kept current. |
 | D6 | The star button is a plain link to the repository's stargazers page, with no live count. | A shields.io badge is a third-party request on every visit (breaks the no-third-party rule). A count fetched at build time goes stale between builds, because builds run only when the site changes. |
-| D7 | Fonts are the system UI stack; colours follow the app's light and dark palette, switched by `prefers-color-scheme` in CSS. | Loading Inter (the app's font) costs a font request and a possible layout shift for little gain on a page that is mostly text. A theme toggle needs JavaScript. |
+| D7 | Fonts are the system UI stack; the design is the approved "Workbench" mockup (option B), with colours as custom properties in light and dark, switched by `prefers-color-scheme` in CSS. | Loading Inter (the app's font) costs a font request and a possible layout shift for little gain on a page that is mostly text. A theme toggle needs JavaScript. |
 | D8 | The comparison row "Works with no server at all" is reworded to "Needs an account with a vendor", on the site and in both READMEs. | Keeping it: hosted apps now ship offline modes, so the row is no longer a safe fact. Dropping it: the "no account" point is true, checkable and part of the README's pitch. |
 
 ## 3. Page structure
 
 Both languages share this outline. Section `id`s are the same in both files, so `/#features` and `/vi/#features` point at the same thing.
 
-1. **Header** (`header`): logo (`favicon.svg`) and name, links to `#features`, `#compare`, `#self-host`, GitHub, and the language switch (`EN` / `VI`, each linking to the other page, `hreflang` set).
-2. **Hero** (`#top`): the README tagline as the `h1` ("Local-first notes and docs you can self-host."), the README sub-line under it, then three buttons:
+0. **Skip link** to `#main`, the first focusable element, visible on focus.
+1. **Header** (`header`): logo (`favicon.svg`) and name, links to `#features`, `#compare`, `#self-host`, GitHub, and the language switch (`EN` / `VI`, each linking to the other page, `hreflang` set; the current page carries `aria-current`). Sticky from 768 px wide.
+2. **Hero** (`#top`): a split layout (copy left, screenshot right, stacked on a phone). The copy column holds a small eyebrow ("Open source · Local-first"), the README tagline as the `h1` ("Local-first notes and docs you can self-host.", the last words highlighted with the yellow marker), the README sub-line under it, three buttons, and the README's star note ("If NotionRay is useful to you, a star helps other people find it."):
    - primary **Open the app** → `https://app.notionray.com`
    - secondary **Self-host** → `https://github.com/LEO-Branding/notionray/blob/main/docs/self-hosting.md` (the `/vi/` page links `self-hosting.vi.md`)
    - tertiary **Star on GitHub** → `https://github.com/LEO-Branding/notionray/stargazers`
 
-   Below the buttons, `spec-light.png` / `spec-dark.png` in a `<picture>` switched by `prefers-color-scheme`. This image is the largest contentful paint, so it is not lazy-loaded and carries `width` and `height`.
-3. **Demo** (`#demo`): `demo.gif`, `loading="lazy"`, with the README alt text. A GIF cannot be paused, so a `<picture>` serves a still image under reduced motion. Its `<source>` elements, in this order: `(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)` → `tracker-dark.png`; `(prefers-reduced-motion: reduce)` → `tracker-light.png`; the `<img>` fallback is `demo.gif`. One `alt` covers both images: "Editing pages in NotionRay: a flowchart inserted from the slash menu, or a progress tracker whose tables use formulas".
-4. **Why NotionRay** (`#why`): the four README points (your data stays with you, self-host in one command, built for AI agents, open source).
-5. **Features** (`#features`): the eight README feature cards, as a responsive grid.
+   The screenshot column shows `spec-light.png` / `spec-dark.png` in a `<picture>` switched by `prefers-color-scheme`, inside a drawn app-window frame (title bar with a decorative `app.notionray.com` URL pill, hidden from assistive technology). The frame overhangs a flat yellow block and runs off the right edge on wide screens. This image is the largest contentful paint, so it is not lazy-loaded, has `fetchpriority="high"` and carries `width` and `height`.
+3. **Demo** (`#demo`): on a pale yellow band, under a kicker ("Demo") and the heading "See it at work"; `demo.gif` in the same app-window frame, `loading="lazy"`, with the README alt text. A GIF cannot be paused, so a `<picture>` serves a still image under reduced motion. Its `<source>` elements, in this order: `(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)` → `tracker-dark.png`; `(prefers-reduced-motion: reduce)` → `tracker-light.png`; the `<img>` fallback is `demo.gif`. One `alt` covers both images: "Editing pages in NotionRay: a flowchart inserted from the slash menu, or a progress tracker whose tables use formulas".
+4. **Why NotionRay** (`#why`): the four README points (your data stays with you, self-host in one command, built for AI agents, open source) as four tiles, each with a line icon in a chip.
+5. **Features** (`#features`): the eight README feature cards as a bento grid under the heading "One app for notes, docs and data". The tables tile is large and carries `tracker-light.png` / `tracker-dark.png` (lazy, in the window frame); the sync tile is yellow and the AI tile is dark. One column on a phone, two from 768 px, four from 1024 px.
 6. **How it compares** (`#compare`): the README comparison table, with one row reworded (section 5), followed by the non-affiliation sentence (section 5).
 7. **Get started** (`#self-host`): three short blocks — try it in the browser (a link to the app, saying that pages stay in the browser and that only sync and sharing need sign-in; the README's clone-and-`npm run dev` steps are for contributors and stay in the README), self-host with Docker (the two commands from the README, then a link to the full guide), connect an AI agent (link to `mcp/README.md` and `docs/agent-api.md`).
-8. **Roadmap** (`#roadmap`): the README roadmap list.
+8. **Roadmap** (`#roadmap`): the README roadmap list as two columns, Done and Next. Each item has an icon (a tick or a dashed circle) and a visually hidden "Done:" / "Planned:" prefix, so the state does not depend on the icon.
 9. **Footer**: licences (AGPL-3.0-only for the app and server, MIT for the MCP server, both linked), links to Issues, `CONTRIBUTING.md`, `SECURITY.md`, the copyright line from the README, and the non-affiliation sentence again. The `/vi/` page links the Vietnamese variants wherever the repository has one: `docs/self-hosting.vi.md`, `mcp/README.vi.md`, `docs/agent-api.vi.md`, `CONTRIBUTING.vi.md`, `SECURITY.vi.md`.
+
+Every section has a short kicker label above its `h2` (Demo, Why, Features, Compare, Self-host, Roadmap), and one word or phrase of each heading carries the yellow highlighter (in dark mode: yellow text with a thin yellow underline band, so it stays readable). Kickers and the eyebrow are labels, not claims. The Vietnamese page translates them.
+
+Motion: buttons and tiles lift 3 px on hover, the app windows tilt 1 degree on hover, and the hero copy rises in once (300 ms plus short delays). Under `prefers-reduced-motion: reduce` there is no animation or transition and smooth scrolling is off, and the demo shows a still image (above).
 
 Every link to GitHub goes to `github.com/LEO-Branding/notionray`. The page has no form and no `<script>` other than one JSON-LD data block (section 6).
 
