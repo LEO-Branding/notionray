@@ -1,0 +1,5 @@
+{
+  "appId": "com.notionray.app",
+  "appName": "NotionRay",
+  "webDir": "../dist"
+}
