@@ -637,9 +637,9 @@ export function buildApp(deps: AppDeps): Hono<Env> {
         throw err
       }
       // Trần key ở đây KHÔNG được từ chối bằng
-      // 409 như `POST /api/keys`: user thường không có nút "Quản lý key" (ẩn
-      // với role user), nên 409 cứng khoá họ ngoài sync vĩnh viễn sau đúng 20
-      // lượt đăng nhập, không có đường tự gỡ nào từ UI. Thay vào đó XOAY — thu
+      // 409 như `POST /api/keys`: đăng nhập là đường tự động, người dùng không
+      // chủ động dọn key ở "Quản lý key", nên 409 cứng khoá họ ngoài sync sau
+      // đúng 20 lượt đăng nhập. Thay vào đó XOAY — thu
       // hồi key CŨ NHẤT trong số các key mang nhãn TỰ ĐỘNG (`NHAN_KEY_SSO_TU_DONG_RE`,
       // `listApiKeys` đã trả về sắp theo `created_at` tăng dần nên phần tử ĐẦU
       // TIÊN khớp nhãn là ứng viên đúng) rồi vẫn cấp key mới bình thường — KHÔNG
