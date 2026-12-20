@@ -56,6 +56,14 @@ export default {
       khongGhiDuoc:
         'The browser is in private mode, so it cannot keep the code through sign-in — after signing in, run notionray-mcp login --url <your server URL> again on your machine.',
     },
+    app: {
+      tieuDe: 'Allow the NotionRay app on your phone to sign in?',
+      chiBamKhi: 'Only click Allow if you just tapped sign in in the NotionRay app on your own phone.',
+      daCapKey: 'The app is approved — open it to finish signing in.',
+      moApp: 'Open the NotionRay app',
+      maTrungKhop: 'The code in the app must match this code:',
+      goLai: 'Retype the last 4 characters of the code to confirm it is the one shown in your own app.',
+    },
     tieuDe: 'Allow this machine to run the NotionRay MCP?',
     maTrungKhop: 'The code in your terminal must match this code:',
     chiBamKhi: 'Only click Allow if you just ran',

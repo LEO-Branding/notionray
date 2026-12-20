@@ -36,6 +36,7 @@ một dòng + một file; xoá cũng vậy.
 | S23 | Dubbing mobile 390×844: thanh tab `Video · Bookmark · ＋`, màn video xếp một cột, không editor/breadcrumb/bảng, thanh phát nền nằm trên thanh tab, Back về `?v=` | | `src/components/dubbing/**`, `src/App.tsx`, `src/blocknote/blocks/youtube/Player.tsx`, `src/components/phatNen/**` | web |
 | S24 | Dubbing bookmark: dán link → ★ Lưu → `?tab=bookmark` có một hàng "chưa lồng" (tiêu đề oEmbed), reload còn; mở hàng → `?yt=`, "Lồng tiếng" → POST task 201 và `?v=`; Back về danh sách thấy "đã lồng"; bỏ lưu một id khác; không editor | | `src/components/dubbing/**`, `src/collab/dubBookmark.ts`, `server/src/dubbingOembed.ts` | web |
 | S25 | Dubbing demo công khai: admin ghim → khách chưa đăng nhập thấy thẻ, mở xem phụ đề, đổi giọng, không editor, không gọi `/api/agent/`; bỏ ghim thì thẻ biến mất và link báo "Video demo không còn." | | `src/components/dubbing/**`, `server/src/dubbingDemo.ts`, `src/App.tsx` | web |
+| S26 | Device login from the app: tuApp approval shows the app link, poll hands out the key | | `src/components/DuyetThietBi.tsx`, `src/share/thietBiCho.ts`, `server/src/app.ts` | web |
 
 
 ## Chi tiết từng kịch bản
@@ -218,6 +219,14 @@ Mỗi mục: tiền điều kiện → các bước → kết quả mong đợi 
 - Chứng cứ: trace `e2e-artifacts/S25/trace.zip`.
 - Thứ tự: không ràng buộc.
 - Idempotent: có — trang, id video và id ghim ngẫu nhiên mỗi lượt; bỏ ghim chạy cả khi assert hỏng.
+
+### S26 — Đăng nhập thiết bị từ app
+- Tiền điều kiện: seed key (`HARNESS_SEED_KEY_SECRET`), server đang chạy. Không cần YouTube hay worker.
+- Bước: `POST /api/device/start { hostname: 'NotionRay-Android' }` → `userCode`, `deviceCode`. Đăng nhập bằng key seed, mở `/?thietBi=<userCode>&tuApp=1`, gõ 4 ký tự cuối vào `thiet-bi-xac-nhan`, bấm `thiet-bi-cho-phep`. Sau đó `POST /api/device/poll { deviceCode }`.
+- Mong đợi: hộp thoại hiện đúng mã, không nhắc `notionray-mcp login`; sau khi duyệt hộp thoại vẫn mở và `thiet-bi-mo-app` có `href="notionray://login"`; poll trả `trangThai = 'san_sang'` và `key` bắt đầu bằng `nk:`.
+- Chứng cứ: trace `e2e-artifacts/S26/trace.zip`.
+- Thứ tự: không ràng buộc.
+- Idempotent: có — mỗi lượt tự xin một mã thiết bị mới; key cấp ra nằm trong DB seed của lượt chạy.
 
 ## Nợ đã biết
 - 6 spec cũ (`two-tabs`, `public-share`, `tree-dnd`, `nested-trash`, `page-link`, `mobile-drawer`)
