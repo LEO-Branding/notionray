@@ -1,36 +1,131 @@
+<div align="center">
+
+<img src="public/favicon.svg" width="88" alt="NotionRay logo">
+
 # NotionRay
+
+**Local-first notes and docs you can self-host.**<br>
+A block editor, tables with formulas, diagrams, real-time sync and an API for AI agents, all in one open-source app.
 
 English | [Tiếng Việt](README.vi.md)
 
-NotionRay is a local-first notes and docs app (Vite, React 18, TypeScript). Documents are Yjs CRDTs stored in IndexedDB, so everything works offline in the browser. An optional self-hosted sync server adds multi-device sync, collaborative editing and public pages.
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+[![MCP server: MIT](https://img.shields.io/badge/MCP%20server-MIT-green)](mcp/LICENSE)
+[![verify](https://github.com/LEO-Branding/notionray/actions/workflows/verify.yml/badge.svg)](https://github.com/LEO-Branding/notionray/actions/workflows/verify.yml)
+![Node 22](https://img.shields.io/badge/node-22-339933?logo=node.js&logoColor=white)
+[![Docker Compose](https://img.shields.io/badge/self--host-Docker%20Compose-2496ED?logo=docker&logoColor=white)](docs/self-hosting.md)
+[![Stars](https://img.shields.io/github/stars/LEO-Branding/notionray?style=flat)](https://github.com/LEO-Branding/notionray/stargazers)
 
-NotionRay is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Notion Labs, Inc.
+<img src="docs/assets/demo.gif" width="860" alt="Creating a page in NotionRay: typing a title, then inserting a flowchart from the slash menu">
+
+⭐ *If NotionRay is useful to you, a star helps other people find it.*
+
+</div>
+
+## Why NotionRay
+
+- **Your data stays with you.** Every page is a [Yjs](https://yjs.dev) CRDT stored in the browser (IndexedDB). The app works fully offline; a server is optional.
+- **Self-host in one command.** `docker compose up` starts PostgreSQL, the sync server and the web app. Sync across devices, edit together in real time, publish read-only pages.
+- **Built for AI agents.** An HTTP API and an [MCP server](mcp/README.md) let Claude Code, Claude Desktop or any MCP client read and write your pages. AI writing in the editor uses your own OpenAI or Anthropic key.
+- **Open source.** AGPL-3.0 for the app and server, MIT for the MCP server. No account needed, no analytics.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/spec-dark.png">
+  <img src="docs/assets/spec-light.png" alt="A feature spec page in NotionRay with labels, a callout and a two-column section">
+</picture>
 
 ## Features
 
-- [BlockNote](https://www.blocknotejs.org/) editor: slash menu, drag handles, code blocks with syntax highlighting, Mermaid diagrams, charts, multi-column layouts and custom blocks.
-- Tables with formulas, typed columns, dropdown columns and colouring rules.
-- Sidebar page management: create, rename inline, delete and reorder pages by drag and drop. Light and dark themes follow `prefers-color-scheme`. Data saved by older versions in `localStorage` is upgraded automatically.
-- Page templates and a prompt library.
-- Sync across devices and real-time collaborative editing (Yjs + Hocuspocus), with an API key from your own server.
-- Public read-only pages at `/p/<slug>` and public forms with a response panel.
-- Version history, page labels, backlinks and a 2D/3D graph view of your pages.
-- AI writing in the editor, off until you set `LLM_API_KEY` on the server. `LLM_PROVIDER` is `openai` (default) or `anthropic`.
-- Agent HTTP API, an MCP server and device login, so AI agents can read and write pages (see [docs/agent-api.md](docs/agent-api.md)).
-- Optional AI dubbing for YouTube videos. It is off by default and needs an external worker (see [docs/dubbing-worker.md](docs/dubbing-worker.md)).
-- Import of a Notion export (`scripts/nhap-notion`), Markdown/JSON import and export, and PDF export.
-- English and Vietnamese UI.
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**✍️ Block editor**<br>
+A [BlockNote](https://www.blocknotejs.org/) editor with a slash menu, drag handles, toggles, callouts, multi-column layouts, code blocks with syntax highlighting, images, video and files.
+
+</td>
+<td width="50%" valign="top">
+
+**🧮 Tables with formulas**<br>
+Typed columns, dropdowns, colouring rules and spreadsheet-style formulas for totals, averages and progress.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**📊 Diagrams and charts**<br>
+Mermaid flowcharts, sequence and Gantt diagrams, plus Chart.js charts, written as text right in the page.
+
+</td>
+<td valign="top">
+
+**🔄 Sync and collaboration**<br>
+Real-time multi-device editing over WebSocket (Yjs + Hocuspocus), version history, and conflict-free merges after working offline.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**🌐 Public pages and forms**<br>
+Share any page or page tree as a read-only site at `/p/<slug>`, and collect answers with public forms.
+
+</td>
+<td valign="top">
+
+**🧠 Second brain**<br>
+Labels, backlinks, full-text search and a 2D/3D graph of how your pages link together.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**🤖 AI and agents**<br>
+AI writing in the editor (bring your own key), an agent HTTP API, an MCP server and device login for desktop agents.
+
+</td>
+<td valign="top">
+
+**📦 Import and export**<br>
+Import a Notion export, Markdown or JSON; export to Markdown, JSON or PDF. Page templates and a prompt library are built in.
+
+</td>
+</tr>
+</table>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/tracker-dark.png">
+  <img src="docs/assets/tracker-light.png" alt="A progress tracker page with phase and task tables whose percentages are computed by formulas">
+</picture>
+
+## How it compares
+
+| | NotionRay | Hosted notes apps (e.g. Notion) |
+| --- | --- | --- |
+| Source code | Open (AGPL-3.0) | Closed |
+| Where your data lives | Your browser, plus your own server if you add one | The vendor's cloud |
+| Self-hosting | Yes, Docker Compose | No |
+| Works with no server at all | Yes | No |
+| Cost | Free | Free tier and paid plans |
+
+NotionRay is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Notion Labs, Inc.
 
 ## Quick start
+
+### Try it in the browser
 
 Requirements: Node 22 and npm.
 
 ```bash
+git clone https://github.com/LEO-Branding/notionray.git
+cd notionray
 npm ci
 npm run dev
 ```
 
-This runs the app in the browser with local-only storage. Public pages (`/p/`) and sync need the server below; without it those requests fail.
+Open http://localhost:5173. Pages are stored in your browser. Public pages (`/p/`) and sync need the server below.
 
 ### Self-host with Docker
 
@@ -39,9 +134,26 @@ GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build
 docker compose exec server node server/dist/cli/taoKey.js --user <id> --admin
 ```
 
-Then open http://localhost:8080 and paste the key into the Sync section. Details: [docs/self-hosting.md](docs/self-hosting.md).
+Open http://localhost:8080 and paste the key into the Sync section of the sidebar. Configuration, HTTPS and backups: [docs/self-hosting.md](docs/self-hosting.md).
 
-### Sync server
+### Connect an AI agent
+
+Build the MCP server, sign in once, then register it in your agent's `.mcp.json`:
+
+```bash
+npm run build --prefix mcp && (cd mcp && npm link)
+notionray-mcp login --url https://notes.example.com
+```
+
+```json
+{ "mcpServers": { "notionray": {
+  "type": "stdio", "command": "notionray-mcp",
+  "env": { "NOTION_AGENT_URL": "https://notes.example.com" } } } }
+```
+
+The agent can then list, search, read, create and edit pages and table rows. Details: [mcp/README.md](mcp/README.md) and [docs/agent-api.md](docs/agent-api.md).
+
+### Run the sync server without Docker
 
 Requirements: PostgreSQL 16.
 
@@ -54,7 +166,7 @@ npm run build --prefix server
 node server/dist/index.js
 ```
 
-The server reads its settings from environment variables, not from a `.env` file by itself: load the file with your process manager or shell (for example `set -a; . server/.env; set +a`). `DATABASE_URL`, `BASE_URL` and `PUBLIC_SHELL_PATH` are required; every variable is documented in [`server/.env.example`](server/.env.example). From the repo root, use `PUBLIC_SHELL_PATH=./public.html` in dev, and set `DATA_DIR` to a writable directory (the default is `/var/lib/notion-test`). Relative paths are resolved against the directory you start the server from, so prefer absolute paths outside dev.
+The server reads its settings from environment variables, not from a `.env` file by itself: load the file with your process manager or shell (for example `set -a; . server/.env; set +a`). `DATABASE_URL`, `BASE_URL` and `PUBLIC_SHELL_PATH` are required; every variable is documented in [`server/.env.example`](server/.env.example). From the repo root, use `PUBLIC_SHELL_PATH=./public.html` in dev, and set `DATA_DIR` to a writable directory. Relative paths are resolved against the directory you start the server from, so prefer absolute paths outside dev.
 
 Create the first API key (prints the key once, reads `DATABASE_URL`):
 
@@ -62,11 +174,21 @@ Create the first API key (prints the key once, reads `DATABASE_URL`):
 node server/dist/cli/taoKey.js --user <id> [--email <email>] [--admin]
 ```
 
-In dev, set `BASE_URL=http://localhost:5173` (the Vite default port) so the server matches the page you open.
+In dev, set `BASE_URL=http://localhost:5173` (the Vite default port) so the server matches the page you open. The server listens on `PORT` (8787) for HTTP and `COLLAB_PORT` (8788) for the WebSocket; the Vite dev server proxies `/api` and `/sync` to them.
 
-Paste the key into the Sync section of the sidebar to connect the app to your server. The server listens on `PORT` (8787) for HTTP and `COLLAB_PORT` (8788) for the WebSocket; the Vite dev server proxies `/api` and `/sync` to them.
+Optional modules are switched on with environment variables, in pairs for the server and the client build: `NOTIONRAY_DUBBING` / `VITE_NOTIONRAY_DUBBING` for AI dubbing of YouTube videos (needs an external worker, see [docs/dubbing-worker.md](docs/dubbing-worker.md)) and `NOTIONRAY_PLUGINS` / `VITE_NOTIONRAY_PLUGINS` for plugins (see [docs/plugins.md](docs/plugins.md), for example a login plugin for single sign-on). Client variables (`VITE_*`) are inlined into the public bundle: never put a secret in them.
 
-Optional modules are switched on with environment variables, in pairs for the server and the client build: `NOTIONRAY_DUBBING` / `VITE_NOTIONRAY_DUBBING` for dubbing and `NOTIONRAY_PLUGINS` / `VITE_NOTIONRAY_PLUGINS` for plugins (see [docs/plugins.md](docs/plugins.md), for example a login plugin for single sign-on). Client variables (`VITE_*`) are inlined into the public bundle: never put a secret in them.
+## Roadmap
+
+- [x] Local-first editor, sync server, public pages and forms
+- [x] Agent HTTP API and MCP server
+- [x] English and Vietnamese UI
+- [x] Docker Compose self-hosting
+- [ ] Android and iOS apps (Capacitor shell around the web app)
+- [ ] Tagged releases and published container images
+- [ ] Project website
+
+Ideas and bug reports are welcome in [Issues](https://github.com/LEO-Branding/notionray/issues).
 
 ## Development
 
@@ -78,8 +200,6 @@ npm run lint     # oxlint
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow, and [docs/usage.md](docs/usage.md) for build analysis and test details.
-
-## Documentation
 
 | Document | What it covers |
 | --- | --- |
