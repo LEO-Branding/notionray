@@ -5,8 +5,11 @@ import {
   gocServer,
   quenCanhBaoChoTest,
   serverKhacOrigin,
+  hrefCongKhai,
+  tuyChonResolveFileUrl,
   urlCongKhai,
   urlServer,
+  urlTep,
   urlSync,
 } from './gocServer'
 
@@ -101,5 +104,24 @@ describe('gocServer', () => {
     expect(gocServer().http).toBe('https://a.example.com')
     vi.stubEnv('VITE_SERVER_URL', 'https://b.example.com')
     expect(gocServer().http).toBe('https://b.example.com')
+  })
+})
+
+describe('urlTep, hrefCongKhai, tuyChonResolveFileUrl', () => {
+  it('cùng origin: giữ nguyên đường tương đối, không khai resolveFileUrl', () => {
+    expect(urlTep('/api/files/abc')).toBe('/api/files/abc')
+    expect(hrefCongKhai('/p/x')).toBe('/p/x')
+    expect(tuyChonResolveFileUrl()).toBeUndefined()
+  })
+
+  it('khác origin: chỉ /api/files/ được giải ra gốc server', async () => {
+    vi.stubEnv('VITE_SERVER_URL', 'https://api.example.com')
+    expect(urlTep('/api/files/abc')).toBe('https://api.example.com/api/files/abc')
+    expect(urlTep('https://cdn.example.net/a.png')).toBe('https://cdn.example.net/a.png')
+    expect(urlTep('/p/x')).toBe('/p/x')
+    expect(hrefCongKhai('/p/x')).toBe('https://api.example.com/p/x')
+    await expect(tuyChonResolveFileUrl()!('/api/files/abc')).resolves.toBe(
+      'https://api.example.com/api/files/abc',
+    )
   })
 })

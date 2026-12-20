@@ -12,6 +12,7 @@ import { resolveFormulasInBlocks } from './formulaResolveBlocks';
 import { resolveSummariesInBlocks } from './formSummaryResolveBlocks';
 import { getPageLinkContext } from './pageLinkBridge';
 import { t } from '../i18n/dich';
+import { urlTep } from '../lib/gocServer';
 import { MONO_FONT_FAMILY, registerMonoFont, resetEmbeddedFontCache } from './pdfFonts';
 import { schema } from './schema';
 import type { Block } from './schema';
@@ -176,7 +177,7 @@ export function monoCodeStyle(val: boolean | undefined): { fontFamily?: string }
  */
 export async function resolvePdfAssetUrl(url: string): Promise<string> {
   if (url.startsWith('/') && !url.startsWith('//')) {
-    return new URL(url, window.location.origin).href;
+    return new URL(urlTep(url), window.location.origin).href;
   }
   return 'https://corsproxy.api.blocknotejs.org/corsproxy/?url=' + encodeURIComponent(url);
 }

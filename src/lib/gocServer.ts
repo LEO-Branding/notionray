@@ -70,6 +70,23 @@ export function serverKhacOrigin(): boolean {
   return http !== '' && new URL(http).origin !== location.origin
 }
 
+// URL file trong Y.Doc luôn tương đối (/api/files/<id>); giải ra gốc server
+// lúc tải. Chỉ đường của server mình: URL ngoài và đường khác giữ nguyên.
+export function urlTep(url: string): string {
+  return url.startsWith('/api/files/') ? urlServer(url) : url
+}
+
+// Link công khai /p/... đưa vào <a href>: khác origin thì phải đủ gốc server.
+export function hrefCongKhai(duong: string): string {
+  return serverKhacOrigin() ? urlCongKhai(duong) : duong
+}
+
+// Cùng origin thì `<img src>` dùng thẳng đường tương đối nên không khai
+// resolveFileUrl; khác origin thì đường tương đối trỏ sai chỗ.
+export function tuyChonResolveFileUrl(): ((url: string) => Promise<string>) | undefined {
+  return serverKhacOrigin() ? async (u) => urlTep(u) : undefined
+}
+
 export function quenCanhBaoChoTest(): void {
   daCanhBao.clear()
 }

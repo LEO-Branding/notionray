@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { THOI_HAN_TAI_FILE_MS, taoNguonAmThe } from './nguonAmThe'
 import type { DubtrackFile } from './youtubeModel'
+import { setGiaiUrlTep } from './youtubeContext'
 
 const FILES: DubtrackFile[] = [
   { id: 'a', url: '/api/a', ms: 5000 },
@@ -257,5 +258,30 @@ describe('taoNguonAmThe', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+})
+
+describe('taoNguonAmThe: URL tải qua giaiUrlTep', () => {
+  afterEach(() => {
+    setGiaiUrlTep((u) => u)
+    vi.unstubAllGlobals()
+  })
+
+  async function urlDaFetch(): Promise<string> {
+    const fetchGia = vi.fn(async (_url: string) => new Response(new Blob(['x'])))
+    vi.stubGlobal('fetch', fetchGia)
+    const { deps } = taoGia()
+    const { taiBlob: _bo, ...conLai } = deps
+    await taoNguonAmThe([{ id: 'a', url: '/api/files/a', ms: 1000 }], 1, conLai)
+    return fetchGia.mock.calls[0][0]
+  }
+
+  it('mặc định giữ nguyên URL', async () => {
+    expect(await urlDaFetch()).toBe('/api/files/a')
+  })
+
+  it('dùng bộ giải do Editor tiêm vào', async () => {
+    setGiaiUrlTep((u) => 'https://api.example.com' + u)
+    expect(await urlDaFetch()).toBe('https://api.example.com/api/files/a')
   })
 })

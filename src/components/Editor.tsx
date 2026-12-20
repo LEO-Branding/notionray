@@ -76,12 +76,13 @@ import { YoutubeSyncExtension } from '../blocknote/youtubeSyncExtension'
 // Cầu nối cấp module cho block `youtube` — cùng khuôn `cot/cotContext` ngay
 // trên. `GuiTask` lấy từ ĐÂY chứ không từ `ai/taskApi.ts`: file đó import
 // `sync/syncStore`, cấm trên đồ thị bundle công khai (xem `YeuCauAiEditor`).
-import { setYoutubeContext, type GuiTask } from '../blocknote/blocks/youtube/youtubeContext'
+import { setGiaiUrlTep, setYoutubeContext, type GuiTask } from '../blocknote/blocks/youtube/youtubeContext'
 import { setPromptUploadFile } from '../blocknote/blocks/prompt/promptContext'
 import type { CauHinhCot } from '../blocknote/cot/cotModel'
 import { getPageLinkContext } from '../blocknote/pageLinkBridge'
 import { takePendingTemplate } from '../blocknote/templatePending'
 import { getTemplate } from '../templates/registry'
+import { tuyChonResolveFileUrl, urlTep } from '../lib/gocServer'
 import { useTheme } from '../theme/ThemeProvider'
 import { onMoAi, type CheDoAi } from '../ai/aiBus'
 import { boQuaPhimAi, coTheMoAi, hienNutAiSua, laPhimAi, nenMoAiKhiGoSpace } from '../ai/aiTrigger'
@@ -338,10 +339,12 @@ export default function Editor({
       // được thư viện hiển thị. Vì vậy phải tự bắt ở đây, đẩy message tiếng
       // Việt thật (chưa có key/quá 10MB/hết quota) lên toast của App qua
       // `onUploadError`, RỒI rethrow để BlockNote vẫn dọn trạng thái panel.
-      // CỐ Ý KHÔNG khai `resolveFileUrl`: uploadFile trả URL same-origin
+      // Same-origin thì KHÔNG khai `resolveFileUrl`: uploadFile trả URL
       // /api/files/<id> mà <img src> dùng thẳng được (GET là capability URL
       // không cần Authorization) — thêm resolveFileUrl là gánh vòng đời
-      // objectURL + mất HTTP cache mà không được gì.
+      // objectURL + mất HTTP cache mà không được gì. Ngoại lệ: server khác
+      // origin thì đường tương đối trỏ sai chỗ, nên giải ra gốc server.
+      resolveFileUrl: tuyChonResolveFileUrl(),
       uploadFile:
         uploadFile === undefined
           ? undefined
@@ -430,6 +433,11 @@ export default function Editor({
     })
     return () => setYoutubeContext(null)
   }, [laBanXem, pageId, guiTask, theoDoiTaskAi, onAiThongBao, docGiongLocal, anGiongOpenai, timTaskLongTiengDangChay])
+
+  // Stateless, so no cleanup: a version-preview Editor and the live one set the same function.
+  useEffect(() => {
+    setGiaiUrlTep(urlTep)
+  }, [])
 
   // Same module-bridge constraint for the `prompt` block's thumbnail upload —
   // see promptContext.ts's docblock. Reuses the SAME `uploadFile` this

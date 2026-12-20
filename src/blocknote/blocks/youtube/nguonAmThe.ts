@@ -3,6 +3,7 @@
 // (AudioBufferSourceNode.playbackRate shifts the pitch).
 import type { NguonAm } from './dongBo'
 import type { DubtrackFile } from './youtubeModel'
+import { giaiUrlTep } from './youtubeContext'
 
 export interface NguonAmThe extends NguonAm {
   datTocDo(r: number): void
@@ -39,7 +40,7 @@ async function taiMacDinh(url: string): Promise<Blob> {
   const ac = new AbortController()
   const hen = setTimeout(() => ac.abort(), THOI_HAN_TAI_FILE_MS)
   try {
-    const res = await fetch(url, { signal: ac.signal })
+    const res = await fetch(giaiUrlTep(url), { signal: ac.signal })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return await res.blob()
   } finally {
