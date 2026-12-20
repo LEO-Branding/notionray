@@ -60,6 +60,11 @@ export function ThemeProvider({ children, epToi = false }: { children: ReactNode
   )
 }
 
+// Cho block có thể render ngoài ThemeProvider (test riêng lẻ): trả null thay vì ném.
+export function useResolvedThemeOrNull(): ResolvedTheme | null {
+  return useContext(ThemeContext)?.resolved ?? null
+}
+
 export function useTheme(): ThemeContextValue {
   const value = useContext(ThemeContext)
   if (value === null) throw new Error('useTheme must be used inside <ThemeProvider>')
