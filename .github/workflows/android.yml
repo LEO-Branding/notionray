@@ -32,7 +32,12 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             mobile/package-lock.json
+            server/package-lock.json
+            mcp/package-lock.json
       - run: npm ci
+      # The root tsc -b type-checks server/ and mcp/ sources, so their deps must be installed first.
+      - run: npm ci --prefix server
+      - run: npm ci --prefix mcp
       - run: npm run build
       - run: npm ci
         working-directory: mobile
