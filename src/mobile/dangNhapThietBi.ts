@@ -1,0 +1,132 @@
+// Vòng đăng nhập thiết bị cho vỏ mobile: cùng hợp đồng với mcp/src/login.ts
+// (POST /api/device/start rồi poll tới khi người dùng bấm Cho phép). Không import
+// @capacitor; cầu native được truyền vào qua `cau`.
+import type { CauNative } from './cau'
+
+export const LINK_VE_APP = 'notionray://login'
+
+export type LyDoLoiThietBi = 'khong-bat-dau' | 'mat-mang' | 'phan-hoi-sai' | 'ma-khong-con' | 'da-giao' | 'het-han' | 'huy'
+export type KetQuaThietBi =
+  | { kieu: 'xong'; key: string; label: string }
+  | { kieu: 'loi'; lyDo: LyDoLoiThietBi; thongDiepServer?: string }
+
+export interface PhuThuocThietBi {
+  goc: string
+  nen: 'android' | 'ios'
+  fetch: typeof fetch
+  cau: Pick<CauNative, 'moTrinhDuyet' | 'dongTrinhDuyet' | 'ngheQuayLai'>
+  cho(ms: number): Promise<void>
+  now(): number
+  baoMa(userCode: string, url: string): void
+  huy: AbortSignal
+  chuKyMs?: number
+}
+
+// Phản chiếu USER_CODE_RE / DEVICE_CODE_RE của server (thietBi.ts): userCode đi thẳng
+// vào URL mở trình duyệt nên phải kiểm cả dạng trước khi dùng.
+const USER_CODE_RE = /^[A-HJ-KM-NP-Z2-9]{4}-[A-HJ-KM-NP-Z2-9]{4}$/
+const DEVICE_CODE_RE = /^[0-9a-f]{64}$/
+// Server cộng thêm ~60 giây hạn khi duyệt; poll quá hạn cục bộ đúng bấy nhiêu để
+// không lỡ key vừa được duyệt sát giờ. Trần 15 phút chặn server giả hứa hạn vô tận.
+const GIA_HAN_DUYET_MS = 60_000
+const TRAN_HAN_MS = 15 * 60_000
+
+const laObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
+
+async function docJson(r: Response): Promise<unknown> {
+  try { return await r.json() } catch { return undefined }
+}
+
+// Thông điệp server đi vào UI: bỏ ký tự điều khiển C0/C1.
+// eslint-disable-next-line no-control-regex
+const lamSach = (s: string) => s.replace(/[\x00-\x1f\x7f-\x9f]/g, '')
+
+export async function dangNhapThietBi(p: PhuThuocThietBi): Promise<KetQuaThietBi> {
+  const loi = (lyDo: LyDoLoiThietBi, thongDiepServer?: string): KetQuaThietBi =>
+    thongDiepServer === undefined ? { kieu: 'loi', lyDo } : { kieu: 'loi', lyDo, thongDiepServer }
+  const chuKy = p.chuKyMs ?? 2000
+  if (p.huy.aborted) return loi('huy')
+
+  let deviceCode: string
+  let userCode: string
+  let hetHanSauMs: number
+  try {
+    const r = await p.fetch(p.goc + '/api/device/start', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ hostname: p.nen === 'ios' ? 'NotionRay-iOS' : 'NotionRay-Android' }),
+    })
+    if (!r.ok) return loi('khong-bat-dau')
+    const b = await docJson(r)
+    if (!laObject(b) || typeof b.deviceCode !== 'string' || !DEVICE_CODE_RE.test(b.deviceCode)
+      || typeof b.userCode !== 'string' || !USER_CODE_RE.test(b.userCode)
+      || typeof b.hetHanSauMs !== 'number' || !Number.isFinite(b.hetHanSauMs) || b.hetHanSauMs <= 0) {
+      return loi('khong-bat-dau')
+    }
+    ;({ deviceCode, userCode, hetHanSauMs } = b as { deviceCode: string; userCode: string; hetHanSauMs: number })
+  } catch {
+    return loi('mat-mang')
+  }
+  if (p.huy.aborted) return loi('huy')
+
+  // Đánh thức vòng chờ khi người dùng quay lại app (deep link của mình, hoặc resume).
+  let danhThuc: (() => void) | null = null
+  let canPollNgay = false
+  // Đang đánh thức hoặc đang poll: các sự kiện quay lại tới thêm (resume kèm deep link) gộp vào lần poll này.
+  let dangPoll = false
+  const boNghe = p.cau.ngheQuayLai((deepLink) => {
+    if (deepLink !== null && !deepLink.startsWith('notionray:')) return
+    if (dangPoll) return
+    if (danhThuc) { const f = danhThuc; danhThuc = null; dangPoll = true; f() } else canPollNgay = true
+  })
+  const choHoacDanhThuc = () => new Promise<void>((xong) => {
+    if (canPollNgay) { canPollNgay = false; xong(); return }
+    const ketThuc = () => { danhThuc = null; p.huy.removeEventListener('abort', ketThuc); xong() }
+    danhThuc = ketThuc
+    p.huy.addEventListener('abort', ketThuc)
+    void p.cho(chuKy).then(ketThuc, ketThuc)
+  })
+
+  try {
+    const url = `${p.goc}/?thietBi=${userCode}&tuApp=1`
+    p.baoMa(userCode, url)
+    try { await p.cau.moTrinhDuyet(url) } catch { /* người dùng vẫn nhập mã tay được từ baoMa */ }
+
+    const hetHan = p.now() + Math.min(hetHanSauMs, TRAN_HAN_MS) + GIA_HAN_DUYET_MS
+    while (p.now() < hetHan) {
+      await choHoacDanhThuc()
+      dangPoll = true
+      if (p.huy.aborted) return loi('huy')
+      let r: Response
+      try {
+        r = await p.fetch(p.goc + '/api/device/poll', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ deviceCode }),
+        })
+      } catch {
+        return loi('mat-mang')
+      }
+      dangPoll = false
+      if (p.huy.aborted) return loi('huy')
+      if (r.status === 404) return loi('ma-khong-con')
+      if (r.status === 410) {
+        const b = await docJson(r)
+        return loi('da-giao', laObject(b) && typeof b.message === 'string' ? lamSach(b.message) : undefined)
+      }
+      if (r.status === 429) continue
+      if (!r.ok) return loi('phan-hoi-sai')
+      const b = await docJson(r)
+      if (!laObject(b)) return loi('phan-hoi-sai')
+      if (b.trangThai === 'cho') continue
+      if (b.trangThai === 'san_sang' && typeof b.key === 'string' && typeof b.label === 'string') {
+        try { await p.cau.dongTrinhDuyet() } catch { /* trình duyệt đã đóng */ }
+        return { kieu: 'xong', key: b.key, label: lamSach(b.label) }
+      }
+      return loi('phan-hoi-sai')
+    }
+    return loi('het-han')
+  } finally {
+    boNghe()
+  }
+}
