@@ -41,6 +41,12 @@ describe('Capacitor project', () => {
     expect(f).toContain('android.intent.category.DEFAULT')
   })
 
+  it('Android tắt sao lưu app: API key nằm trong bộ nhớ WebView', () => {
+    const app = /<application\b[^>]*>/.exec(manifest)
+    expect(app).not.toBeNull()
+    expect(app![0]).toContain('android:allowBackup="false"')
+  })
+
   it('iOS đăng ký scheme notionray trong CFBundleURLTypes', () => {
     const khoi = /<key>CFBundleURLSchemes<\/key>\s*<array>([\s\S]*?)<\/array>/.exec(plist)
     expect(khoi).not.toBeNull()
