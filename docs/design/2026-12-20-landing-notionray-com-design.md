@@ -2,6 +2,7 @@
 
 - Status: proposed
 - Date: 2026-12-20
+- Revised 2026-12-21 to follow the approved mockup (option B): skip link, split hero and app-window frame, kickers with the highlighter, bento feature grid, Done/Next roadmap columns, motion rules and decision D7 now describe the mockup rather than the first draft.
 - Scope: a static marketing page at `https://notionray.com`, built from this repository
 - Related: the hosted app moves to `https://app.notionray.com` under a separate change; this page only links to that address
 
@@ -54,7 +55,7 @@ Both languages share this outline. Section `id`s are the same in both files, so 
    - tertiary **Star on GitHub** → `https://github.com/LEO-Branding/notionray/stargazers`
 
    The screenshot column shows `spec-light.png` / `spec-dark.png` in a `<picture>` switched by `prefers-color-scheme`, inside a drawn app-window frame (title bar with a decorative `app.notionray.com` URL pill, hidden from assistive technology). The frame overhangs a flat yellow block and runs off the right edge on wide screens. This image is the largest contentful paint, so it is not lazy-loaded, has `fetchpriority="high"` and carries `width` and `height`.
-3. **Demo** (`#demo`): on a pale yellow band, under a kicker ("Demo") and the heading "See it at work"; `demo.gif` in the same app-window frame, `loading="lazy"`, with the README alt text. A GIF cannot be paused, so a `<picture>` serves a still image under reduced motion. Its `<source>` elements, in this order: `(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)` → `tracker-dark.png`; `(prefers-reduced-motion: reduce)` → `tracker-light.png`; the `<img>` fallback is `demo.gif`. One `alt` covers both images: "Editing pages in NotionRay: a flowchart inserted from the slash menu, or a progress tracker whose tables use formulas".
+3. **Demo** (`#demo`): on a pale yellow band, under a kicker ("Demo") and the heading "See it at work"; `demo.gif` in the same app-window frame, `loading="lazy"`. A GIF cannot be paused, so a `<picture>` serves a still image under reduced motion. Its `<source>` elements, in this order: `(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)` → `tracker-dark.png`; `(prefers-reduced-motion: reduce)` → `tracker-light.png`; the `<img>` fallback is `demo.gif`. One `alt` covers both images: "Editing pages in NotionRay: a flowchart inserted from the slash menu, or a progress tracker whose tables use formulas".
 4. **Why NotionRay** (`#why`): the four README points (your data stays with you, self-host in one command, built for AI agents, open source) as four tiles, each with a line icon in a chip.
 5. **Features** (`#features`): the eight README feature cards as a bento grid under the heading "One app for notes, docs and data". The tables tile is large and carries `tracker-light.png` / `tracker-dark.png` (lazy, in the window frame); the sync tile is yellow and the AI tile is dark. One column on a phone, two from 768 px, four from 1024 px.
 6. **How it compares** (`#compare`): the README comparison table, with one row reworded (section 5), followed by the non-affiliation sentence (section 5).
@@ -122,7 +123,7 @@ Per page:
 - JSON-LD `SoftwareApplication` (`name`, `description`, `url`, `applicationCategory: "BusinessApplication"`, `operatingSystem: "Web"`, `offers` with `price: "0"` and `priceCurrency: "USD"`, `license` linking AGPL-3.0, `sameAs` the GitHub repository). It is a data block, not executed script, so the CSP in section 8 does not need `script-src`. It is there to describe the entity; Google shows no rich result for it without ratings, and the page does not fake any.
 - Images have descriptive `alt` text (from the README) and explicit dimensions.
 
-Site-wide: `robots.txt` allows everything and names `https://notionray.com/sitemap.xml`; `sitemap.xml` lists both pages with their `xhtml:link` hreflang alternates (root element declares `xmlns:xhtml="http://www.w3.org/1999/xhtml"`). The `*.pages.dev` hostnames send `X-Robots-Tag: noindex` (section 8) so only `notionray.com` is indexed. After launch, the GitHub repository's "Website" field points at `https://notionray.com` (owner step).
+Site-wide: `robots.txt` allows everything and names `https://notionray.com/sitemap.xml`; `sitemap.xml` lists both pages with their `xhtml:link` hreflang alternates (root element declares `xmlns:xhtml="http://www.w3.org/1999/xhtml"`). The production `<project>.pages.dev` alias and every preview host send `X-Robots-Tag: noindex` (section 8), so only `notionray.com` is indexed. After launch, the GitHub repository's "Website" field points at `https://notionray.com` (owner step).
 
 ## 7. Build checks and tests
 
@@ -133,8 +134,8 @@ Site-wide: `robots.txt` allows everything and names `https://notionray.com/sitem
 3. The three hero buttons point at exactly the URLs in section 3.
 4. The non-affiliation sentence is present in each page, in that page's language.
 5. Every local `href` and `src` (including `srcset`) resolves to a file in `site/dist/`.
-6. In the HTML files, every absolute URL in an `href`, `src`, `srcset` or `content` attribute and in the JSON-LD block has a host from the allow-list: `notionray.com`, `app.notionray.com`, `github.com` (path starting `/LEO-Branding/notionray`), `yjs.dev`, `www.blocknotejs.org`, `www.gnu.org` (licence text), `schema.org` (JSON-LD context). No IPv4 or IPv6 literal anywhere in `site/src/`.
-7. No `<script>` except `type="application/ld+json"`; no external stylesheet, font or image; no inline `style=` attribute (the CSP forbids them).
+6. In the HTML files, every absolute URL in an `href`, `src`, `srcset` or `content` attribute and in the JSON-LD block has a host from the allow-list: `notionray.com`, `app.notionray.com`, `github.com` (path starting `/LEO-Branding/notionray`), `yjs.dev`, `www.blocknotejs.org`, `www.gnu.org` (licence text), `schema.org` (JSON-LD context). No IPv4 or IPv6 literal (bracketed, or bare such as `2001:db8::1`) in any HTML, CSS, text, XML or `_headers` file in `site/src/`.
+7. No `<script>` except `type="application/ld+json"`; no external stylesheet, font or image (including `url()` and `@font-face` in the CSS); no `<meta http-equiv="refresh">`; no inline `style=` attribute (the CSP forbids them).
 8. Size budget: each HTML file at most 30 KB, `styles.css` at most 20 KB, and the bytes needed for the first screen (HTML, CSS, hero image) at most 300 KB.
 
 `build.test.mjs` runs with `node --test site/build.test.mjs` (no dependencies). For each check it builds a small fixture that breaks exactly that rule and asserts the check reports it, plus one test that the real `site/src/` passes. The root vitest projects do not include `site/`, so `npm test` is unaffected; wiring `node --test site/` into `verify.yml` would touch a protected path and is left as an optional follow-up that needs the `harness-approved` label. Until then the Pages build is the gate: its build command runs these tests before the build (section 9), on every branch that touches the watched paths, and reports the result to GitHub.
@@ -157,7 +158,12 @@ Manual checks on the Pages preview URL before the custom domain is attached: Lig
 
 https://:project.pages.dev/*
   X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
 ```
+
+Placeholders in an absolute-URL rule match every character except a period in the host, and each name can be used once, so the first rule covers `<project>.pages.dev` (the production alias) and the second covers `<hash-or-branch>.<project>.pages.dev` (per-deployment and branch preview hosts); neither matches `notionray.com`. Cloudflare's own example uses exactly these two rules to keep `*.pages.dev` and `*.*.pages.dev` out of search results ([headers](https://developers.cloudflare.com/pages/configuration/headers/)). Preview deployments also get `X-Robots-Tag: noindex` from Pages by default ([preview deployments](https://developers.cloudflare.com/pages/configuration/preview-deployments/)), so the second rule is a belt-and-braces duplicate; the first rule is the one that matters, because the production `*.pages.dev` alias is not covered by the default.
 
 Asset file names are not fingerprinted, so the cache lifetime is one week rather than `immutable`. HSTS is not set here: it is the owner's choice in the zone's SSL/TLS settings, where one setting (with or without subdomains) can cover both hosts.
 
@@ -168,7 +174,7 @@ None of these is done by the pull request. Each needs the owner's go-ahead.
 1. Cloudflare dashboard → Workers & Pages → create a Pages project connected to GitHub `LEO-Branding/notionray` (install the Cloudflare GitHub app on that account with access to this repository only).
 2. Build settings: production branch `main`; root directory the repository root; build command `node --test site/build.test.mjs && node site/build.mjs`; output directory `site/dist`; environment variables `NODE_VERSION=22` and `SKIP_DEPENDENCY_INSTALL=1`. The last one matters: the root has the app's `package.json`, and without it Pages installs the whole app's dependencies before every site build.
 3. Build watch paths, include: `site/*`, `docs/assets/*`, `public/favicon.svg`, `public/apple-touch-icon.png`. App-only commits then do not trigger a site build.
-4. Preview deployments: leave the default (every non-production branch is built when it touches the watched paths), so each site change gets a `*.pages.dev` preview and a status on its pull request. Previews are public; they carry `noindex` (section 8).
+4. Preview deployments: leave the default (every non-production branch is built when it touches the watched paths), so each site change gets a `*.pages.dev` preview and a status on its pull request. Previews are public; Pages adds `X-Robots-Tag: noindex` to them by default and section 8 repeats it. After the first preview builds, check it: `curl -sI <preview-url> | grep -i x-robots-tag`.
 5. Custom domain `notionray.com` added from the Pages project in the dashboard; with the zone in the same account, Cloudflare offers to create the DNS record. Add `www.notionray.com` the same way (its DNS record must be proxied), then a zone redirect rule that sends every `www.notionray.com` path to the same path on `https://notionray.com` (301).
 6. Set the repository's "Website" field to `https://notionray.com`.
 7. Once the domain serves the site: a small follow-up pull request ticks "Project website" on the roadmap in `README.md` and `README.vi.md` and links `https://notionray.com`. Ticking it earlier would make the README claim something that is not live yet.

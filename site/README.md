@@ -13,7 +13,7 @@ The design and its rules are in [docs/design/2026-12-20-landing-notionray-com-de
 | `build.mjs` | Builds `dist/` and runs the checks (exit 1 on any failure) |
 | `build.test.mjs` | `node:test` tests for each check |
 
-The build copies `docs/assets/` (the six screenshots and the GIF) into `dist/assets/` and `public/favicon.svg` and `public/apple-touch-icon.png` into `dist/`. `dist/` is ignored by git.
+The build copies six files from `docs/assets/` (five screenshots and `demo.gif`) into `dist/assets/` and `public/favicon.svg` and `public/apple-touch-icon.png` into `dist/`. `dist/` is ignored by git.
 
 ## Build, test, preview
 

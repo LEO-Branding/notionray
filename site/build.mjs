@@ -104,6 +104,16 @@ function refs(tags) {
   return out;
 }
 
+/** Bare IPv6 (2001:db8::1, ::1, full 8-group form). Needs a '::' or all 8 groups, so times (12:30), ids and 'https://' do not match. */
+const BARE_IPV6 = [
+  /(?<![\w:])(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}(?![\w:])/gi,
+  /(?<![\w:])(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?(?![\w:])/gi,
+  /(?<![\w:])::(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})(?![\w:])/gi,
+];
+export function hasBareIpv6(text) {
+  return BARE_IPV6.some((re) => [...text.matchAll(re)].some((m) => /\d/.test(m[0])));
+}
+
 const hasScheme = (v) => /^[a-z][a-z0-9+.-]*:/i.test(v) || v.startsWith('//');
 
 function jsonLdBlocks(html) {
@@ -294,6 +304,7 @@ export async function check(distDir) {
 
     // 7. No script, style, external resource.
     for (const t of tags) {
+      if (t.name === 'meta' && (t.attrs['http-equiv'] ?? '').toLowerCase() === 'refresh') fail(7, rel + ': <meta http-equiv="refresh"> is not allowed');
       if (t.name === 'script' && t.attrs.type !== 'application/ld+json') fail(7, rel + ': <script> other than JSON-LD');
       if (t.name === 'style') fail(7, rel + ': inline <style> element');
       if ('style' in t.attrs) fail(7, rel + ': style attribute on <' + t.name + '>');
@@ -315,7 +326,9 @@ export async function check(distDir) {
   // 6 (continued). No IP literal in any text file.
   for (const rel of all.filter((f) => /\.(html|css|txt|xml)$/.test(f) || f.endsWith('_headers'))) {
     const text = await readFile(path.join(distDir, rel), 'utf8');
-    if (/(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.]*\w)/.test(text) || /\[[0-9a-f]*:[0-9a-f:.]*\]/i.test(text)) fail(6, rel + ': contains an IP address literal');
+    const ipv4 = /(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.]*\w)/.test(text);
+    const bracketed = /\[[0-9a-f]*:[0-9a-f:.]*\]/i.test(text);
+    if (ipv4 || bracketed || (!rel.endsWith('.css') && hasBareIpv6(text))) fail(6, rel + ': contains an IP address literal');
   }
 
   // 8. Size budgets.

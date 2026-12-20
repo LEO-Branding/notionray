@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ASSETS, ICONS, SECTION_IDS, build, check } from './build.mjs';
+import { ASSETS, ICONS, SECTION_IDS, build, check, hasBareIpv6 } from './build.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GITHUB = 'https://github.com/LEO-Branding/notionray';
@@ -26,7 +26,7 @@ const DATA = {
     locale: 'vi_VN',
     selfHost: GITHUB + '/blob/main/docs/self-hosting.vi.md',
     title: 'NotionRay: ghi chú mã nguồn mở, ưu tiên cục bộ',
-    desc: 'NotionRay là app thay thế Notion mã nguồn mở: ghi chú ưu tiên cục bộ trên Yjs CRDT, tự host bằng Docker, có MCP server cho AI agent của bạn.',
+    desc: 'NotionRay là app mã nguồn mở thay thế Notion: ghi chú ưu tiên cục bộ trên Yjs CRDT, tự host bằng Docker, có MCP server cho AI agent của bạn.',
     sentence: 'NotionRay là dự án mã nguồn mở độc lập, không liên kết với, không được bảo trợ hay xác nhận bởi Notion Labs, Inc.',
   },
 };
@@ -122,6 +122,13 @@ const CASES = [
   [2, 'description under 120 characters', (f) => swap(f, 'index.html', 'content="NotionRay is an open-source Notion alternative: local-first notes on a Yjs CRDT, self-hosted with Docker, with an MCP server for AI agents."', 'content="Too short."')],
   [2, 'canonical is relative', (f) => swap(f, 'index.html', '<link rel="canonical" href="https://notionray.com/">', '<link rel="canonical" href="/">')],
   [2, 'no x-default hreflang', (f) => swap(f, 'index.html', '<link rel="alternate" hreflang="x-default" href="https://notionray.com/">', '')],
+  [2, 'description over 160 characters', (f) => swap(f, 'index.html', 'content="NotionRay is an open-source Notion alternative: local-first notes on a Yjs CRDT, self-hosted with Docker, with an MCP server for AI agents."', 'content="' + 'x'.repeat(161) + '"')],
+  [2, 'og:url points at the other page', (f) => swap(f, 'index.html', '<meta property="og:url" content="https://notionray.com/">', '<meta property="og:url" content="https://notionray.com/vi/">')],
+  [2, 'og:locale is the other language', (f) => swap(f, 'index.html', 'content="en_US"', 'content="vi_VN"')],
+  [2, 'og:image size is wrong', (f) => swap(f, 'index.html', '<meta property="og:image:width" content="1280">', '<meta property="og:image:width" content="1200">')],
+  [2, 'twitter:card is not summary_large_image', (f) => swap(f, 'index.html', 'content="summary_large_image"', 'content="summary"')],
+  [2, 'the JSON-LD block is not valid JSON', (f) => swap(f, 'index.html', '"@type":"SoftwareApplication",', '"@type":"SoftwareApplication",,')],
+  [2, 'the JSON-LD @type is wrong', (f) => swap(f, 'index.html', '"@type":"SoftwareApplication"', '"@type":"WebSite"')],
   [2, 'og:image is relative', (f) => swap(f, 'index.html', 'content="https://notionray.com/assets/social-preview.png"', 'content="/assets/social-preview.png"')],
   [3, 'the primary button points elsewhere', (f) => swap(f, 'index.html', '<a href="https://app.notionray.com">App</a>', '<a href="https://notionray.com/app">App</a>')],
   [3, 'the Vietnamese page links the English self-hosting guide', (f) => swap(f, 'vi/index.html', 'self-hosting.vi.md', 'self-hosting.md')],
@@ -133,12 +140,27 @@ const CASES = [
   [6, 'a host outside the allow-list', (f) => swap(f, 'index.html', '<a href="https://yjs.dev">Yjs</a>', '<a href="https://example.com/x">x</a>')],
   [6, 'a GitHub link outside the repository', (f) => swap(f, 'index.html', '<a href="https://yjs.dev">Yjs</a>', '<a href="https://github.com/someone-else/repo">x</a>')],
   [6, 'an IP literal in a link', (f) => swap(f, 'index.html', '<a href="https://yjs.dev">Yjs</a>', '<a href="https://203.0.113.7/x">x</a>')],
+  [6, 'an IPv4 address in the page text', (f) => swap(f, 'index.html', '<p>' + DATA.en.sentence + '</p>\n</main>', '<p>' + DATA.en.sentence + '</p><p>203.0.113.7</p>\n</main>')],
+  [6, 'an IPv4 address in an HTML comment', (f) => swap(f, 'index.html', '</body>', '<!-- staging 203.0.113.7 --></body>')],
+  [6, 'an IPv4 address in robots.txt', (f) => { f['robots.txt'] = 'User-agent: *\nAllow: /\n# 203.0.113.7\n'; }],
+  [6, 'an IPv4 address in _headers', (f) => { f['_headers'] = '/*\n  X-Origin: 203.0.113.7\n'; }],
+  [6, 'a bracketed IPv6 address in the page text', (f) => swap(f, 'index.html', '</body>', '<p>[2001:db8::1]</p></body>')],
+  [6, 'a bracketed IPv6 address that the bare pattern cannot see ([::])', (f) => swap(f, 'index.html', '</body>', '<p>listen [::]</p></body>')],
+  [6, 'a bare IPv6 address in the page text', (f) => swap(f, 'index.html', '</body>', '<p>server 2001:db8::1</p></body>')],
+  [6, 'a bare IPv6 address in robots.txt', (f) => { f['robots.txt'] = '# 2001:db8:85a3:0:0:8a2e:370:7334\n'; }],
   [6, 'a bad host in the JSON-LD block', (f) => swap(f, 'index.html', '"sameAs":"' + GITHUB + '"', '"sameAs":"https://evil.example/x"')],
   [7, 'a script', (f) => swap(f, 'index.html', '</body>', '<script>var a = 1;</script></body>')],
   [7, 'an inline style element', (f) => swap(f, 'index.html', '</head>', '<style>a{color:red}</style></head>')],
   [7, 'a style attribute', (f) => swap(f, 'index.html', '<p>' + DATA.en.sentence + '</p>\n</main>', '<p style="color:red">' + DATA.en.sentence + '</p>\n</main>')],
   [7, 'an external stylesheet', (f) => swap(f, 'index.html', '<link rel="stylesheet" href="/styles.css">', '<link rel="stylesheet" href="https://yjs.dev/x.css">')],
   [7, 'an @import in the stylesheet', (f) => { f['styles.css'] = '@import "x.css";\n'; }],
+  [7, 'an @font-face in the stylesheet', (f) => { f['styles.css'] = '@font-face{font-family:x;src:url(f.woff2)}\n'; }],
+  [7, 'a font loaded over https from the stylesheet', (f) => { f['styles.css'] = 'a{background:url(https://yjs.dev/f.woff2)}\n'; }],
+  [7, 'a protocol-relative url() in the stylesheet', (f) => { f['styles.css'] = 'a{background:url(//yjs.dev/a.png)}\n'; }],
+  [7, 'an external image on an allowed host', (f) => swap(f, 'index.html', '</main>', '<img src="https://yjs.dev/x.png" width="1" height="1" alt=""></main>')],
+  [7, 'an external image in a srcset', (f) => swap(f, 'index.html', 'srcset="/assets/spec-dark.png"', 'srcset="https://yjs.dev/x.png 1x"')],
+  [7, 'a meta refresh to another host', (f) => swap(f, 'index.html', '</head>', '<meta http-equiv="refresh" content="0;url=https://example.com"></head>')],
+  [7, 'a meta refresh to the same site', (f) => swap(f, 'index.html', '</head>', '<meta http-equiv="refresh" content="5"></head>')],
   [8, 'an HTML file over 30 KB', (f) => swap(f, '404.html', '</body>', '<!--' + 'x'.repeat(31000) + '--></body>')],
   [8, 'a stylesheet over 20 KB', (f) => { f['styles.css'] = '/*' + 'x'.repeat(21000) + '*/'; }],
   [8, 'a first screen over 300 KB', (f) => { f['assets/spec-light.png'] = Buffer.alloc(310000); }],
@@ -152,6 +174,21 @@ for (const [n, label, mutate, expected = [n]] of CASES) {
     assert.deepEqual(failedChecks(failures), expected, failures.join('\n'));
   });
 }
+
+test('hasBareIpv6 flags IPv6 literals', () => {
+  for (const s of ['2001:db8::1', 'at fe80::1 now', '::1', '2001:db8:85a3:0:0:8a2e:370:7334', '(2001:DB8::)']) assert.equal(hasBareIpv6(s), true, s);
+});
+
+test('hasBareIpv6 ignores times, ids, URLs and CSS-like text', () => {
+  for (const s of ['12:30', 'at 12:30:45 today', 'https://notionray.com/', 'a:not(.b)', 'ab:cd', 'id="a:b"', 'std::string', 'color:#fff;margin:0 auto', 'Mon, 21 Dec 2026 10:00:00 GMT', 'a::before']) assert.equal(hasBareIpv6(s), false, s);
+});
+
+test('check 6: times and CSS pseudo selectors do not trip the IP rule', async () => {
+  const files = baseFiles();
+  swap(files, 'index.html', '</body>', '<p>Open 12:30 to 18:45, a:hover</p></body>');
+  files['styles.css'] = 'a::before{content:""}a:not(.x){color:red}\n';
+  assert.deepEqual(await failuresFor(files), []);
+});
 
 test('the real site/src builds with no failures', async () => {
   const dist = await mkdtemp(path.join(os.tmpdir(), 'site-real-'));
