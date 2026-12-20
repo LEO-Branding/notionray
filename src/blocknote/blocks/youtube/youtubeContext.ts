@@ -80,24 +80,6 @@ let hienTai: YoutubeContext | null = null
  */
 const nguoiNghe = new Set<() => void>()
 
-/**
- * Giải URL file (/api/files/<id> trong Y.Doc luôn tương đối) ra URL tải được.
- * TIÊM VÀO từ `Editor.tsx` thay vì import `lib/gocServer.ts`: block này nằm
- * trong `schema.ts` nên bundle agent chạy ở server cũng kéo nó, mà bundle đó
- * không được chạm `gocServer.ts` (`khongGoiServerTuongDoi.test.ts`). Tách khỏi
- * `YoutubeContext` vì context là `null` với người xem thường, còn họ vẫn phải
- * tải được file lồng tiếng. Mặc định giữ nguyên URL.
- */
-let giaiUrlTepHienTai: (url: string) => string = (url) => url
-
-export function setGiaiUrlTep(fn: (url: string) => string): void {
-  giaiUrlTepHienTai = fn
-}
-
-export function giaiUrlTep(url: string): string {
-  return giaiUrlTepHienTai(url)
-}
-
 export function setYoutubeContext(ctx: YoutubeContext | null): void {
   if (ctx === hienTai) return
   hienTai = ctx

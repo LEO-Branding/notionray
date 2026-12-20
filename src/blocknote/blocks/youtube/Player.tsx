@@ -14,7 +14,7 @@ import { taoNguonBufferDan, type NguonBufferDan } from './nguonBufferDan'
 import type { Dubtrack } from './youtubeModel'
 import { tenGiong as tenGiongDub } from '../../../components/dubbing/giongDub'
 import { t, tSo } from '../../../i18n/dich'
-import { giaiUrlTep } from './youtubeContext'
+import { giaiUrlTep } from '../../../lib/giaiUrlTep'
 
 /** Nhịp hỏi thời gian video. 50ms ≈ hai khung hình: đủ khít để không nghe thấy
  *  đoạn vào trễ, đủ thưa để không ngốn CPU khi trang có nhiều video. */

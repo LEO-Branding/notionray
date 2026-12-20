@@ -3,7 +3,7 @@
 // (AudioBufferSourceNode.playbackRate shifts the pitch).
 import type { NguonAm } from './dongBo'
 import type { DubtrackFile } from './youtubeModel'
-import { giaiUrlTep } from './youtubeContext'
+import { giaiUrlTep } from '../../../lib/giaiUrlTep'
 
 export interface NguonAmThe extends NguonAm {
   datTocDo(r: number): void

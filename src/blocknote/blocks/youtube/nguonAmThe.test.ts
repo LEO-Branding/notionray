@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { THOI_HAN_TAI_FILE_MS, taoNguonAmThe } from './nguonAmThe'
 import type { DubtrackFile } from './youtubeModel'
-import { setGiaiUrlTep } from './youtubeContext'
+import { setGiaiUrlTep } from '../../../lib/giaiUrlTep'
 
 const FILES: DubtrackFile[] = [
   { id: 'a', url: '/api/a', ms: 5000 },
@@ -280,7 +280,7 @@ describe('taoNguonAmThe: URL tải qua giaiUrlTep', () => {
     expect(await urlDaFetch()).toBe('/api/files/a')
   })
 
-  it('dùng bộ giải do Editor tiêm vào', async () => {
+  it('dùng bộ giải app cài lúc khởi động', async () => {
     setGiaiUrlTep((u) => 'https://api.example.com' + u)
     expect(await urlDaFetch()).toBe('https://api.example.com/api/files/a')
   })
