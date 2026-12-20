@@ -48,7 +48,7 @@ export default {
       'ma-khong-con': 'Mã không còn hiệu lực. Thử lại để lấy mã mới.',
       'da-giao': 'Phiên đăng nhập này đã được dùng. Thử lại để lấy phiên mới.',
       'het-han': 'Phiên đăng nhập hết hạn trước khi được duyệt. Hãy thử lại.',
-      huy: 'Đã huỷ đăng nhập.',
+      'khong-mo-duoc': 'Không khởi động được đăng nhập trong app. Đóng rồi mở lại app, sau đó thử lại.',
     },
   },
   duyet: {

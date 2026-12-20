@@ -46,7 +46,7 @@ export default {
       'ma-khong-con': 'The code is no longer valid. Try again to get a new one.',
       'da-giao': 'This sign-in was already used. Try again to get a new one.',
       'het-han': 'The sign-in expired before it was approved. Try again.',
-      huy: 'Sign-in cancelled.',
+      'khong-mo-duoc': 'Could not start sign-in in the app. Close and reopen the app, then try again.',
     },
   },
   duyet: {

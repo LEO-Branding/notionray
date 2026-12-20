@@ -20,7 +20,11 @@ export function taoCauNative(): CauNative {
         App.addListener('appUrlOpen', (e) => fn(e.url)),
         App.addListener('resume', () => fn(null)),
       ]
-      return () => { for (const h of dangKy) void h.then((x) => x.remove()) }
+      return () => {
+        for (const h of dangKy) {
+          h.then((x) => x.remove()).catch((error: unknown) => console.warn('[mobile] Could not remove an app listener.', error))
+        }
+      }
     },
   }
 }

@@ -8,13 +8,13 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const batDau = (over: object = {}) => json({ deviceCode: DEVICE, userCode: 'ABCD-2345', hetHanSauMs: 600_000, ...over })
 
 type Poll = Response | Error
-function tao(polls: Poll[], opts: { start?: () => Response | Promise<Response>; nen?: 'android' | 'ios' } = {}) {
+function tao(polls: Poll[], opts: { start?: (init?: RequestInit) => Response | Promise<Response>; nen?: 'android' | 'ios' } = {}) {
   const goi: { url: string; body: unknown }[] = []
   let ixPoll = 0
   const fetchFake = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
     goi.push({ url, body: init?.body ? JSON.parse(String(init.body)) : undefined })
-    if (url.endsWith('/api/device/start')) return opts.start ? opts.start() : batDau()
+    if (url.endsWith('/api/device/start')) return opts.start ? opts.start(init) : batDau()
     if (url.endsWith('/api/device/poll')) {
       const p = polls[Math.min(ixPoll++, polls.length - 1)]
       if (p instanceof Error) throw p
@@ -97,6 +97,45 @@ describe('dangNhapThietBi', () => {
       h.nghe(null)
       await kq
     })
+    it('timer của lượt chờ cũ bắn muộn không xoá tay đánh thức của lượt chờ mới', async () => {
+      const h = tao([cho(), cho(), sanSang()])
+      const timers: (() => void)[] = []
+      h.p.cho = () => new Promise<void>((r) => { timers.push(r) })
+      const kq = dangNhapThietBi(h.p)
+      await vi.waitFor(() => expect(timers.length).toBe(1))
+      h.nghe('notionray://login')
+      await vi.waitFor(() => expect(timers.length).toBe(2))
+      expect(h.soPoll()).toBe(1)
+      timers[0]()
+      await new Promise((r) => setTimeout(r, 0))
+      h.nghe('notionray://login')
+      await vi.waitFor(() => expect(h.soPoll()).toBe(2))
+      await vi.waitFor(() => expect(timers.length).toBe(3))
+      h.nghe('notionray://login')
+      await expect(kq).resolves.toMatchObject({ kieu: 'xong' })
+    })
+    it('deep link tới khi poll đang bay → poll thêm một lần ngay sau đó', async () => {
+      const h = tao([cho(), sanSang()])
+      h.p.cho = () => new Promise<void>(() => {})
+      const goc = h.p.fetch
+      let mo!: () => void
+      const cua = new Promise<void>((r) => { mo = r })
+      let lan = 0
+      h.p.fetch = (async (u: RequestInfo | URL, i?: RequestInit) => {
+        const r = goc(u, i)
+        if (String(u).endsWith('/poll') && lan++ === 0) await cua
+        return r
+      }) as typeof fetch
+      const kq = dangNhapThietBi(h.p)
+      await vi.waitFor(() => expect(h.cau.ngheQuayLai).toHaveBeenCalled())
+      await new Promise((r) => setTimeout(r, 0))
+      h.nghe('notionray://login')
+      await vi.waitFor(() => expect(h.soPoll()).toBe(1))
+      h.nghe('notionray://login')
+      mo()
+      await vi.waitFor(() => expect(h.soPoll()).toBe(2))
+      await expect(kq).resolves.toMatchObject({ kieu: 'xong' })
+    })
     it('link lạ không đánh thức', async () => {
       const { h } = await treo()
       h.nghe('https://evil.example.com')
@@ -132,10 +171,75 @@ describe('dangNhapThietBi', () => {
     await expect(dangNhapThietBi(h.p)).resolves.toEqual({ kieu: 'loi', lyDo: 'khong-bat-dau' })
     expect(h.cau.moTrinhDuyet).not.toHaveBeenCalled()
   })
-  it('poll mất mạng', async () => {
-    const h = tao([new Error('offline')])
+  it('start mất mạng → mat-mang, không mở trình duyệt', async () => {
+    const h = tao([], { start: () => { throw new TypeError('Failed to fetch') } })
     await expect(dangNhapThietBi(h.p)).resolves.toEqual({ kieu: 'loi', lyDo: 'mat-mang' })
+    expect(h.cau.moTrinhDuyet).not.toHaveBeenCalled()
+  })
+  it('poll mất mạng là tạm thời: poll tiếp tới khi nhận key', async () => {
+    const h = tao([new Error('offline'), new Error('offline'), sanSang()])
+    await expect(dangNhapThietBi(h.p)).resolves.toMatchObject({ kieu: 'xong' })
+    expect(h.soPoll()).toBe(3)
     expect(h.goGo).toHaveBeenCalled()
+  })
+  it('poll mất mạng mãi thì hết hạn, không dừng ở lần lỗi đầu', async () => {
+    const h = tao([new Error('offline')])
+    await expect(dangNhapThietBi(h.p)).resolves.toEqual({ kieu: 'loi', lyDo: 'het-han' })
+    expect(h.soPoll()).toBeGreaterThan(1)
+  })
+  it('mọi fetch mang tín hiệu huỷ', async () => {
+    const h = tao([sanSang()])
+    await dangNhapThietBi(h.p)
+    for (const c of h.fetchFake.mock.calls) expect(c[1]?.signal).toBe(h.ac.signal)
+  })
+  it('huỷ trong lúc start đang chạy → huy, không phải mat-mang', async () => {
+    const h = tao([], {
+      start: (init) => new Promise<Response>((_ok, loi) => {
+        init?.signal?.addEventListener('abort', () => loi(new DOMException('Aborted', 'AbortError')))
+      }),
+    })
+    const kq = dangNhapThietBi(h.p)
+    await vi.waitFor(() => expect(h.fetchFake).toHaveBeenCalled())
+    h.ac.abort()
+    await expect(kq).resolves.toEqual({ kieu: 'loi', lyDo: 'huy' })
+  })
+  it('huỷ giữa lúc poll đang bay → huy', async () => {
+    const h = tao([cho()])
+    const goc = h.p.fetch
+    h.p.fetch = (async (u: RequestInfo | URL, i?: RequestInit) => {
+      if (!String(u).endsWith('/poll')) return goc(u, i)
+      void goc(u, i)
+      return new Promise<Response>((_ok, loi) => {
+        i?.signal?.addEventListener('abort', () => loi(new DOMException('Aborted', 'AbortError')))
+      })
+    }) as typeof fetch
+    const kq = dangNhapThietBi(h.p)
+    await vi.waitFor(() => expect(h.soPoll()).toBe(1))
+    h.ac.abort()
+    await expect(kq).resolves.toEqual({ kieu: 'loi', lyDo: 'huy' })
+    expect(h.cau.dongTrinhDuyet).toHaveBeenCalled()
+  })
+  describe('đóng trình duyệt trong app ở mọi kết quả cuối', () => {
+    it.each([
+      ['404', [json({}, 404)]],
+      ['410', [json({}, 410)]],
+      ['phản hồi sai', [json({ trangThai: 'la' })]],
+      ['hết hạn', [cho()]],
+    ] as [string, Poll[]][])('%s', async (_ten, polls) => {
+      const h = tao(polls)
+      const kq = await dangNhapThietBi(h.p)
+      expect(kq.kieu).toBe('loi')
+      expect(h.cau.dongTrinhDuyet).toHaveBeenCalledTimes(1)
+    })
+    it('huỷ giữa lúc chờ', async () => {
+      const h = tao([cho()])
+      h.p.cho = () => new Promise<void>(() => {})
+      const kq = dangNhapThietBi(h.p)
+      await vi.waitFor(() => expect(h.cau.moTrinhDuyet).toHaveBeenCalled())
+      h.ac.abort()
+      await kq
+      expect(h.cau.dongTrinhDuyet).toHaveBeenCalledTimes(1)
+    })
   })
   it('poll sai dạng', async () => {
     const h = tao([json({ trangThai: 'la' })])

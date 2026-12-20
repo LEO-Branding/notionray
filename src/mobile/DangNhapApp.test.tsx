@@ -7,6 +7,7 @@ import { reloadApp } from '../sync/reloadApp'
 import { readSyncSettings } from '../sync/syncStore'
 import type { CauNative } from './cau'
 import DangNhapApp from './DangNhapApp'
+import { datLaiPhienChoTest } from './phienDangNhapThietBi'
 
 vi.mock('../sync/reloadApp', () => ({ reloadApp: vi.fn() }))
 
@@ -45,7 +46,10 @@ describe('DangNhapApp', () => {
     vi.mocked(reloadApp).mockClear()
     vi.stubGlobal('Capacitor', { isNativePlatform: () => true, getPlatform: () => 'android' })
   })
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    datLaiPhienChoTest()
+    vi.unstubAllGlobals()
+  })
 
   describe('gốc server', () => {
     it.each(['api.example.com', 'ftp://x.example.com'])('%s → báo sai, không đụng localStorage', async (nhap) => {
@@ -117,6 +121,31 @@ describe('DangNhapApp', () => {
       expect(readSyncSettings().apiKey).toBeNull()
       expect(vi.mocked(reloadApp)).not.toHaveBeenCalled()
       expect(screen.getByText(t('dongBo.app.thuLai'))).toBeInTheDocument()
+    })
+
+    it('unmount giữa lúc chờ (popover Sync đóng) rồi mount lại: phiên vẫn chạy và hoàn tất', async () => {
+      let daDuyet = false
+      dungServerGia(() => new Response(JSON.stringify(daDuyet ? { trangThai: 'san_sang', key: KEY, label: 'NotionRay-Android' } : { trangThai: 'cho' }), { status: 200 }))
+      let nghe: ((deepLink: string | null) => void) | null = null
+      const cau: CauNative = {
+        moTrinhDuyet: async () => {},
+        dongTrinhDuyet: async () => {},
+        ngheQuayLai(fn) {
+          nghe = fn
+          return () => { nghe = null }
+        },
+      }
+      const lan1 = render(<DangNhapApp cau={cau} />)
+      await userEvent.click(screen.getByTestId('dang-nhap-trinh-duyet'))
+      expect(await screen.findByTestId('ma-thiet-bi')).toHaveTextContent('ABCD-2345')
+      lan1.unmount()
+      expect(nghe).not.toBeNull()
+      render(<DangNhapApp cau={cauGia()} />)
+      expect(screen.getByTestId('ma-thiet-bi')).toHaveTextContent('ABCD-2345')
+      daDuyet = true
+      nghe!('notionray://login')
+      await waitFor(() => expect(vi.mocked(reloadApp)).toHaveBeenCalledTimes(1))
+      expect(readSyncSettings().apiKey).toBe(KEY)
     })
 
     it('đang chờ → hiện mã thiết bị và link duyệt; Huỷ dừng vòng chờ', async () => {

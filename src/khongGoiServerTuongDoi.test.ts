@@ -16,6 +16,10 @@ const MIEN_TRU_FILE: Record<string, string> = {
   'blocknote/blocks/youtube/youtubeModel.ts':
     'TIEN_TO_FILE là luật dữ liệu: URL file trong Y.Doc luôn tương đối, giải ra gốc server lúc tải qua urlTep',
   'blocknote/pdfExport.tsx': 'đường tương đối khác /api/files vẫn giải theo origin của trang cho exporter PDF',
+  'mobile/dangNhapThietBi.ts':
+    'URL dựng từ gốc server truyền vào tường minh (gốc đang kiểm trước khi lưu, hoặc phiên đăng nhập thiết bị), không bao giờ tương đối',
+  'mobile/DangNhapApp.tsx':
+    'URL dựng từ gốc server truyền vào tường minh (gốc đang kiểm trước khi lưu, hoặc phiên đăng nhập thiết bị), không bao giờ tương đối',
 }
 
 /** Miễn trừ theo thư mục. */

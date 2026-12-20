@@ -31,13 +31,13 @@ interface SyncSectionProps {
   laAdmin?: boolean
 }
 
+const DangNhapApp = lazy(() => import('../mobile/DangNhapApp'))
+
 /**
  * Khu "Sync" trong popover sidebar — đăng nhập qua nhà cung cấp SSO và tạo API
  * key cho máy này. CHỈ UI: lượt quay về `?sso=` xử lý ở `SsoExchange.tsx`
  * (mount cố định ở App) vì popover này thường ĐÓNG lúc quay về.
  */
-const DangNhapApp = lazy(() => import('../mobile/DangNhapApp'))
-
 function SyncSection({ onMoQuanLyKey, onMoQuanLyAudio, laAdmin = false }: SyncSectionProps) {
   const dangNhap = layDangNhap()
   const dispatch = useAppDispatch()

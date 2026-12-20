@@ -55,6 +55,7 @@ export async function dangNhapThietBi(p: PhuThuocThietBi): Promise<KetQuaThietBi
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ hostname: p.nen === 'ios' ? 'NotionRay-iOS' : 'NotionRay-Android' }),
+      signal: p.huy,
     })
     if (!r.ok) return loi('khong-bat-dau')
     const b = await docJson(r)
@@ -65,23 +66,34 @@ export async function dangNhapThietBi(p: PhuThuocThietBi): Promise<KetQuaThietBi
     }
     ;({ deviceCode, userCode, hetHanSauMs } = b as { deviceCode: string; userCode: string; hetHanSauMs: number })
   } catch {
-    return loi('mat-mang')
+    return loi(p.huy.aborted ? 'huy' : 'mat-mang')
   }
   if (p.huy.aborted) return loi('huy')
 
   // Đánh thức vòng chờ khi người dùng quay lại app (deep link của mình, hoặc resume).
   let danhThuc: (() => void) | null = null
   let canPollNgay = false
-  // Đang đánh thức hoặc đang poll: các sự kiện quay lại tới thêm (resume kèm deep link) gộp vào lần poll này.
-  let dangPoll = false
+  // Đã đánh thức mà request poll chưa gửi: sự kiện quay lại tới thêm (resume kèm deep link) gộp vào lần poll sắp gửi.
+  let dangGop = false
+  // Request poll đang bay: server có thể đã trả lời trước lúc duyệt, nên deep link tới lúc này đòi thêm một lần poll.
+  let dangFetch = false
   const boNghe = p.cau.ngheQuayLai((deepLink) => {
     if (deepLink !== null && !deepLink.startsWith('notionray:')) return
-    if (dangPoll) return
-    if (danhThuc) { const f = danhThuc; danhThuc = null; dangPoll = true; f() } else canPollNgay = true
+    if (dangGop) return
+    if (dangFetch) {
+      if (deepLink !== null) canPollNgay = true
+      return
+    }
+    if (danhThuc) { const f = danhThuc; danhThuc = null; dangGop = true; f() } else canPollNgay = true
   })
   const choHoacDanhThuc = () => new Promise<void>((xong) => {
     if (canPollNgay) { canPollNgay = false; xong(); return }
-    const ketThuc = () => { danhThuc = null; p.huy.removeEventListener('abort', ketThuc); xong() }
+    const ketThuc = () => {
+      // Timer của một lượt chờ đã được đánh thức vẫn bắn về sau: chỉ gỡ tay đánh thức nếu nó còn là của lượt này.
+      if (danhThuc === ketThuc) danhThuc = null
+      p.huy.removeEventListener('abort', ketThuc)
+      xong()
+    }
     danhThuc = ketThuc
     p.huy.addEventListener('abort', ketThuc)
     void p.cho(chuKy).then(ketThuc, ketThuc)
@@ -95,19 +107,24 @@ export async function dangNhapThietBi(p: PhuThuocThietBi): Promise<KetQuaThietBi
     const hetHan = p.now() + Math.min(hetHanSauMs, TRAN_HAN_MS) + GIA_HAN_DUYET_MS
     while (p.now() < hetHan) {
       await choHoacDanhThuc()
-      dangPoll = true
+      dangGop = false
       if (p.huy.aborted) return loi('huy')
       let r: Response
+      dangFetch = true
       try {
         r = await p.fetch(p.goc + '/api/device/poll', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ deviceCode }),
+          signal: p.huy,
         })
       } catch {
-        return loi('mat-mang')
+        // Mạng điện thoại chập chờn khi chuyển qua lại trình duyệt: lỗi mạng giữa chừng là tạm thời, như 429.
+        if (p.huy.aborted) return loi('huy')
+        continue
+      } finally {
+        dangFetch = false
       }
-      dangPoll = false
       if (p.huy.aborted) return loi('huy')
       if (r.status === 404) return loi('ma-khong-con')
       if (r.status === 410) {
@@ -120,7 +137,6 @@ export async function dangNhapThietBi(p: PhuThuocThietBi): Promise<KetQuaThietBi
       if (!laObject(b)) return loi('phan-hoi-sai')
       if (b.trangThai === 'cho') continue
       if (b.trangThai === 'san_sang' && typeof b.key === 'string' && typeof b.label === 'string') {
-        try { await p.cau.dongTrinhDuyet() } catch { /* trình duyệt đã đóng */ }
         return { kieu: 'xong', key: b.key, label: lamSach(b.label) }
       }
       return loi('phan-hoi-sai')
@@ -128,5 +144,7 @@ export async function dangNhapThietBi(p: PhuThuocThietBi): Promise<KetQuaThietBi
     return loi('het-han')
   } finally {
     boNghe()
+    // Mọi kết quả cuối (cả lỗi và huỷ) đều đóng trang duyệt còn mở trong app.
+    try { await p.cau.dongTrinhDuyet() } catch { /* trình duyệt đã đóng */ }
   }
 }

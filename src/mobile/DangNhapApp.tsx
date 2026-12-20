@@ -1,13 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import DangNhapBangKey from '../components/DangNhapBangKey'
-import { returnToDubHopLe } from '../components/dubbing/app/manDub'
 import { t } from '../i18n'
 import { KHOA_GOC_SERVER, chuanHoaGocServer, gocServer } from '../lib/gocServer'
 import { nenNative } from '../lib/voNative'
 import { reloadApp } from '../sync/reloadApp'
-import { updateSyncSettings } from '../sync/syncStore'
 import type { CauNative } from './cau'
-import { dangNhapThietBi, type KetQuaThietBi } from './dangNhapThietBi'
+import { batDauPhien, huyPhien, ngheTrangThaiPhien, trangThaiPhien, type TrangThaiPhien } from './phienDangNhapThietBi'
 
 const HEALTH_TIMEOUT_MS = 6000
 
@@ -17,7 +15,7 @@ interface Props {
   cau?: CauNative
 }
 
-type LoiThietBi = Extract<KetQuaThietBi, { kieu: 'loi' }>
+type LoiPhien = Extract<TrangThaiPhien, { kieu: 'loi' }>
 
 /** Đăng nhập trong vỏ app: nhập gốc server, đăng nhập thiết bị bằng trình duyệt, ô dán key làm đường lui. */
 export default function DangNhapApp({ returnTo, cau }: Props) {
@@ -25,11 +23,10 @@ export default function DangNhapApp({ returnTo, cau }: Props) {
   const [gocNhap, setGocNhap] = useState(goc)
   const [loiGoc, setLoiGoc] = useState<string | null>(null)
   const [dangKiem, setDangKiem] = useState(false)
-  const [ma, setMa] = useState<{ userCode: string; url: string } | null>(null)
-  const [loi, setLoi] = useState<LoiThietBi | null>(null)
-  const huyRef = useRef<AbortController | null>(null)
-
-  useEffect(() => () => huyRef.current?.abort(), [])
+  // Phiên sống ở cấp module: unmount (popover Sync đóng) không dừng nó, chỉ nút Huỷ dừng.
+  const phien = useSyncExternalStore(ngheTrangThaiPhien, trangThaiPhien)
+  const ma = phien.kieu === 'dang-cho' ? phien : null
+  const loi = phien.kieu === 'loi' ? phien : null
 
   const luuGoc = async (): Promise<void> => {
     const chuan = chuanHoaGocServer(gocNhap)
@@ -54,50 +51,13 @@ export default function DangNhapApp({ returnTo, cau }: Props) {
     }
   }
 
-  const dangNhap = async (): Promise<void> => {
+  const dangNhap = (): void => {
     const nen = nenNative()
     if (nen === null) return
-    huyRef.current?.abort()
-    const ac = new AbortController()
-    huyRef.current = ac
-    setLoi(null)
-    setMa(null)
-    let kq: KetQuaThietBi
-    try {
-      const cauDung = cau ?? (await import('./cau')).taoCauNative()
-      kq = await dangNhapThietBi({
-        goc,
-        nen,
-        fetch: (...a) => fetch(...a),
-        cau: cauDung,
-        cho: (ms) => new Promise((xong) => setTimeout(xong, ms)),
-        now: () => Date.now(),
-        baoMa: (userCode, url) => setMa({ userCode, url }),
-        huy: ac.signal,
-      })
-    } catch (error) {
-      console.error('[sync] Device sign-in failed to start.', error)
-      kq = { kieu: 'loi', lyDo: 'mat-mang' }
-    }
-    if (ac.signal.aborted && kq.kieu === 'loi') {
-      if (huyRef.current === ac) setMa(null)
-      return
-    }
-    setMa(null)
-    if (kq.kieu === 'xong') {
-      updateSyncSettings({ apiKey: kq.key, apiKeyId: null })
-      reloadApp(returnTo !== undefined && returnToDubHopLe(returnTo) ? returnTo : undefined)
-      return
-    }
-    setLoi(kq)
+    batDauPhien({ goc, nen, returnTo, cau })
   }
 
-  const huy = (): void => {
-    huyRef.current?.abort()
-    setMa(null)
-  }
-
-  const thongDiepLoi = (l: LoiThietBi): string =>
+  const thongDiepLoi = (l: LoiPhien): string =>
     l.lyDo === 'da-giao' && l.thongDiepServer !== undefined ? l.thongDiepServer : t(`dongBo.app.loi.${l.lyDo}`)
 
   return (
@@ -131,7 +91,13 @@ export default function DangNhapApp({ returnTo, cau }: Props) {
       {goc !== '' && (
         <div>
           {ma === null ? (
-            <button type="button" data-testid="dang-nhap-trinh-duyet" className="data-button" onClick={() => void dangNhap()}>
+            <button
+              type="button"
+              data-testid="dang-nhap-trinh-duyet"
+              className="data-button"
+              disabled={phien.kieu === 'dang-bat-dau'}
+              onClick={dangNhap}
+            >
               {loi === null ? t('dongBo.app.dangNhapTrinhDuyet') : t('dongBo.app.thuLai')}
             </button>
           ) : (
@@ -140,7 +106,7 @@ export default function DangNhapApp({ returnTo, cau }: Props) {
               <a href={ma.url} target="_blank" rel="noreferrer" className="data-button">
                 {t('dongBo.app.moLinkDuyet')}
               </a>
-              <button type="button" data-testid="dang-nhap-huy" className="data-button" onClick={huy}>
+              <button type="button" data-testid="dang-nhap-huy" className="data-button" onClick={huyPhien}>
                 {t('dongBo.app.huy')}
               </button>
             </>
