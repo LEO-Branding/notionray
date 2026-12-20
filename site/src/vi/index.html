@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NotionRay — ghi chú mã nguồn mở, ưu tiên cục bộ, tự host được</title>
+<meta name="description" content="NotionRay là app thay thế Notion mã nguồn mở: ghi chú ưu tiên cục bộ trên Yjs CRDT, tự host bằng Docker, có MCP server cho AI agent.">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://notionray.com/vi/">
+<link rel="alternate" hreflang="en" href="https://notionray.com/">
+<link rel="alternate" hreflang="vi" href="https://notionray.com/vi/">
+<link rel="alternate" hreflang="x-default" href="https://notionray.com/">
+<meta property="og:title" content="NotionRay — ghi chú mã nguồn mở, ưu tiên cục bộ, tự host được">
+<meta property="og:description" content="NotionRay là app thay thế Notion mã nguồn mở: ghi chú ưu tiên cục bộ trên Yjs CRDT, tự host bằng Docker, có MCP server cho AI agent.">
+<meta property="og:url" content="https://notionray.com/vi/">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://notionray.com/assets/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="NotionRay: ghi chú và tài liệu ưu tiên chạy cục bộ, tự host được">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"NotionRay","description":"NotionRay là app thay thế Notion mã nguồn mở: ghi chú ưu tiên cục bộ trên Yjs CRDT, tự host bằng Docker, có MCP server cho AI agent.","url":"https://notionray.com/vi/","inLanguage":"vi","applicationCategory":"BusinessApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"license":"https://www.gnu.org/licenses/agpl-3.0.html","sameAs":["https://github.com/LEO-Branding/notionray"]}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Bỏ qua, tới nội dung</a>
+<header>
+<div class="wrap bar">
+<a class="brand" href="#top"><img src="/favicon.svg" width="32" height="32" alt="">NotionRay</a>
+<nav aria-label="Chính"><a href="#features">Tính năng</a><a href="#compare">So sánh</a><a href="#self-host">Tự host</a><a href="https://github.com/LEO-Branding/notionray">GitHub</a></nav>
+<div class="lang" role="group" aria-label="Ngôn ngữ"><a href="/" hreflang="en" lang="en">EN</a><a href="/vi/" aria-current="page" lang="vi" hreflang="vi">VI</a></div>
+</div>
+</header>
+<main id="main">
+<section class="hero" id="top" aria-labelledby="h1">
+<div class="wrap">
+<div class="copy">
+<p class="eyebrow">Mã nguồn mở · Ưu tiên cục bộ</p>
+<h1 id="h1">Ghi chú và tài liệu ưu tiên chạy cục bộ, <span class="hl">tự host được.</span></h1>
+<p class="sub">Trình soạn thảo block, bảng có công thức, sơ đồ, đồng bộ thời gian thực và API cho AI agent, gói trong một app mã nguồn mở.</p>
+<div class="cta">
+<a class="btn b1" href="https://app.notionray.com">Mở app<svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<a class="btn b2" href="https://github.com/LEO-Branding/notionray/blob/main/docs/self-hosting.vi.md">Tự host</a>
+<a class="b3" href="https://github.com/LEO-Branding/notionray/stargazers"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Gắn sao trên GitHub</a>
+</div>
+<p class="note">Nếu NotionRay có ích với bạn, một ngôi sao giúp người khác tìm thấy nó.</p>
+</div>
+<div class="stage">
+<div class="win">
+<div class="wbar" aria-hidden="true"><i></i><span>app.notionray.com</span></div>
+<picture><source media="(prefers-color-scheme: dark)" srcset="/assets/spec-dark.png"><img src="/assets/spec-light.png" width="1600" height="1000" fetchpriority="high" alt="Trang đặc tả tính năng trong NotionRay với nhãn, callout và phần hai cột"></picture>
+</div>
+</div>
+</div>
+</section>
+
+<section id="demo" aria-labelledby="h-demo">
+<div class="wrap">
+<div class="head"><p class="kick">Demo</p><h2 id="h-demo">Xem nó <span class="hl">hoạt động</span></h2></div>
+<div class="win">
+<div class="wbar" aria-hidden="true"><i></i><span>app.notionray.com</span></div>
+<picture><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="/assets/tracker-dark.png" width="1600" height="1000"><source media="(prefers-reduced-motion: reduce)" srcset="/assets/tracker-light.png" width="1600" height="1000"><img src="/assets/demo.gif" width="960" height="570" loading="lazy" alt="Soạn trang trong NotionRay: chèn sơ đồ luồng từ slash menu, hoặc trang theo dõi tiến độ với bảng dùng công thức"></picture>
+</div>
+</div>
+</section>
+
+<section id="why" aria-labelledby="h-why">
+<div class="wrap">
+<div class="head"><div><p class="kick">Vì sao</p><h2 id="h-why">Vì sao chọn <span class="hl">NotionRay</span></h2></div></div>
+<div class="grid g2 g4">
+<article class="tile"><div class="chip"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3M12 15v2"/></svg></div><h3>Dữ liệu ở lại với bạn.</h3><p>Mỗi trang là một CRDT <a href="https://yjs.dev">Yjs</a> lưu trong trình duyệt (IndexedDB). App chạy offline hoàn toàn; server là tuỳ chọn.</p></article>
+<article class="tile"><div class="chip"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg></div><h3>Tự host bằng một lệnh.</h3><p><code>docker compose up</code> dựng PostgreSQL, server đồng bộ và web app. Đồng bộ nhiều máy, cùng soạn thời gian thực, xuất bản trang chỉ đọc.</p></article>
+<article class="tile"><div class="chip"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14v10H5zM12 5v4M9.5 14h.01M14.5 14h.01M2 13v2M22 13v2"/></svg></div><h3>Sinh ra cho AI agent.</h3><p>API HTTP và <a href="https://github.com/LEO-Branding/notionray/blob/main/mcp/README.vi.md">MCP server</a> cho Claude Code, Claude Desktop hay bất kỳ MCP client nào đọc và ghi trang của bạn. AI viết bài trong editor dùng key OpenAI hoặc Anthropic của chính bạn.</p></article>
+<article class="tile"><div class="chip"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg></div><h3>Mã nguồn mở.</h3><p>AGPL-3.0 cho app và server, MIT cho MCP server. Không cần tài khoản, không có analytics.</p></article>
+</div>
+</div>
+</section>
+
+<section id="features" aria-labelledby="h-feat">
+<div class="wrap">
+<div class="head"><div><p class="kick">Tính năng</p><h2 id="h-feat">Một app cho <span class="hl">ghi chú, tài liệu và dữ liệu</span></h2></div></div>
+<div class="grid bento">
+<article class="tile"><div class="chip"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h7M4 5v2M4 11v2M4 17v2"/></svg></div><h3>Trình soạn thảo block</h3><p>Editor <a href="https://www.blocknotejs.org/">BlockNote</a> với slash menu, drag handle, toggle, callout, bố cục nhiều cột, code block có tô màu cú pháp, ảnh, video và file.</p></article>
+<article class="tile big"><div><div class="chip"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 10h18M3 14.5h18M9 5v14"/></svg></div><h3>Bảng có công thức</h3><p>Cột có kiểu, dropdown, luật tô màu và công thức kiểu bảng tính cho tổng, trung bình và tiến độ.</p></div>
+<div class="win"><div class="wbar" aria-hidden="true"><i></i><span>app.notionray.com</span></div><picture><source media="(prefers-color-scheme: dark)" srcset="/assets/tracker-dark.png"><img src="/assets/tracker-light.png" width="1600" height="1000" loading="lazy" alt="Trang theo dõi tiến độ với bảng giai đoạn và bảng việc, phần trăm tính bằng công thức"></picture></div></article>
+<article class="tile"><div class="chip"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v5H4zM13 15h7v5h-7zM7.5 9v3.5h9V15"/></svg></div><h3>Sơ đồ và biểu đồ</h3><p>Sơ đồ luồng, sơ đồ tuần tự, Gantt bằng Mermaid, cùng biểu đồ Chart.js, viết bằng chữ ngay trong trang.</p></article>
+<article class="tile ty"><div class="chip"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 9a8 8 0 0 0-15-2M4 15a8 8 0 0 0 15 2M20 3v6h-6M4 21v-6h6"/></svg></div><h3>Đồng bộ và cộng tác</h3><p>Soạn thời gian thực trên nhiều máy qua WebSocket (Yjs + Hocuspocus), lịch sử phiên bản, và gộp không xung đột sau khi làm việc offline.</p></article>
+<article class="tile w2"><div class="chip"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18"/></svg></div><h3>Trang công khai và form</h3><p>Chia sẻ một trang hay cả cây trang thành site chỉ đọc tại <code>/p/&lt;slug&gt;</code>, và thu câu trả lời bằng form công khai.</p></article>
+<article class="tile"><div class="chip"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.3 7l7.4 2.5M15.9 10.8l-5 5.6M6.6 8.4l1.6 7.2"/></svg></div><h3>Bộ não thứ hai</h3><p>Nhãn, backlink, tìm kiếm toàn văn và đồ thị 2D/3D cho thấy các trang liên kết với nhau thế nào.</p></article>
+<article class="tile tk w2"><div class="chip"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M12 8l1.2 2.8L16 12l-2.8 1.2L12 16l-1.2-2.8L8 12l2.8-1.2z"/></svg></div><h3>AI và agent</h3><p>AI viết bài trong editor (dùng key của bạn), API HTTP cho agent, MCP server và đăng nhập thiết bị cho agent trên máy tính.</p></article>
+<article class="tile"><div class="chip"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 11l4 4 4-4M4 16v4h16v-4"/></svg></div><h3>Nhập và xuất</h3><p>Nhập bản export Notion, Markdown hoặc JSON; xuất Markdown, JSON hoặc PDF. Có sẵn template trang và kho prompt.</p></article>
+</div>
+</div>
+</section>
+
+<section id="compare" aria-labelledby="h-cmp">
+<div class="wrap">
+<div class="head"><div><p class="kick">So sánh</p><h2 id="h-cmp"><span class="hl">Lựa chọn mã nguồn mở</span> thay cho app ghi chú dạng dịch vụ</h2></div></div>
+<div class="tbl">
+<table>
+<caption class="sr">NotionRay so với app ghi chú dạng dịch vụ</caption>
+<thead><tr><td></td><th scope="col" class="nr">NotionRay</th><th scope="col">App ghi chú dạng dịch vụ (vd Notion)</th></tr></thead>
+<tbody>
+<tr><th scope="row">Mã nguồn</th><td class="nr">Mở (AGPL-3.0)</td><td>Đóng</td></tr>
+<tr><th scope="row">Dữ liệu nằm ở đâu</th><td class="nr">Trình duyệt của bạn, cộng server của bạn nếu có</td><td>Cloud của nhà cung cấp</td></tr>
+<tr><th scope="row">Tự host</th><td class="nr">Có, Docker Compose</td><td>Không</td></tr>
+<tr><th scope="row">Cần tài khoản với nhà cung cấp</th><td class="nr">Không</td><td>Có</td></tr>
+<tr><th scope="row">Chi phí</th><td class="nr">Miễn phí</td><td>Gói miễn phí và gói trả tiền</td></tr>
+</tbody>
+</table>
+</div>
+<p class="fine">NotionRay là dự án mã nguồn mở độc lập, không liên kết với, không được bảo trợ hay xác nhận bởi Notion Labs, Inc.</p>
+</div>
+</section>
+
+<section id="self-host" aria-labelledby="h-start">
+<div class="wrap">
+<div class="head"><div><p class="kick">Tự host</p><h2 id="h-start">Bắt đầu <span class="hl">nhanh</span></h2></div></div>
+<div class="grid g3">
+<article class="tile step"><span class="num" aria-hidden="true">1</span><h3>Chạy thử trong trình duyệt</h3><p>Mở app.notionray.com. Trang được lưu trong trình duyệt; chỉ đồng bộ và chia sẻ mới cần đăng nhập.</p><a class="btn b1" href="https://app.notionray.com">Mở app</a></article>
+<article class="tile step"><span class="num" aria-hidden="true">2</span><h3>Tự host bằng Docker</h3><p>Chạy hai lệnh:</p>
+<div class="term"><div class="wbar" aria-hidden="true"><i></i><span>terminal</span></div><pre tabindex="0" aria-label="Lệnh Docker"><code>GIT_SHA=$(git rev-parse HEAD) <b>docker compose</b> up -d --build
+<b>docker compose</b> exec server node server/dist/cli/taoKey.js --user &lt;id&gt; --admin</code></pre></div>
+<p>Sau đó mở app trên server của bạn và dán key vào mục Đồng bộ (Sync) ở sidebar.</p>
+<div class="links"><a class="go" href="https://github.com/LEO-Branding/notionray/blob/main/docs/self-hosting.vi.md">Hướng dẫn tự host đầy đủ<svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div><p class="fine">Cấu hình, HTTPS và sao lưu.</p></article>
+<article class="tile step"><span class="num" aria-hidden="true">3</span><h3>Nối một AI agent</h3><p>Agent liệt kê, tìm, đọc, tạo và sửa được trang và hàng bảng.</p>
+<div class="links"><a class="go" href="https://github.com/LEO-Branding/notionray/blob/main/mcp/README.vi.md">MCP server<svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="go" href="https://github.com/LEO-Branding/notionray/blob/main/docs/agent-api.vi.md">API cho agent<svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></article>
+</div>
+</div>
+</section>
+
+<section id="roadmap" aria-labelledby="h-road">
+<div class="wrap">
+<div class="head"><div><p class="kick">Lộ trình</p><h2 id="h-road">Lộ <span class="hl">trình</span></h2></div></div>
+<div class="cols">
+<div><h3>Đã xong</h3><ul>
+<li><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.5l2.7 2.7L16 9.5"/></svg><span><span class="sr">Đã xong: </span>Editor ưu tiên cục bộ, server đồng bộ, trang và form công khai</span></li>
+<li><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.5l2.7 2.7L16 9.5"/></svg><span><span class="sr">Đã xong: </span>API HTTP cho agent và MCP server</span></li>
+<li><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.5l2.7 2.7L16 9.5"/></svg><span><span class="sr">Đã xong: </span>Giao diện tiếng Anh và tiếng Việt</span></li>
+<li><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.5l2.7 2.7L16 9.5"/></svg><span><span class="sr">Đã xong: </span>Tự host bằng Docker Compose</span></li>
+</ul></div>
+<div class="nx"><h3>Tiếp theo</h3><ul>
+<li><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" stroke-dasharray="3 3"/></svg><span><span class="sr">Dự kiến: </span>App Android và iOS (vỏ Capacitor bọc web app)</span></li>
+<li><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" stroke-dasharray="3 3"/></svg><span><span class="sr">Dự kiến: </span>Bản phát hành có tag và image container</span></li>
+<li><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" stroke-dasharray="3 3"/></svg><span><span class="sr">Dự kiến: </span>Website dự án</span></li>
+</ul></div>
+</div>
+<p class="after">Ý tưởng và báo lỗi xin gửi ở <a href="https://github.com/LEO-Branding/notionray/issues">Issues</a>.</p>
+</div>
+</section>
+</main>
+
+<footer>
+<div class="wrap">
+<a class="brand" href="#top"><img src="/favicon.svg" width="32" height="32" alt="" loading="lazy">NotionRay</a>
+<p>App và server theo <a href="https://github.com/LEO-Branding/notionray/blob/main/LICENSE">AGPL-3.0-only</a>. MCP server theo giấy phép <a href="https://github.com/LEO-Branding/notionray/blob/main/mcp/LICENSE">MIT</a>.</p>
+<nav class="fl" aria-label="Dự án"><a href="https://github.com/LEO-Branding/notionray">GitHub</a><a href="https://github.com/LEO-Branding/notionray/issues">Issues</a><a href="https://github.com/LEO-Branding/notionray/blob/main/CONTRIBUTING.vi.md">Đóng góp</a><a href="https://github.com/LEO-Branding/notionray/blob/main/SECURITY.vi.md">Bảo mật</a></nav>
+<p>Copyright (c) 2026 LEO Branding</p>
+<p class="fine">NotionRay là dự án mã nguồn mở độc lập, không liên kết với, không được bảo trợ hay xác nhận bởi Notion Labs, Inc.</p>
+</div>
+</footer>
+</body>
+</html>
