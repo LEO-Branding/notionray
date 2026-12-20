@@ -63,6 +63,8 @@ export default {
       chiBamKhi: 'Chỉ bấm Cho phép nếu bạn vừa bấm đăng nhập trong app NotionRay trên điện thoại của mình.',
       daCapKey: 'App đã được duyệt — mở app để hoàn tất đăng nhập.',
       moApp: 'Mở app NotionRay',
+      dong: 'Đóng',
+      mayNhanKey: 'App trên điện thoại sẽ nhận một key riêng (thu hồi được ở Đồng bộ → Quản lý key).',
       maTrungKhop: 'Mã trong app phải trùng với mã này:',
       goLai: 'Gõ lại 4 ký tự cuối của mã để xác nhận đúng là mã đang hiện trong app của chính bạn.',
     },

@@ -111,7 +111,7 @@ export default function DuyetThietBi() {
           if (typeof b.label === 'string') nhan = b.label
         } catch { /* 2xx with a bad body — the server already wrote, still a success */ }
         if (tuApp) {
-          toast(t('dongBo.duyet.app.daCapKey'), 'success')
+          // No toast: the dialog itself says it, next to the link back to the app.
           xoaMaThietBiCho()
           setDaDuyet(true)
           return
@@ -165,11 +165,14 @@ export default function DuyetThietBi() {
           {daDuyet ? (
             <>
               <p className="trash-hint">{t('dongBo.duyet.app.daCapKey')}</p>
-              <a href={LINK_VE_APP} className="data-button" data-testid="thiet-bi-mo-app">{t('dongBo.duyet.app.moApp')}</a>
+              <div className="api-key-create">
+                <a href={LINK_VE_APP} className="data-button" data-testid="thiet-bi-mo-app">{t('dongBo.duyet.app.moApp')}</a>
+                <button type="button" data-testid="thiet-bi-dong" onClick={dong}>{t('dongBo.duyet.app.dong')}</button>
+              </div>
             </>
           ) : daDangNhap ? (
             <>
-              <p className="trash-hint">{t('dongBo.duyet.mayNhanKey')}</p>
+              <p className="trash-hint">{t(tuApp ? 'dongBo.duyet.app.mayNhanKey' : 'dongBo.duyet.mayNhanKey')}</p>
               <p className="trash-hint">
                 {t(tuApp ? 'dongBo.duyet.app.goLai' : 'dongBo.duyet.goLai')}
               </p>

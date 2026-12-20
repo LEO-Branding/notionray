@@ -150,6 +150,8 @@ describe('DuyetThietBi', () => {
       history.replaceState(null, '', '/?thietBi=ABCD-2345&tuApp=1')
       setup()
       expect(screen.getByRole('heading')).toHaveTextContent(t('dongBo.duyet.app.tieuDe'))
+      expect(screen.getByText(t('dongBo.duyet.app.mayNhanKey'))).toBeInTheDocument()
+      expect(screen.queryByText(t('dongBo.duyet.mayNhanKey'))).toBeNull()
       expect(screen.getByTestId('thiet-bi-dialog')).not.toHaveTextContent('notionray-mcp login')
       expect(window.location.search).toBe('')
     })
@@ -162,6 +164,12 @@ describe('DuyetThietBi', () => {
       const link = await screen.findByTestId('thiet-bi-mo-app')
       expect(link).toHaveAttribute('href', 'notionray://login')
       expect(screen.getByTestId('thiet-bi-dialog')).toBeInTheDocument()
+      // Câu "đã duyệt" hiện đúng một lần: trong dialog, không lặp lại thành toast.
+      await new Promise((r) => setTimeout(r, 0))
+      expect(screen.getAllByText(t('dongBo.duyet.app.daCapKey'))).toHaveLength(1)
+      await userEvent.click(screen.getByTestId('thiet-bi-dong'))
+      expect(screen.queryByTestId('thiet-bi-dialog')).toBeNull()
+      expect(sessionStorage.getItem(KHOA_THIET_BI_CHO)).toBeNull()
     })
     it('bản ghi sessionStorage có tuApp: true (sau SSO) → cùng lời văn của app', () => {
       sessionStorage.setItem(KHOA_THIET_BI_CHO, JSON.stringify({ code: 'ABCD-2345', luc: Date.now(), tuApp: true }))
