@@ -14,7 +14,7 @@ Bản đồ cách NotionRay ghép lại, dành cho người tự host hoặc vi�
                                                                     PostgreSQL
 ```
 
-- **Client**: Vite, React 18, TypeScript và trình soạn thảo BlockNote. Mọi lời gọi REST/WebSocket dựng URL qua `src/lib/gocServer.ts` (mặc định cùng origin; `VITE_SERVER_URL` cho app chạy ở origin khác). URL đã lưu trong tài liệu, như `/api/files/<id>`, vẫn tương đối theo origin của trang.
+- **Client**: Vite, React 18, TypeScript và trình soạn thảo BlockNote. Mọi lời gọi REST/WebSocket dựng URL qua `src/lib/gocServer.ts` (mặc định cùng origin; `VITE_SERVER_URL` cho app chạy ở origin khác). URL đã lưu trong tài liệu, như `/api/files/<id>`, vẫn tương đối theo origin của trang. Vỏ Android/iOS (Capacitor) nằm ở `mobile/`, code phía web ở `src/mobile/`; xem [Ứng dụng di động](mobile.vi.md).
 - **Server**: một tiến trình Node 22 với hai listener, cả hai bind `BIND_HOST` (mặc định `127.0.0.1`). Bạn đặt một reverse proxy phía trước, chuyển `/api/*` và `/p/*` sang cổng REST, còn `/sync` (WebSocket) sang cổng cộng tác.
 - **Cơ sở dữ liệu**: PostgreSQL 16 giữ tài liệu, API key, tệp tải lên, bản chụp, link chia sẻ và task.
 
