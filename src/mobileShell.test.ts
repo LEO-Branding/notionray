@@ -70,5 +70,7 @@ describe('Capacitor project', () => {
     expect(kichThuocPng(mipmap + 'ic_launcher_foreground.png')).toEqual({ w: 432, h: 432 })
     const ios = 'mobile/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'
     expect(kichThuocPng(ios)).toEqual({ w: 1024, h: 1024 })
+    // Colour type 6 (RGBA) or 4 (grey+alpha) would carry an alpha channel, which the App Store rejects.
+    expect([2, 0]).toContain(readFileSync(path.join(raiz, ios))[25])
   })
 })

@@ -13,9 +13,10 @@ const NEN = '#191919'
 const dataUrl = (svg) => 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64')
 const favicon = dataUrl(readFileSync(path.join(goc, 'public/favicon.svg'), 'utf8'))
 // The adaptive icon draws its own background colour, so the foreground layer is the mark alone.
-const dau = dataUrl(
-  readFileSync(path.join(goc, 'tools/brand/icon-maskable.svg'), 'utf8').replace(/<rect[^>]*\/>/, ''),
-)
+const maskable = readFileSync(path.join(goc, 'tools/brand/icon-maskable.svg'), 'utf8')
+const khongNen = maskable.replace(/<rect[^>]*\/>/, '')
+if (khongNen === maskable) throw new Error('icon-maskable.svg: no <rect> background to strip')
+const dau = dataUrl(khongNen)
 
 function pngTrong(thuMuc, khop) {
   return readdirSync(thuMuc, { recursive: true })
@@ -39,9 +40,8 @@ for (const f of pngTrong(android, (ten) => /^ic_launcher(_round)?\.png$/.test(te
 }
 for (const f of pngTrong(android, (ten) => ten === 'ic_launcher_foreground.png')) {
   const { w } = kichThuoc(f)
-  const n = Math.round(w * 0.66)
-  const le = (w - n) / 2
-  muc.push([f, w, w, `<div style="position:relative;width:${w}px;height:${w}px"><img src="${dau}" width="${n}" height="${n}" style="position:absolute;left:${le}px;top:${le}px"></div>`, true])
+  // The maskable glyph already sits inside the adaptive-icon safe zone, so it fills the canvas.
+  muc.push([f, w, w, anh(dau, w), true])
 }
 // iOS rounds the corners itself and rejects transparency, so the icon is a full-bleed square.
 for (const f of pngTrong(path.join(ios, 'AppIcon.appiconset'), () => true)) {
