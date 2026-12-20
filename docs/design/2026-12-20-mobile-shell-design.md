@@ -95,10 +95,12 @@ Flow (the key travels only in the poll response, over HTTPS, never in a URL):
    CLI, and after approval it shows an **Open the app** link to `notionray://login` instead of closing.
    The `tuApp` mark is kept in the same sessionStorage record as the code, so it survives the SSO
    round-trip.
-4. Meanwhile the app polls `POST /api/device/poll` every 2 s (429 = keep waiting; 404/410 = stop and
-   show the server's message; expiry clamped to 15 min). `appUrlOpen` with the `notionray:` scheme and
+4. Meanwhile the app polls `POST /api/device/poll` every 2 s (429 or a failed request = keep waiting;
+   404/410 = stop and show the server's message; expiry clamped to 15 min). The attempt lives in a
+   module-level session, so closing the Sync popover does not cancel it; only Cancel does. `appUrlOpen` with the `notionray:` scheme and
    `resume` trigger an immediate poll and close the in-app browser.
-5. On `san_sang` the app stores the key (`apiKeyId` stays null, as with a pasted key) and reloads.
+5. On `san_sang` the app stores the key (`apiKeyId` stays null, as with a pasted key) and reloads. The
+   in-app browser is closed on every final result.
 
 Any app can register `notionray://`. A hijacked link only opens the wrong app; it carries nothing to
 steal. Paste-a-key stays available under the device-login button as a fallback.
@@ -107,7 +109,9 @@ steal. Paste-a-key stays available under the device-login button as a fallback.
 role, only a valid key. The key is minted for the approving user's own account. `POST /api/keys`
 already lets any user mint a key for themselves, so this gives no new access. What grows is the
 phishing surface ("approve my code" sent to a victim), which the retype-4-characters step already
-guards. The 20-key cap and the rotation rule stay the same.
+guards. The 20-key cap and the rotation rule stay the same. Because every user can now hold device
+keys, the Sync section shows **Manage keys** to every signed-in user (the server already scopes
+`/api/keys` to the caller), so a key approved by mistake can be revoked.
 
 ### 5. Files and public links off the server origin
 
@@ -131,8 +135,8 @@ block the core gate. Making it a required check is the owner's call.
 
 - Invalid server field: inline error, nothing saved. Health check failure: inline error naming
   `CORS_ORIGINS`, nothing saved.
-- Device login: `start` failure, network loss, 404/410 and expiry each end the attempt with a message
-  and a retry button. The browser not opening still leaves the code and link on screen.
+- Device login: `start` failure, 404/410 and expiry each end the attempt with a message and a retry
+  button; a failed poll request is retried until expiry. The browser not opening still leaves the code and link on screen.
 - Approval page: unchanged status handling; a 403 can no longer happen for non-admins.
 
 ## Testing
@@ -158,3 +162,6 @@ block the core gate. Making it a required check is the owner's call.
 - A device-login key has an "MCP …" label (the server's automatic label shape for device keys); it is
   rotated under the same cap rule as CLI keys.
 - iOS is not built in CI; Xcode-only breakage shows up only on a Mac.
+- The key sits in WebView storage, so Android app backup is off (`allowBackup="false"`). Device-to-device
+  transfer on Android 12+ needs `dataExtractionRules`, not added yet.
+- Not built yet: showing the server root read-only while a key is stored (section 3).
