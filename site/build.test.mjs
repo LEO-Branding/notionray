@@ -1,0 +1,180 @@
+// Tests for the checks in build.mjs. Each check is run against a fixture that breaks exactly that rule.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ASSETS, ICONS, SECTION_IDS, build, check } from './build.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const GITHUB = 'https://github.com/LEO-Branding/notionray';
+
+const DATA = {
+  en: {
+    dir: '',
+    url: 'https://notionray.com/',
+    locale: 'en_US',
+    selfHost: GITHUB + '/blob/main/docs/self-hosting.md',
+    title: 'NotionRay: open-source, local-first notes',
+    desc: 'NotionRay is an open-source Notion alternative: local-first notes on a Yjs CRDT, self-hosted with Docker, with an MCP server for AI agents.',
+    sentence: 'NotionRay is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Notion Labs, Inc.',
+  },
+  vi: {
+    dir: 'vi/',
+    url: 'https://notionray.com/vi/',
+    locale: 'vi_VN',
+    selfHost: GITHUB + '/blob/main/docs/self-hosting.vi.md',
+    title: 'NotionRay: ghi chú mã nguồn mở, ưu tiên cục bộ',
+    desc: 'NotionRay là app thay thế Notion mã nguồn mở: ghi chú ưu tiên cục bộ trên Yjs CRDT, tự host bằng Docker, có MCP server cho AI agent của bạn.',
+    sentence: 'NotionRay là dự án mã nguồn mở độc lập, không liên kết với, không được bảo trợ hay xác nhận bởi Notion Labs, Inc.',
+  },
+};
+
+function pageHtml(lang) {
+  const d = DATA[lang];
+  const sections = SECTION_IDS.map((id) => '<section id="' + id + '"><h2>' + id + '</h2></section>').join('\n');
+  return [
+    '<!doctype html>',
+    '<html lang="' + lang + '">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<title>' + d.title + '</title>',
+    '<meta name="description" content="' + d.desc + '">',
+    '<link rel="canonical" href="' + d.url + '">',
+    '<link rel="alternate" hreflang="en" href="https://notionray.com/">',
+    '<link rel="alternate" hreflang="vi" href="https://notionray.com/vi/">',
+    '<link rel="alternate" hreflang="x-default" href="https://notionray.com/">',
+    '<meta property="og:title" content="' + d.title + '">',
+    '<meta property="og:description" content="' + d.desc + '">',
+    '<meta property="og:url" content="' + d.url + '">',
+    '<meta property="og:locale" content="' + d.locale + '">',
+    '<meta property="og:image" content="https://notionray.com/assets/social-preview.png">',
+    '<meta property="og:image:width" content="1280">',
+    '<meta property="og:image:height" content="640">',
+    '<meta property="og:image:alt" content="NotionRay">',
+    '<meta name="twitter:card" content="summary_large_image">',
+    '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
+    '<link rel="stylesheet" href="/styles.css">',
+    '<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"NotionRay","url":"' + d.url + '","license":"https://www.gnu.org/licenses/agpl-3.0.html","sameAs":"' + GITHUB + '"}</script>',
+    '</head>',
+    '<body>',
+    '<a href="#main">Skip</a>',
+    '<main id="main">',
+    '<h1>NotionRay</h1>',
+    '<div class="cta"><a href="https://app.notionray.com">App</a><a href="' + d.selfHost + '">Self-host</a><a href="' + GITHUB + '/stargazers">Star</a></div>',
+    '<picture><source media="(prefers-color-scheme: dark)" srcset="/assets/spec-dark.png"><img src="/assets/spec-light.png" width="1600" height="1000" fetchpriority="high" alt="Spec"></picture>',
+    sections,
+    '<p>' + d.sentence + '</p>',
+    '</main>',
+    '<footer><a href="' + GITHUB + '">GitHub</a><a href="https://yjs.dev">Yjs</a><p>' + d.sentence + '</p></footer>',
+    '</body>',
+    '</html>',
+    '',
+  ].join('\n');
+}
+
+function baseFiles() {
+  return {
+    'index.html': pageHtml('en'),
+    'vi/index.html': pageHtml('vi'),
+    '404.html': '<!doctype html><html lang="en"><head><title>404</title><link rel="stylesheet" href="/styles.css"></head><body><a href="/">Home</a><a href="/vi/">Trang chủ</a></body></html>',
+    'styles.css': 'body{margin:0}\n',
+    'favicon.svg': '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+    'assets/spec-light.png': Buffer.alloc(1000),
+    'assets/spec-dark.png': Buffer.alloc(1000),
+    'assets/social-preview.png': Buffer.alloc(1000),
+  };
+}
+
+/** Replaces text in a fixture file and fails loudly when it was not there, so a case cannot pass vacuously. */
+function swap(files, rel, from, to) {
+  assert.ok(files[rel].includes(from), 'fixture ' + rel + ' does not contain: ' + from);
+  files[rel] = files[rel].replace(from, to);
+}
+
+async function failuresFor(files) {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'site-check-'));
+  try {
+    for (const [rel, content] of Object.entries(files)) {
+      await mkdir(path.dirname(path.join(dir, rel)), { recursive: true });
+      await writeFile(path.join(dir, rel), content);
+    }
+    return await check(dir);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+const failedChecks = (failures) => [...new Set(failures.map((f) => Number(/^check (\d+):/.exec(f)[1])))];
+
+test('the fixture itself passes every check', async () => {
+  assert.deepEqual(await failuresFor(baseFiles()), []);
+});
+
+const CASES = [
+  [1, 'the Vietnamese page is missing (the 404 link to /vi/ breaks too)', (f) => delete f['vi/index.html'], [1, 5]],
+  [1, 'a section is missing from the Vietnamese page', (f) => swap(f, 'vi/index.html', '<section id="why"><h2>why</h2></section>', '')],
+  [1, 'sections are in a different order', (f) => swap(f, 'vi/index.html', '<section id="demo"><h2>demo</h2></section>\n<section id="why"><h2>why</h2></section>', '<section id="why"><h2>why</h2></section>\n<section id="demo"><h2>demo</h2></section>')],
+  [2, 'wrong lang', (f) => swap(f, 'vi/index.html', '<html lang="vi">', '<html lang="en">')],
+  [2, 'two h1', (f) => swap(f, 'index.html', '<h1>NotionRay</h1>', '<h1>NotionRay</h1><h1>Again</h1>')],
+  [2, 'title over 65 characters', (f) => swap(f, 'index.html', '<title>NotionRay: open-source, local-first notes</title>', '<title>' + 'x'.repeat(66) + '</title>')],
+  [2, 'description under 120 characters', (f) => swap(f, 'index.html', 'content="NotionRay is an open-source Notion alternative: local-first notes on a Yjs CRDT, self-hosted with Docker, with an MCP server for AI agents."', 'content="Too short."')],
+  [2, 'canonical is relative', (f) => swap(f, 'index.html', '<link rel="canonical" href="https://notionray.com/">', '<link rel="canonical" href="/">')],
+  [2, 'no x-default hreflang', (f) => swap(f, 'index.html', '<link rel="alternate" hreflang="x-default" href="https://notionray.com/">', '')],
+  [2, 'og:image is relative', (f) => swap(f, 'index.html', 'content="https://notionray.com/assets/social-preview.png"', 'content="/assets/social-preview.png"')],
+  [3, 'the primary button points elsewhere', (f) => swap(f, 'index.html', '<a href="https://app.notionray.com">App</a>', '<a href="https://notionray.com/app">App</a>')],
+  [3, 'the Vietnamese page links the English self-hosting guide', (f) => swap(f, 'vi/index.html', 'self-hosting.vi.md', 'self-hosting.md')],
+  [4, 'the Vietnamese page carries the English sentence', (f) => { f['vi/index.html'] = f['vi/index.html'].split(DATA.vi.sentence).join(DATA.en.sentence); }],
+  [4, 'the sentence is missing from the footer', (f) => swap(f, 'index.html', '<footer><a href="' + GITHUB + '">GitHub</a><a href="https://yjs.dev">Yjs</a><p>' + DATA.en.sentence + '</p></footer>', '<footer></footer>')],
+  [5, 'a local link points at a missing file', (f) => swap(f, 'index.html', '<a href="#main">Skip</a>', '<a href="/nope.html">Skip</a>')],
+  [5, 'a root-absolute image is missing', (f) => { delete f['assets/spec-dark.png']; }],
+  [5, 'a fragment has no target', (f) => swap(f, 'index.html', '<a href="#main">Skip</a>', '<a href="#nowhere">Skip</a>')],
+  [6, 'a host outside the allow-list', (f) => swap(f, 'index.html', '<a href="https://yjs.dev">Yjs</a>', '<a href="https://example.com/x">x</a>')],
+  [6, 'a GitHub link outside the repository', (f) => swap(f, 'index.html', '<a href="https://yjs.dev">Yjs</a>', '<a href="https://github.com/someone-else/repo">x</a>')],
+  [6, 'an IP literal in a link', (f) => swap(f, 'index.html', '<a href="https://yjs.dev">Yjs</a>', '<a href="https://203.0.113.7/x">x</a>')],
+  [6, 'a bad host in the JSON-LD block', (f) => swap(f, 'index.html', '"sameAs":"' + GITHUB + '"', '"sameAs":"https://evil.example/x"')],
+  [7, 'a script', (f) => swap(f, 'index.html', '</body>', '<script>var a = 1;</script></body>')],
+  [7, 'an inline style element', (f) => swap(f, 'index.html', '</head>', '<style>a{color:red}</style></head>')],
+  [7, 'a style attribute', (f) => swap(f, 'index.html', '<p>' + DATA.en.sentence + '</p>\n</main>', '<p style="color:red">' + DATA.en.sentence + '</p>\n</main>')],
+  [7, 'an external stylesheet', (f) => swap(f, 'index.html', '<link rel="stylesheet" href="/styles.css">', '<link rel="stylesheet" href="https://yjs.dev/x.css">')],
+  [7, 'an @import in the stylesheet', (f) => { f['styles.css'] = '@import "x.css";\n'; }],
+  [8, 'an HTML file over 30 KB', (f) => swap(f, '404.html', '</body>', '<!--' + 'x'.repeat(31000) + '--></body>')],
+  [8, 'a stylesheet over 20 KB', (f) => { f['styles.css'] = '/*' + 'x'.repeat(21000) + '*/'; }],
+  [8, 'a first screen over 300 KB', (f) => { f['assets/spec-light.png'] = Buffer.alloc(310000); }],
+];
+
+for (const [n, label, mutate, expected = [n]] of CASES) {
+  test('check ' + n + ': ' + label, async () => {
+    const files = baseFiles();
+    await mutate(files);
+    const failures = await failuresFor(files);
+    assert.deepEqual(failedChecks(failures), expected, failures.join('\n'));
+  });
+}
+
+test('the real site/src builds with no failures', async () => {
+  const dist = await mkdtemp(path.join(os.tmpdir(), 'site-real-'));
+  try {
+    await build({ srcDir: path.join(ROOT, 'site', 'src'), distDir: dist, repoRoot: ROOT });
+    assert.deepEqual(await check(dist), []);
+  } finally {
+    await rm(dist, { recursive: true, force: true });
+  }
+});
+
+test('build() copies the six docs/assets images and the two public icons', async () => {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), 'site-build-'));
+  try {
+    await mkdir(path.join(tmp, 'src'));
+    await writeFile(path.join(tmp, 'src', 'index.html'), '<!doctype html>');
+    await build({ srcDir: path.join(tmp, 'src'), distDir: path.join(tmp, 'dist'), repoRoot: ROOT });
+    for (const name of ASSETS) assert.ok((await stat(path.join(tmp, 'dist', 'assets', name))).size > 0, name);
+    for (const name of ICONS) assert.ok((await stat(path.join(tmp, 'dist', name))).size > 0, name);
+    assert.equal(ASSETS.length, 6);
+    assert.equal(ICONS.length, 2);
+    assert.equal((await readFile(path.join(tmp, 'dist', 'index.html'), 'utf8')), '<!doctype html>');
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
