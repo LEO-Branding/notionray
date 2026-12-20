@@ -734,7 +734,6 @@ export function buildApp(deps: AppDeps): Hono<Env> {
   })
 
   app.use('/api/device/approve', bearer)
-  app.use('/api/device/approve', chiAdmin)
   app.post('/api/device/approve', async (c) => {
     const username = c.get('username')
     const body = await docBodyJson(c)

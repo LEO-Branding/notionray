@@ -1644,14 +1644,17 @@ describe('device login (/api/device/*)', () => {
     }
     expect(db.userCodeDaThu).toHaveLength(1)
   })
-  it('approve: needs bearer (401) and admin (403); non-admin key gets no key created', async () => {
+  it('approve: needs bearer (401); a non-admin user approves and the key belongs to that user', async () => {
     const app = taoApp()
     const b = await start(app)
     expect((await app.request('/api/device/approve', json({ userCode: b.userCode }))).status).toBe(401)
     db.nguoiDungMap.set('leo', { id: 'leo', email: 'leo@x.vn', role: 'user', taoLuc: new Date(), dangNhapCuoi: new Date() })
     const res = await app.request('/api/device/approve', json({ userCode: b.userCode }, auth()))
-    expect(res.status).toBe(403)
-    expect(db.keys.filter((k) => k.username === 'leo')).toHaveLength(1) // only the seed key
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ ok: true, label: expect.stringMatching(/^MCP LEO-PC /) })
+    const poll = await (await app.request('/api/device/poll', json({ deviceCode: b.deviceCode }))).json()
+    expect(poll).toMatchObject({ trangThai: 'san_sang', key: expect.stringMatching(/^nk:leo:/) })
+    expect(db.keys.filter((k) => k.username === 'leo')).toHaveLength(2) // seed key + the new one
   })
   it('approve: unknown/expired code → 404 khong-thay-ma; second approve → 409 da-duyet', async () => {
     let t = Date.parse('2026-09-19T10:00:00Z')

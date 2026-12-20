@@ -50,7 +50,6 @@ export default {
     dangNhapTruoc: 'Đăng nhập trước, mã sẽ được giữ lại cho tới khi bạn quay về.',
     dangNhapLeo: 'Đăng nhập {ten}',
     daCapKey: 'Đã cấp key cho máy ({nhan}) — quay lại terminal, lệnh login sẽ tự hoàn tất.',
-    loi403: 'Chỉ tài khoản quản trị viên mới duyệt được máy chạy MCP.',
     loi404: 'Mã không đúng hoặc đã hết hạn (10 phút) — chạy lại lệnh login rồi thử lại.',
     loi409: 'Mã này đã được duyệt rồi — nếu terminal chưa nhận key, chạy lại lệnh login.',
     loiKhac: 'Không duyệt được (HTTP {status}).',

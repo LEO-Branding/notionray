@@ -110,11 +110,10 @@ export default function DuyetThietBi() {
         dong()
         return
       }
-      // 401 means the ADMIN'S OWN key (the Bearer on this call) was revoked,
+      // 401 means the signed-in user's OWN key (the Bearer on this call) was revoked,
       // not that the device code is wrong — same wording as every other 401
       // from fetchCoKey (sync/loiHttp.ts): re-login with the SSO provider.
       if (res.status === 401) toast(thongDiepHetPhien(), 'error')
-      else if (res.status === 403) toast(t('dongBo.duyet.loi403'), 'error')
       else if (res.status === 404) toast(t('dongBo.duyet.loi404'), 'error')
       else if (res.status === 409) toast(t('dongBo.duyet.loi409'), 'error')
       else toast(t('dongBo.duyet.loiKhac', { status: res.status }), 'error')

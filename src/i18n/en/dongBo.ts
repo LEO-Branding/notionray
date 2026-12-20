@@ -48,7 +48,6 @@ export default {
     dangNhapTruoc: 'Sign in first — the code is kept until you come back.',
     dangNhapLeo: 'Sign in to {ten}',
     daCapKey: 'Key issued to the machine ({nhan}) — go back to the terminal, the login command will finish by itself.',
-    loi403: 'Only an administrator account can approve a machine running the MCP.',
     loi404: 'The code is wrong or has expired (10 minutes) — run the login command again and retry.',
     loi409: 'This code has already been approved — if the terminal has not received the key, run the login command again.',
     loiKhac: 'Could not approve (HTTP {status}).',

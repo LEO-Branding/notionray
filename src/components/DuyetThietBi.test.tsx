@@ -103,7 +103,7 @@ describe('DuyetThietBi', () => {
   })
   it.each([
     [401, 'không còn hiệu lực'],
-    [403, 'quản trị viên'],
+    [403, 'Không duyệt được'],
     [404, 'hết hạn'],
     [409, 'đã được duyệt'],
     [500, 'Không duyệt được'],
@@ -117,9 +117,9 @@ describe('DuyetThietBi', () => {
     await waitFor(() => expect(screen.getByText(new RegExp(doan))).toBeInTheDocument())
     expect(screen.getByTestId('thiet-bi-dialog')).toBeInTheDocument()
   })
-  // 401 = the admin's OWN key (the Bearer on this call) was revoked: the toast
+  // 401 = the signed-in user's OWN key (the Bearer on this call) was revoked: the toast
   // must say "log in again", not the generic "Không duyệt được (HTTP 401)" —
-  // unlike 403/404/409 in the it.each above.
+  // unlike 404/409 in the it.each above.
   it('mất mạng (fetch reject) → toast "kiểm tra mạng", dialog vẫn mở', async () => {
     updateSyncSettings({ apiKey: 'nk:leo:abc' })
     history.replaceState(null, '', '/?thietBi=ABCD-2345')
