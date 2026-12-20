@@ -33,13 +33,14 @@ The audience is developers, self-hosters and people looking for an open-source, 
 
 | # | Decision | Alternatives rejected, and why |
 | --- | --- | --- |
-| D1 | The site lives in this repository under `site/`. | A separate repository: the copy is a condensed README and the images are `docs/assets/`; a second repo means copying both and losing sight of drift in review. GitHub Pages from `docs/`: the zone is already on Cloudflare, and GitHub Pages would put a second host and its own DNS setup in front of the apex. |
+| D1 | The site lives in this repository under `site/`. | A separate repository: the copy is a condensed README and the images are `docs/assets/`; a second repo means copying both and losing sight of drift in review. GitHub Pages: building it there needs a workflow under `.github/` (a protected path) or a generated branch, it has no per-pull-request previews, and it puts a second hosting provider in front of a zone already managed on Cloudflare. |
 | D2 | Hand-written HTML and one CSS file, plus a zero-dependency Node script `site/build.mjs` that assembles the output and checks it. | A static site generator (Astro, Eleventy) or a second Vite config: each brings a `package.json` and a lockfile, which the `dependency-audit` sensor then scans and Renovate then updates, for two pages of mostly static text. Reusing the app's Vite build: couples the site to `vite.config.ts`, a protected path, and to the app's large dependency tree. |
-| D3 | Cloudflare Pages with Git integration builds and serves the site. | Cloudflare now steers *new* static sites towards Workers with static assets. Pages is not deprecated, still supports Git builds, `_headers` and per-branch previews with no config file in the repo, so it is the smaller change today. The build output is a plain folder, so moving to Workers static assets later is a hosting change, not a rewrite. Deploying from GitHub Actions with `wrangler`: needs a Cloudflare API token as a repository secret and a new workflow under `.github/`, a protected path. |
+| D3 | Cloudflare Pages with Git integration builds and serves the site. | Cloudflare's Pages documentation now recommends Workers with static assets for *new* static sites. Pages is not deprecated, still supports Git builds, `_headers` and per-branch previews with no config file in the repo, so it is the smaller change today. The build output is a plain folder, so moving to Workers static assets later is a hosting change, not a rewrite. Deploying from GitHub Actions with `wrangler`: needs a Cloudflare API token as a repository secret and a new workflow under `.github/`, a protected path. |
 | D4 | English at `/`, Vietnamese at `/vi/`, a visible language switch, no automatic redirect by `Accept-Language`. | Redirecting by browser language hides one version from crawlers and overrides a reader who picked a language on purpose. |
 | D5 | Images come from `docs/assets/` and `public/`; the build copies them into the output. | Copying the files into `site/`: two copies drift, and the README screenshots are the ones kept current. |
 | D6 | The star button is a plain link to the repository's stargazers page, with no live count. | A shields.io badge is a third-party request on every visit (breaks the no-third-party rule). A count fetched at build time goes stale between builds, because builds run only when the site changes. |
 | D7 | Fonts are the system UI stack; colours follow the app's light and dark palette, switched by `prefers-color-scheme` in CSS. | Loading Inter (the app's font) costs a font request and a possible layout shift for little gain on a page that is mostly text. A theme toggle needs JavaScript. |
+| D8 | The comparison row "Works with no server at all" is reworded to "Needs an account with a vendor", on the site and in both READMEs. | Keeping it: hosted apps now ship offline modes, so the row is no longer a safe fact. Dropping it: the "no account" point is true, checkable and part of the README's pitch. |
 
 ## 3. Page structure
 
@@ -52,13 +53,13 @@ Both languages share this outline. Section `id`s are the same in both files, so 
    - tertiary **Star on GitHub** → `https://github.com/LEO-Branding/notionray/stargazers`
 
    Below the buttons, `spec-light.png` / `spec-dark.png` in a `<picture>` switched by `prefers-color-scheme`. This image is the largest contentful paint, so it is not lazy-loaded and carries `width` and `height`.
-3. **Demo** (`#demo`): `demo.gif`, `loading="lazy"`, with the README alt text. Under `prefers-reduced-motion: reduce` a `<source>` serves `tracker-light.png` / `tracker-dark.png` instead, because a GIF cannot be paused.
+3. **Demo** (`#demo`): `demo.gif`, `loading="lazy"`, with the README alt text. A GIF cannot be paused, so a `<picture>` serves a still image under reduced motion. Its `<source>` elements, in this order: `(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)` → `tracker-dark.png`; `(prefers-reduced-motion: reduce)` → `tracker-light.png`; the `<img>` fallback is `demo.gif`. One `alt` covers both images: "Editing pages in NotionRay: a flowchart inserted from the slash menu, or a progress tracker whose tables use formulas".
 4. **Why NotionRay** (`#why`): the four README points (your data stays with you, self-host in one command, built for AI agents, open source).
 5. **Features** (`#features`): the eight README feature cards, as a responsive grid.
-6. **How it compares** (`#compare`): the README comparison table, unchanged in substance, followed by the non-affiliation sentence (section 5).
-7. **Get started** (`#self-host`): three short blocks — try it in the browser (link to the app), self-host with Docker (the two commands from the README, then a link to the full guide), connect an AI agent (link to `mcp/README.md` and `docs/agent-api.md`).
+6. **How it compares** (`#compare`): the README comparison table, with one row reworded (section 5), followed by the non-affiliation sentence (section 5).
+7. **Get started** (`#self-host`): three short blocks — try it in the browser (a link to the app; the README's clone-and-`npm run dev` steps are for contributors and stay in the README), self-host with Docker (the two commands from the README, then a link to the full guide), connect an AI agent (link to `mcp/README.md` and `docs/agent-api.md`).
 8. **Roadmap** (`#roadmap`): the README roadmap list.
-9. **Footer**: licences (AGPL-3.0-only for the app and server, MIT for the MCP server, both linked), links to Issues, `CONTRIBUTING.md`, `SECURITY.md`, the copyright line from the README, and the non-affiliation sentence again.
+9. **Footer**: licences (AGPL-3.0-only for the app and server, MIT for the MCP server, both linked), links to Issues, `CONTRIBUTING.md`, `SECURITY.md`, the copyright line from the README, and the non-affiliation sentence again. The `/vi/` page links the Vietnamese variants wherever the repository has one: `docs/self-hosting.vi.md`, `mcp/README.vi.md`, `docs/agent-api.vi.md`, `CONTRIBUTING.vi.md`, `SECURITY.vi.md`.
 
 Every link to GitHub goes to `github.com/LEO-Branding/notionray`. The page has no form and no `<script>` other than one JSON-LD data block (section 6).
 
@@ -95,7 +96,7 @@ The app's i18n catalogs (`src/i18n/`) and the `chuoiCung` test do not apply: the
 
 - **Source of truth is the README.** `README.md` and `README.vi.md` supply the tagline, the four "why" points, the feature texts, the comparison table and the roadmap. The site condenses; it does not add claims. No user counts, no benchmarks, no "fastest", no quotes.
 - **Non-affiliation.** The sentence from the README appears under the comparison table and in the footer, in both languages: "NotionRay is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Notion Labs, Inc." and the README.vi.md wording on `/vi/`.
-- **Comparison.** Only the five rows the README already has (source code, where data lives, self-hosting, works with no server, cost), with the other side named generically ("Hosted notes apps (e.g. Notion)"). No Notion logo, screenshot, colour scheme or wording borrowed from Notion's own site.
+- **Comparison.** The five rows of the README table (source code, where data lives, self-hosting, works with no server, cost), except that "Works with no server at all" becomes "Needs an account with a vendor" (NotionRay: No; hosted apps: Yes). Hosted apps now have offline modes, so "no server at all: No" is no longer a fact that is safe to state, while "account required" is. The implementation pull request makes the same change in `README.md` and `README.vi.md`, so the two stay identical, with the other side named generically ("Hosted notes apps (e.g. Notion)"). No Notion logo, screenshot, colour scheme or wording borrowed from Notion's own site.
 - **"Notion" only as a reference.** The word appears in the comparison, the disclaimer and the SEO text that describes NotionRay as an alternative to it, nowhere as a brand element.
 - **Nothing private.** The page names only public URLs: `notionray.com`, `app.notionray.com`, the GitHub repository, and the project sites the README already links (`yjs.dev`, `blocknotejs.org`). No server addresses, other domains or personal names; the build check in section 7 enforces the host list.
 - **Keeping it in sync.** A pull request that changes the README's tagline, "Why", "Features", "How it compares" or "Roadmap" sections updates `site/src/` in the same pull request. `site/README.md` and `CONTRIBUTING.md` say so.
@@ -111,12 +112,12 @@ Per page:
 - `<meta name="description">` of 120 to 160 characters naming it an open-source Notion alternative that is local-first (Yjs CRDT), self-hosted with Docker, and has an MCP server for AI agents. The Vietnamese page gets its own description, not a copy.
 - `<link rel="canonical">` to its own absolute URL (`https://notionray.com/`, `https://notionray.com/vi/`).
 - `<link rel="alternate" hreflang="en">`, `hreflang="vi"` and `hreflang="x-default"` (pointing at `/`) on both pages.
-- Open Graph and Twitter card: `og:title`, `og:description`, `og:url`, `og:locale` (`en_US` / `vi_VN`), `og:image` = `https://notionray.com/assets/social-preview.png` with `og:image:width` 1280 and `og:image:height` 640, `twitter:card` = `summary_large_image`.
+- Open Graph and Twitter card: `og:title`, `og:description`, `og:url`, `og:locale` (`en_US` / `vi_VN`), `og:image` = `https://notionray.com/assets/social-preview.png` with `og:image:width` 1280 and `og:image:height` 640, `og:image:alt`, `twitter:card` = `summary_large_image`.
 - One `h1`; section headings are `h2`, card titles `h3`. One section heading carries "open-source alternative" wording.
-- JSON-LD `SoftwareApplication` (`name`, `description`, `url`, `applicationCategory: "BusinessApplication"`, `operatingSystem: "Web"`, `offers` with `price: "0"`, `license` linking AGPL-3.0, `sameAs` the GitHub repository). It is a data block, not executed script, so the CSP in section 8 does not need `script-src`. It is there to describe the entity; Google shows no rich result for it without ratings, and the page does not fake any.
+- JSON-LD `SoftwareApplication` (`name`, `description`, `url`, `applicationCategory: "BusinessApplication"`, `operatingSystem: "Web"`, `offers` with `price: "0"` and `priceCurrency: "USD"`, `license` linking AGPL-3.0, `sameAs` the GitHub repository). It is a data block, not executed script, so the CSP in section 8 does not need `script-src`. It is there to describe the entity; Google shows no rich result for it without ratings, and the page does not fake any.
 - Images have descriptive `alt` text (from the README) and explicit dimensions.
 
-Site-wide: `robots.txt` allows everything and names `https://notionray.com/sitemap.xml`; `sitemap.xml` lists both pages with their `xhtml:link` hreflang alternates. The `*.pages.dev` hostnames send `X-Robots-Tag: noindex` (section 8) so only `notionray.com` is indexed. After launch, the GitHub repository's "Website" field points at `https://notionray.com` (owner step).
+Site-wide: `robots.txt` allows everything and names `https://notionray.com/sitemap.xml`; `sitemap.xml` lists both pages with their `xhtml:link` hreflang alternates (root element declares `xmlns:xhtml="http://www.w3.org/1999/xhtml"`). The `*.pages.dev` hostnames send `X-Robots-Tag: noindex` (section 8) so only `notionray.com` is indexed. After launch, the GitHub repository's "Website" field points at `https://notionray.com` (owner step).
 
 ## 7. Build checks and tests
 
@@ -127,11 +128,11 @@ Site-wide: `robots.txt` allows everything and names `https://notionray.com/sitem
 3. The three hero buttons point at exactly the URLs in section 3.
 4. The non-affiliation sentence is present in each page, in that page's language.
 5. Every local `href` and `src` (including `srcset`) resolves to a file in `site/dist/`.
-6. Every absolute URL's host is in the allow-list: `notionray.com`, `app.notionray.com`, `github.com` (path starting `/LEO-Branding/notionray`), `yjs.dev`, `www.blocknotejs.org`, `www.gnu.org` (licence text), `schema.org` (JSON-LD context). No IPv4 or IPv6 literal anywhere in `site/src/`.
+6. In the HTML files, every absolute URL in an `href`, `src`, `srcset` or `content` attribute and in the JSON-LD block has a host from the allow-list: `notionray.com`, `app.notionray.com`, `github.com` (path starting `/LEO-Branding/notionray`), `yjs.dev`, `www.blocknotejs.org`, `www.gnu.org` (licence text), `schema.org` (JSON-LD context). No IPv4 or IPv6 literal anywhere in `site/src/`.
 7. No `<script>` except `type="application/ld+json"`; no external stylesheet, font or image; no inline `style=` attribute (the CSP forbids them).
 8. Size budget: each HTML file at most 30 KB, `styles.css` at most 20 KB, and the bytes needed for the first screen (HTML, CSS, hero image) at most 300 KB.
 
-`build.test.mjs` runs with `node --test site/` (no dependencies). For each check it builds a small fixture that breaks exactly that rule and asserts the check reports it, plus one test that the real `site/src/` passes. The root vitest projects do not include `site/`, so `npm test` is unaffected; wiring `node --test site/` into `verify.yml` would touch a protected path and is left as an optional follow-up that needs the `harness-approved` label. Until then the Pages build is the gate: it runs on every pull request that touches the watched paths and reports to GitHub.
+`build.test.mjs` runs with `node --test site/build.test.mjs` (no dependencies). For each check it builds a small fixture that breaks exactly that rule and asserts the check reports it, plus one test that the real `site/src/` passes. The root vitest projects do not include `site/`, so `npm test` is unaffected; wiring `node --test site/` into `verify.yml` would touch a protected path and is left as an optional follow-up that needs the `harness-approved` label. Until then the Pages build is the gate: its build command runs these tests before the build (section 9), on every branch that touches the watched paths, and reports the result to GitHub.
 
 Manual checks on the Pages preview URL before the custom domain is attached: Lighthouse mobile (section 1 targets), both colour schemes, reduced motion, keyboard-only navigation with visible focus, the network panel showing no host other than the page's own, widths 360, 768 and 1280 px.
 
@@ -153,17 +154,17 @@ https://:project.pages.dev/*
   X-Robots-Tag: noindex
 ```
 
-Asset file names are not fingerprinted, so the cache lifetime is one week rather than `immutable`. HSTS is left to the zone's SSL/TLS settings, where it covers `app.notionray.com` too.
+Asset file names are not fingerprinted, so the cache lifetime is one week rather than `immutable`. HSTS is not set here: it is the owner's choice in the zone's SSL/TLS settings, where one setting (with or without subdomains) can cover both hosts.
 
 ## 9. Deployment (owner steps, after the site pull request merges)
 
 None of these is done by the pull request. Each needs the owner's go-ahead.
 
 1. Cloudflare dashboard → Workers & Pages → create a Pages project connected to GitHub `LEO-Branding/notionray` (install the Cloudflare GitHub app on that account with access to this repository only).
-2. Build settings: production branch `main`; root directory the repository root; build command `node site/build.mjs`; output directory `site/dist`; environment variables `NODE_VERSION=22` and `SKIP_DEPENDENCY_INSTALL=1`. The last one matters: the root has the app's `package.json`, and without it Pages installs the whole app's dependencies before every site build.
+2. Build settings: production branch `main`; root directory the repository root; build command `node --test site/build.test.mjs && node site/build.mjs`; output directory `site/dist`; environment variables `NODE_VERSION=22` and `SKIP_DEPENDENCY_INSTALL=1`. The last one matters: the root has the app's `package.json`, and without it Pages installs the whole app's dependencies before every site build.
 3. Build watch paths, include: `site/*`, `docs/assets/*`, `public/favicon.svg`, `public/apple-touch-icon.png`. App-only commits then do not trigger a site build.
-4. Preview deployments: on for pull requests from this repository, so each site change gets a `*.pages.dev` preview and a status on the pull request.
-5. Custom domain `notionray.com` added from the Pages project in the dashboard; with the zone in the same account, Cloudflare offers to create the DNS record. Add `www.notionray.com` the same way, then a zone redirect rule that sends every `www.notionray.com` path to the same path on `https://notionray.com` (301).
+4. Preview deployments: leave the default (every non-production branch is built when it touches the watched paths), so each site change gets a `*.pages.dev` preview and a status on its pull request. Previews are public; they carry `noindex` (section 8).
+5. Custom domain `notionray.com` added from the Pages project in the dashboard; with the zone in the same account, Cloudflare offers to create the DNS record. Add `www.notionray.com` the same way (its DNS record must be proxied), then a zone redirect rule that sends every `www.notionray.com` path to the same path on `https://notionray.com` (301).
 6. Set the repository's "Website" field to `https://notionray.com`.
 7. Once the domain serves the site: a small follow-up pull request ticks "Project website" on the roadmap in `README.md` and `README.vi.md` and links `https://notionray.com`. Ticking it earlier would make the README claim something that is not live yet.
 
