@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:harness-spec:protected-paths",
+  "$comment": "harness-spec v1.0 §6 — vendored từ harness-spec@ec5de2c (tag v1.2.0). Không sửa tay; cập nhật bằng cách copy lại từ nguồn.",
+  "title": "ProtectedPathsRules",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["patterns"],
+  "properties": {
+    "patterns": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

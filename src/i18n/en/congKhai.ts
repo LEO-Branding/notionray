@@ -1,0 +1,90 @@
+export default {
+  khongTimThay: {
+    tieuDe: 'Page not found',
+    moTa: 'This page does not exist or has been revoked.',
+  },
+  trangKhongTen: 'Untitled page',
+  khungTai: {
+    dangTai: 'Loading…',
+    khongTai: 'Could not load {nhan}. A new version of the app may have just been released.',
+    taiLaiTrang: 'Reload the page',
+  },
+  chuaDongBo: {
+    tieuDe: 'Page not ready',
+    chuTrang: 'The owner has not synced this page to the server yet.',
+    thuLai: 'Try again later, or tell whoever shared the link.',
+  },
+  loi: {
+    tieuDe: 'Could not open the page',
+    moTa: 'The page could not be loaded right now. Try reloading in a few minutes.',
+  },
+  nhanKhoi: {
+    manDangNhap: 'sign-in screen',
+    noiDungTrang: 'page content',
+    bieuMau: 'form',
+    mucLuc: 'table of contents',
+  },
+  duongDan: 'Page path',
+  rongCot: {
+    thuHep: 'Narrow content column',
+    moRong: 'Widen content column',
+  },
+  saoChep: {
+    tieuDe: 'Copy to my workspace',
+    nut: 'Copy',
+  },
+  trangCon: 'Subpages',
+  mucLuc: {
+    ten: 'Contents',
+    mo: 'Open contents',
+    dong: 'Close contents',
+  },
+  rieng: {
+    canDangNhap: {
+      tieuDe: 'This page is shared privately',
+      moTa: 'Sign in to {ten} with the invited email to view it.',
+      moTaKhongTen: 'Sign in with the invited email to view it.',
+      nut: 'Sign in',
+    },
+    khoaHong: {
+      tieuDe: 'The sign-in session on this device is no longer valid',
+      moTa: 'The sync key has been revoked or has expired. Sign in again to keep viewing the page.',
+      nut: 'Sign in again',
+    },
+    khongDuocMoi: {
+      tieuDe: 'You are not on the invite list',
+      taiKhoan: 'Account',
+      khongCoTrongDanhSach: 'is not on the invite list for this page.',
+      khongEmail: 'The signed-in account is not on the invite list for this page.',
+      huongDan: 'Press the button below to sign out of the current account and sign in with the invited email.',
+      nut: 'Sign in with another account',
+    },
+  },
+  form: {
+    tenCuaBan: 'Your name',
+    thieuDanhTinhClient: 'Please enter your name and a valid email before submitting.',
+    canDanhTinh: 'This form requires a valid name and email.',
+    thieuBatBuocNhieu: '{n} required questions are unanswered — fill in the highlighted ones.',
+    thieuBatBuoc: 'A required question is unanswered — fill in the highlighted one.',
+    cauHoiLa: 'A question is no longer in the form — that answer was removed, please submit again.',
+    traLoiKhongHopLe: 'An answer is not valid — check the highlighted question.',
+    quaLon: 'The response is too large — shorten your answers and submit again.',
+    quaTai: 'The system is overloaded — try again in a few minutes.',
+    canDangNhapDaLuu:
+      'Your sign-in session is no longer valid — sign in again (reload the page), then submit. Your answers are still kept on this device.',
+    canDangNhapChuaLuu:
+      'Your sign-in session is no longer valid — sign in again in another tab, then submit; the browser would not save a draft, so do not close this page.',
+    khongDuocMoi: 'Your account is not on the invite list for this form.',
+    loiMangDaLuu: 'Could not submit your response. Your answers are still kept on this device — try again.',
+    loiMangChuaLuu: 'Could not submit your response. The browser would not save a draft — do not close this page, try again.',
+    daNop: 'You have already submitted this form.',
+    camOn: 'Thank you for your response!',
+    guiKhac: 'Submit another response',
+    dong: 'This form is closed to responses.',
+    mat: 'This form no longer accepts responses (the link was revoked or it is no longer a form).',
+    nopVoiTuCach: 'Submitting as',
+    tienDo: '{da}/{tong} required questions',
+    dangGui: 'Sending…',
+    gui: 'Submit response',
+  },
+} as const

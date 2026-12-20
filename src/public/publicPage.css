@@ -1,0 +1,965 @@
+/* Override BlockNote CHỈ dành cho trang công khai chỉ đọc.
+ *
+ * WHY một file riêng thay vì nhét vào hai file CSS đã có:
+ *  - `App.css` bị gate F021 (`legacyEditorRemoval.test.ts`) canh bằng bất biến
+ *    "mọi class selector phải được gắn qua `className` trong một `.tsx` thật".
+ *    `bn-*` là class do thư viện sinh, ta không gắn nó ở đâu cả → rule sẽ bị
+ *    báo là CSS chết.
+ *  - `blocknote/blocknote-overrides.css` bị gate riêng buộc MỌI khai báo phải
+ *    trỏ `var(--<biến app đổi theo theme>)`. File đó chỉ dành cho việc map màu
+ *    của BlockNote sang theme của app, không phải chỗ chỉnh hình học.
+ *
+ * File này chỉ được import từ `PublicPage.tsx`, nên app chính không nhận rule
+ * nào ở đây.
+ */
+
+/* Mobile: gỡ lề ngang 54px của khung soạn thảo.
+   BlockNote đặt `padding: 0 54px` cho `.bn-editor` để chừa chỗ cho drag handle
+   và nút thêm block ở lề trái — hai thứ KHÔNG tồn tại khi `editable={false}`.
+   Trên màn 390px, 108px đó ăn hơn một phần tư chiều ngang (đo: cột chữ 218px →
+   348px sau khi gỡ) và còn làm chữ thụt lệch 54px so với tiêu đề trang.
+   `.public-page` trong selector là để rule không rò sang bất kỳ chỗ nào khác
+   nếu file này lỡ được import ở nơi khác. */
+@media (max-width: 767px) {
+  .public-page .bn-editor {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
+.public-breadcrumb {
+  font-size: var(--text-small-size);
+  color: var(--text-secondary);
+  margin-bottom: var(--space-2);
+}
+.public-breadcrumb-link {
+  color: var(--text-secondary);
+}
+.public-breadcrumb-sep {
+  margin: 0 var(--space-1);
+}
+.public-children {
+  margin-top: var(--space-6);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-4);
+}
+.public-children-title {
+  font-size: var(--text-small-size);
+  color: var(--text-secondary);
+  margin: 0 0 var(--space-2);
+}
+.public-children-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.public-child-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ==========================================================================
+   Kiểu trình bày "tài liệu" — chỉ áp khi chủ trang bật trong bảng chia sẻ.
+   Bố cục bám bản mẫu: nền xám, mỗi mục H2 là một card nền trắng bo góc.
+
+   KHÓA SÁNG có chủ đích: khối dưới khai lại token màu của app bằng GIÁ TRỊ
+   SÁNG CỐ ĐỊNH, không var(), không @media (prefers-color-scheme). Người xem
+   để máy ở dark mode vẫn thấy đúng bản tài liệu mà chủ trang đã chọn — đây là
+   thứ được gửi cho khách, không phải giao diện cá nhân của người xem.
+
+   Bốn rule dựng card mang marker comment `card:moc`, `card:than`, `card:day`,
+   `card:day-cuoi`, và khối khai token mang marker `token:doc`.
+   `publicPageCss.test.ts` đọc theo đúng các marker này và yêu cầu rule đứng
+   NGAY SAU marker — đừng chèn gì vào giữa.
+   ========================================================================== */
+/* token:doc */
+.public-layout[data-layout='doc'] {
+  --doc-accent: #002471; /* PublicPage.tsx ghi đè bằng style inline khi chủ trang đổi màu */
+  --doc-bg: #f5f7fb;
+  --doc-card: #ffffff;
+  --doc-line: #e4e7ec;
+  --doc-muted: #667085;
+  --doc-shadow: 0 8px 24px rgba(16, 24, 40, 0.05);
+  --doc-radius: 16px;
+  --doc-pad-x: 28px;
+
+  /* Bề mặt mà ba block trình bày (callout, badge của hero, nhãn tag) nằm TRÊN.
+     KHÔNG để `docBlocks.css` tự lấy `var(--bg)` như mặc định của nó: ở đây
+     `--bg` là nền XÁM của cả cột editor (xem ghi chú ngay dưới), còn ba block
+     đó nằm trong card TRẮNG. Pha `color-mix` trên sai bề mặt cho ra một mảng
+     xám lệch tông ngay giữa card. */
+  --doc-block-nen: var(--doc-card);
+
+  /* Nền XÁM, không phải màu card: `blocknote-overrides.css` map
+     `--bn-colors-editor-background: var(--bg)`, nên `--bg` chính là nền của cả
+     cột `.bn-editor`. Trỏ nó vào `--doc-card` là tô trắng toàn bộ cột nội dung
+     — card trắng nằm trên nền trắng, khoảng giữa hai card cũng trắng, nền xám
+     chỉ còn thấy ở hai bên lề ngoài editor. Các rule card tự đặt
+     `background: var(--doc-card)` nên card vẫn trắng, nổi trên nền này. */
+  --bg: var(--doc-bg);
+  --text: #172033;
+  --text-h: var(--doc-accent);
+  --text-secondary: var(--doc-muted);
+  --border: var(--doc-line);
+  --code-bg: #f2f4f7;
+  --accent: var(--doc-accent);
+  --accent-text: var(--doc-accent);
+  /* `blocknote-overrides.css` map nó thành --bn-colors-hovered-background, tức
+     nó có mặt trên đường render của chính trang công khai này. */
+  --bg-hover: rgba(55, 53, 47, 0.08);
+
+  /* Token app khác vẫn ĐỌC ĐƯỢC ở chế độ chỉ xem, chép từ `:root` bản sáng của
+     `index.css`. Không có chúng thì người xem để máy ở dark mode nhận giá trị
+     bản TỐI giữa một trang cố tình khoá sáng:
+
+     - Nút "Chép mã" của code block render vô điều kiện (`codeBlockToolbar.ts`
+       chỉ `disabled` trigger chọn ngôn ngữ khi read-only), nên dấu ✓ bản tối
+       #3ecf8e rơi lên nền code khoá sáng #f2f4f7 cho ~1,9:1 — bấm xong gần như
+       không thấy phản hồi.
+     - Mục lục (`PublicToc`) nằm TRONG `.public-layout` và không portal, nên
+       `.public-toc-fab` cùng panel hover mang bóng alpha .45 của bản tối.
+     - `PublicPage` bọc hai `LazyChunkBoundary`; `.lazy-chunk-failed` bản tối là
+       banner nền #2c0b0e nằm giữa một trang sáng.
+
+     `publicPageCss.test.ts` trích giá trị thẳng từ `index.css` và đòi khớp. */
+  --status-ok: #1a7f37;
+  --status-err: #86181d;
+  /* Sắc thái "Lưu ý" của block callout (`docBlocks.css`). Bản TỐI của token này
+     là #f79009 — cam sáng cho ~2,4:1 trên nền trắng, tức viền và chữ của callout
+     nhạt đi rõ với người xem để máy ở chế độ tối. */
+  --status-warn: #b54708;
+  --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.08), 0 3px 10px rgba(0, 0, 0, 0.08);
+  --error-bg: #f8d7da;
+  --error-text: #58151c;
+  --error-border: #f1aeb5;
+
+  /* Bảng màu tô cú pháp, BẢN SÁNG — chép nguyên giá trị từ khối `:root` của
+     `src/blocknote/codeBlock.css`.
+
+     BẮT BUỘC phải khai lại đủ ở đây, không bỏ biến nào: `--shiki-token-*` được
+     khai trên `:root` kèm hai khối tối (`@media (prefers-color-scheme: dark)` và
+     `:root[data-theme='dark']`), đều nằm NGOÀI phạm vi khối này. Thiếu chúng thì
+     người xem để máy ở chế độ tối — hoặc từng bấm nút theme trong app, vì
+     `public.html` đọc cùng key `notion-test:theme` rồi đặt `data-theme="dark"`
+     lên <html> — sẽ thấy nền code khoá sáng (#f2f4f7) cộng chữ syntax bản tối
+     (#a5d6ff, #7ee787…): tương phản ~1,3–1,6:1, mã gần như không đọc được.
+
+     Hai biến trỏ `var(--text)` cố ý giữ nguyên dạng `var()`: custom property có
+     `var()` được thay thế ngay tại phần tử KHAI RA nó, nên ở đây chúng ăn
+     `--text` sáng khai vài dòng trên, không phải `--text` của theme người xem.
+
+     Bản sao này có gate canh trôi lệch: `publicPageCss.test.ts` trích danh sách
+     `--shiki-*` thẳng từ `codeBlock.css` và đòi khớp cả tên lẫn giá trị. */
+  --shiki-foreground: var(--text);
+  --shiki-background: transparent;
+  --shiki-token-keyword: #cf222e;
+  --shiki-token-function: #8a6d00;
+  --shiki-token-constant: #0550ae;
+  --shiki-token-string: #0a3069;
+  --shiki-token-string-expression: #0a3069;
+  --shiki-token-comment: #57606a;
+  --shiki-token-punctuation: #57606a;
+  --shiki-token-parameter: var(--text);
+  --shiki-token-link: #0757ba;
+  --shiki-token-inserted: #116329;
+  --shiki-token-deleted: #82071e;
+  --shiki-token-changed: #953800;
+
+  /* Khoá native control (thanh cuộn, ô nhập, menu hệ thống) về sáng trong
+     phạm vi trang. `src/index.css` đặt `color-scheme: light dark` trên `:root`,
+     nên nếu không khai lại ở đây thì người xem để máy ở dark mode sẽ thấy
+     thanh cuộn tối viền quanh một tài liệu sáng. Phần canvas/overscroll vẫn
+     thuộc `:root` và nằm ngoài phạm vi rule này. */
+  color-scheme: light;
+
+  background: var(--doc-bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+/* `color-scheme: light` ở trên KHÔNG tới được control gốc bên trong editor:
+   `Editor.tsx` truyền `theme` theo hệ thống của người xem vào BlockNoteView, và
+   `@blocknote/mantine` đặt `.bn-mantine { color-scheme: var(--mantine-color-scheme) }`
+   (dark khi hệ thống tối) ngay giữa layout và input. Người xem máy tối mở form
+   tài liệu sáng thấy MỌI radio/checkbox tô đen như đã chọn (kiểm tay trên trình duyệt).
+   (0,3,0) thắng (0,1,0) bất kể thứ tự tải chunk. */
+/* doc:mantine-scheme */
+.public-layout[data-layout='doc'] .bn-mantine {
+  color-scheme: light;
+}
+
+/* Hero: tiêu đề trang to và mang màu chủ đạo, như đầu bản mẫu. */
+.public-layout[data-layout='doc'] .public-title {
+  color: var(--doc-accent);
+  letter-spacing: -0.02em;
+}
+
+/* card:moc */
+.public-layout[data-layout='doc']
+  .bn-editor
+  > .bn-block-group
+  > .bn-block-outer:has(> .bn-block > .bn-block-content[data-content-type='heading'][data-level='2']) {
+  margin-top: 20px;
+  padding: 24px var(--doc-pad-x) 0;
+  background: var(--doc-card);
+  border: 1px solid var(--doc-line);
+  border-bottom: 0;
+  border-radius: var(--doc-radius) var(--doc-radius) 0 0;
+}
+
+/* `:not(:has(...))` loại chính các H2 phía sau khỏi luật thân. Không có nó,
+   H2 thứ hai trở đi khớp CẢ hai luật và kết quả phụ thuộc thứ tự/độ ưu tiên —
+   một thứ không nên phải suy luận mỗi lần sửa file. */
+/* card:than */
+.public-layout[data-layout='doc']
+  .bn-editor
+  > .bn-block-group
+  > .bn-block-outer:has(> .bn-block > .bn-block-content[data-content-type='heading'][data-level='2'])
+  ~ .bn-block-outer:not(
+    :has(> .bn-block > .bn-block-content[data-content-type='heading'][data-level='2'])
+  ) {
+  padding-left: var(--doc-pad-x);
+  padding-right: var(--doc-pad-x);
+  background: var(--doc-card);
+  border-left: 1px solid var(--doc-line);
+  border-right: 1px solid var(--doc-line);
+}
+
+/* Đáy card = block cuối cùng của một mục, tức "block liền sau là H2". Nhưng
+   phải đòi THÊM "đã có một H2 mở card trước đó" — mảnh `H2 ~` ở đầu, đúng khuôn
+   của `card:than` và `card:day-cuoi`. Không có nó, đoạn mở đầu (hero) đứng ngay
+   trước H2 đầu tiên cũng khớp: hero nằm ngoài mọi card nên không có nền trắng
+   lẫn viền hai bên, và thứ nhìn thấy là một đường kẻ cùng vệt bóng lơ lửng trên
+   nền xám — đúng lớp lỗi mà `card:day-cuoi` đã chặn. */
+/* card:day */
+.public-layout[data-layout='doc']
+  .bn-editor
+  > .bn-block-group
+  > .bn-block-outer:has(> .bn-block > .bn-block-content[data-content-type='heading'][data-level='2'])
+  ~ .bn-block-outer:has(
+    + .bn-block-outer > .bn-block > .bn-block-content[data-content-type='heading'][data-level='2']
+  ) {
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--doc-line);
+  /* LONGHAND, không phải `border-radius: 0 0 R R`: một block khớp CẢ `card:moc`
+     lẫn rule này (card gồm đúng một H2 — H2 nằm giữa hai H2 khác), và shorthand
+     ghi đè trọn bốn góc nên hai góc TRÊN mà `card:moc` vừa bo lại thành vuông,
+     trong khi ba cạnh viền vẫn đủ: một card méo. */
+  border-bottom-left-radius: var(--doc-radius);
+  border-bottom-right-radius: var(--doc-radius);
+  box-shadow: var(--doc-shadow);
+}
+
+/* ---------------------------------------------------------------------------
+   Lưới hai/ba cột của `@blocknote/xl-multi-column` KHÔNG có `.bn-block-outer`
+   bọc ngoài: `.bn-block-column-list` là con TRỰC TIẾP của `.bn-block-group`,
+   khác mọi block còn lại. Bốn rule card ở trên đều nhắm `.bn-block-outer` nên
+   trượt qua nó, và lưới rơi ra ngoài card — đo trên production: card
+   "2. Tính năng A" bị cắt làm hai mảnh với một dải xám chứa hai cột nằm giữa.
+
+   Ba rule dưới lặp lại ĐÚNG khai báo của `card:than` / `card:day` /
+   `card:day-cuoi` cho riêng hình dạng đó. Không gộp vào rule gốc bằng dấu phẩy
+   vì `card:than` mang một `:not(...)` ở cuối mà bộ test tách bằng regex — thêm
+   nhánh vào đó là làm hỏng phép tách, và mất luôn gate đang canh nó. Ba ca test
+   so từng khai báo của cặp rule để chúng không trôi lệch khỏi nhau.
+   --------------------------------------------------------------------------- */
+
+/* card:than-cot */
+.public-layout[data-layout='doc']
+  .bn-editor
+  > .bn-block-group
+  > .bn-block-outer:has(> .bn-block > .bn-block-content[data-content-type='heading'][data-level='2'])
+  ~ .bn-block-column-list {
+  padding-left: var(--doc-pad-x);
+  padding-right: var(--doc-pad-x);
+  background: var(--doc-card);
+  border-left: 1px solid var(--doc-line);
+  border-right: 1px solid var(--doc-line);
+}
+
+/* card:day-cot */
+.public-layout[data-layout='doc']
+  .bn-editor
+  > .bn-block-group
+  > .bn-block-outer:has(> .bn-block > .bn-block-content[data-content-type='heading'][data-level='2'])
+  ~ .bn-block-column-list:has(
+    + .bn-block-outer > .bn-block > .bn-block-content[data-content-type='heading'][data-level='2']
+  ) {
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--doc-line);
+  border-bottom-left-radius: var(--doc-radius);
+  border-bottom-right-radius: var(--doc-radius);
+  box-shadow: var(--doc-shadow);
+}
+
+/* Hai cột cạnh nhau chỉ đọc được khi còn đủ bề rộng. Đo trên production
+   ở màn 390px: lưới không tràn ngang, nhưng mỗi cột chỉ còn 109px —
+   mỗi dòng vỡ ra vài chữ. Dưới breakpoint mobile, xếp dọc thành hai khối full
+   width; đây cũng là hành vi của Notion.
+
+   Dùng lại đúng ngưỡng 767px của khối `@media` ở đầu file (chỗ gỡ lề 54px của
+   `.bn-editor`) để trang chỉ có MỘT mốc mobile duy nhất. */
+@media (max-width: 767px) {
+  /* cot:mobile */
+  .public-layout[data-layout='doc'] .bn-editor .bn-block-column-list {
+    flex-direction: column;
+  }
+}
+
+/* Block cuối trang chỉ đóng card khi nó THUỘC một card: hoặc chính nó là H2
+   (card một block, không có gì đứng sau), hoặc có H2 đứng trước nó. Một
+   `:last-child` trần sẽ vẽ viền dưới + bo góc + đổ bóng cho đoạn cuối của một
+   trang KHÔNG có H2 nào — không block nào có nền trắng, nên thứ nhìn thấy là
+   một đường kẻ và vệt bóng lơ lửng trên nền xám. */
+/* card:day-cuoi */
+.public-layout[data-layout='doc']
+  .bn-editor
+  > .bn-block-group
+  > .bn-block-outer:has(> .bn-block > .bn-block-content[data-content-type='heading'][data-level='2']):last-child,
+.public-layout[data-layout='doc']
+  .bn-editor
+  > .bn-block-group
+  > .bn-block-outer:has(> .bn-block > .bn-block-content[data-content-type='heading'][data-level='2'])
+  ~ .bn-block-outer:last-child,
+/* Nhánh thứ ba: lưới cột đứng cuối trang. Nó không phải `.bn-block-outer` nên
+   hai nhánh trên không với tới — xem khối ghi chú của `card:than-cot`. */
+.public-layout[data-layout='doc']
+  .bn-editor
+  > .bn-block-group
+  > .bn-block-outer:has(> .bn-block > .bn-block-content[data-content-type='heading'][data-level='2'])
+  ~ .bn-block-column-list:last-child {
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--doc-line);
+  /* Longhand vì cùng lý do với `card:day` — ca chạm ở đây là card gồm đúng một
+     H2 đứng cuối trang, khớp luôn nhánh đầu của rule này lẫn `card:moc`. */
+  border-bottom-left-radius: var(--doc-radius);
+  border-bottom-right-radius: var(--doc-radius);
+  box-shadow: var(--doc-shadow);
+}
+
+/* Nhãn mục (`docTag`) mở một mục con bên trong card, nên nó cần một đường kẻ
+   ngăn với mục con phía trên.
+
+   Kẻ đặt trên chính khối `.bn-block-outer` của nhãn chứ không trên `.doc-tag`:
+   viên nhãn chỉ rộng bằng chữ, còn đường ngăn phải chạy hết bề rộng card.
+
+   `:has(> A > B)` là dạng jsdom CHẠY ĐÚNG (xem bảng đo ở đầu `publicPageCss.test.ts`),
+   nên hai rule này kiểm được bằng `matches()` thật, không phải so chuỗi. */
+/* `.react-renderer` là tầng tiptap chèn thêm cho MỌI block dựng bằng
+   `createReactBlockSpec` — `.bn-block-outer > .bn-block > .react-renderer >
+   .bn-block-content`, tức `.bn-block-content` là CHÁU chứ không phải con của
+   `.bn-block`. Heading và paragraph không có tầng này, nên một selector viết
+   `> .bn-block > .bn-block-content` chạy đúng với chúng và trượt sạch với block
+   tự viết. Đo trên production: hai rule dưới đây khớp 0 phần tử,
+   đường kẻ ngăn chưa từng hiện, trong khi test vẫn xanh vì DOM giả dựng thiếu
+   đúng tầng đó. */
+/* tag:ke */
+.public-layout[data-layout='doc']
+  .bn-editor
+  > .bn-block-group
+  > .bn-block-outer:has(
+    > .bn-block > .react-renderer > .bn-block-content[data-content-type='docTag']
+  ) {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--doc-line);
+}
+
+/* Viên nhãn ĐẦU TIÊN của một card đứng ngay dưới tiêu đề mục. Một đường kẻ ở đó
+   là kẻ ngay dưới chính tiêu đề — hai vạch ngăn dính nhau — và khoảng trống trên
+   nó cộng dồn với `padding: 24px …` mà `card:moc` vừa đặt. Gỡ CẢ BA khai báo,
+   không chỉ đường kẻ.
+
+   PHẢI đứng SAU `tag:ke`: hai rule cùng bậc specificity nên thứ tự nguồn là thứ
+   duy nhất quyết định ai thắng. `publicPageCss.test.ts` ghim thứ tự đó. */
+/* tag:ke-dau */
+.public-layout[data-layout='doc']
+  .bn-editor
+  > .bn-block-group
+  > .bn-block-outer:has(> .bn-block > .bn-block-content[data-content-type='heading'][data-level='2'])
+  + .bn-block-outer:has(
+    > .bn-block > .react-renderer > .bn-block-content[data-content-type='docTag']
+  ) {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Bảng: header nền xám, viền mảnh, cuộn ngang trên màn hẹp thay vì tràn. */
+.public-layout[data-layout='doc'] .bn-block-content[data-content-type='table'] {
+  overflow-x: auto;
+}
+.public-layout[data-layout='doc'] th {
+  background: #f9fafb;
+}
+.public-layout[data-layout='doc'] th,
+.public-layout[data-layout='doc'] td {
+  border-color: var(--doc-line);
+}
+
+/* Trích dẫn thành callout nhạt — thứ gần nhất với callout của bản mẫu mà
+   không cần block mới (block callout thật là block riêng). */
+.public-layout[data-layout='doc'] blockquote {
+  padding: 16px 18px;
+  border-left: 4px solid var(--doc-accent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--doc-accent) 8%, #ffffff);
+}
+
+/* ---------------------------------------------------------------------------
+   Trang ở chế độ form — MỘT THẺ. Không có attribute
+   nào trên DOM báo "đang là form" (entry công khai khoá 2460 B, không sửa
+   PublicPage.tsx), nên bật cả bố cục bằng `:has(.form-dien)` trên `.public-page`
+   — tiêu đề, icon, breadcrumb đã nằm sẵn trong `.public-page` nên tự vào thẻ.
+   Kiểu tài liệu vẽ card theo từng mục H2 (bốn rule `card:*` ở trên); trong form
+   những card đó bị vô hiệu bằng `form:huy-card`. Specificity của nó (0,7,1)
+   THUA cả bốn rule card ((0,9,0) tới (0,15,0) — `:has()` chỉ cộng (0,1,1)),
+   nên thứ tự trong file không cứu được: từng khai báo mang `!important`. Đây là
+   chỗ DUY NHẤT trong file dùng `!important`, và lý do là không được sửa bốn
+   rule card (test tách chúng bằng regex).
+   --------------------------------------------------------------------------- */
+/* `margin-top` của thẻ (form:the) SẬP qua `.public-layout` → `#root` → `body`
+   vì không tầng nào có padding/viền: hộp layout tụt xuống 32px, dải trên cùng
+   là canvas `:root` — với người dùng hệ thống dark mở trang tài liệu sáng đó là
+   một vạch ĐEN trên đầu trang. `flow-root` dựng BFC để lề nằm trong layout. */
+/* form:layout-bfc */
+.public-layout:has(> .public-page > div > .form-dien) {
+  display: flow-root;
+}
+/* form:the */
+.public-page:has(> div > .form-dien) {
+  position: relative;
+  overflow: hidden;
+  background: var(--doc-card, var(--bg));
+  border: 1px solid var(--border);
+  border-radius: var(--doc-radius, 16px);
+  box-shadow: var(--doc-shadow, var(--shadow-raised));
+  padding: var(--space-6) var(--doc-pad-x, 28px) var(--space-5);
+  /* Thẻ có viền + bóng nên cần lề NGOÀI mới không dán sát mép viewport —
+     `.public-page { margin: 0 auto }` của App.css (0,1,0) hợp lý khi trang chỉ
+     là một cột không viền, nhưng để nguyên cho thẻ thì dải accent nằm đúng y=0,
+     góc bo trên bị cắt, bóng phía trên biến mất (đo trên ảnh chụp trang form).
+     (0,2,1) ở đây thắng. */
+  margin: var(--space-6) auto;
+  /* Heading hết ăn accent — accent chỉ còn ở dải, nút, focus, lựa chọn. */
+  --text-h: var(--text);
+}
+/* `.public-page` (App.css) đã 900px sẵn nên bình thường thẻ form không cần tự
+   đặt `max-width` — chỉ hỏng khi khách đã bật `data-width='full'`. Pref đó lưu
+   localStorage DÙNG CHUNG cho mọi trang công khai trên cùng origin
+   (`publicPrefs.ts`), nên khách bấm "Mở rộng cột nội dung" ở một trang tài liệu
+   rồi mở form vẫn mang theo `data-width='full'` — và nút để tắt đã bị
+   `form:an-toggle` ẩn ngay trên trang form, không có lối thoát tại chỗ.
+   `.public-page:has(> div > .form-dien)` một mình chỉ (0,2,1) (`:has()` được
+   thay bằng specificity đối số mạnh nhất bên trong nó, tức `.form-dien` + phần
+   tử `div`), THUA `.public-layout[data-width='full'] .public-page` ở
+   `App.css:1686` là (0,3,0) — cột thứ hai (3 > 2) quyết ngay, cột thứ ba không
+   còn ý nghĩa. Cộng thêm `.public-layout[data-width='full']` vào chính selector
+   này để lên (0,4,1) mới thắng chắc. Cùng rule `App.css:1693` (≥1024px) còn
+   đẩy `padding-right: 72px` chừa chỗ cho rail mục lục — cũng (0,3,0), cũng
+   thắng shorthand `padding` của `form:the`; ghim lại lề phải ở đây để thẻ
+   không lệch trái/phải khi full-width. */
+/* form:the-full */
+.public-layout[data-width='full'] .public-page:has(> div > .form-dien) {
+  max-width: 900px;
+  padding-right: var(--doc-pad-x, 28px);
+}
+/* Kiểu ghi chú không có `--doc-card`: thẻ rơi về `--bg` = nền trang, gần vô
+   hình. Pha `--accent` (ở kiểu ghi chú là vàng đất của app, không tím) lên token nền/viền; (0,4,1) thắng `form:the`. */
+/* form:the-ghi-chu */
+.public-layout[data-layout='note'] .public-page:has(> div > .form-dien) {
+  background: color-mix(in srgb, var(--accent) 4%, var(--bg));
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+}
+/* form:dai */
+.public-page:has(> div > .form-dien)::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 6px;
+  background: var(--accent);
+}
+/* form:an-toggle */
+.public-page:has(> div > .form-dien) .public-width-toggle {
+  display: none;
+}
+.public-page:has(> div > .form-dien) .public-title,
+.public-layout[data-layout='doc'] .public-page:has(> div > .form-dien) .public-title {
+  color: var(--text);
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+}
+/* form:huy-card */
+.public-layout[data-layout='doc'] .public-page:has(> div > .form-dien) .bn-editor > .bn-block-group > .bn-block-outer,
+.public-layout[data-layout='doc'] .public-page:has(> div > .form-dien) .bn-editor > .bn-block-group > .bn-block-column-list {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  padding-bottom: 0 !important;
+  background: none !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-bottom: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+/* Ba khai báo MÉP TRÊN tách riêng và CHỪA block docTag: `tag:ke` kẻ ngăn trên
+   dãy nhãn bằng đúng ba thuộc tính này với specificity thấp hơn, nên gộp vào
+   rule trên là xoá luôn vạch nhãn của kiểu tài liệu bên trong form.
+   Block docTag không khớp `card:moc` (chỉ H2) nên không cần huỷ mép trên của
+   nó; `tag:ke`/`tag:ke-dau` tự quyết như ngoài form. */
+/* form:huy-card-tren */
+.public-layout[data-layout='doc'] .public-page:has(> div > .form-dien) .bn-editor > .bn-block-group > .bn-block-outer:not(:has(> .bn-block > .react-renderer > .bn-block-content[data-content-type='docTag'])),
+.public-layout[data-layout='doc'] .public-page:has(> div > .form-dien) .bn-editor > .bn-block-group > .bn-block-column-list {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+  border-top: 0 !important;
+}
+/* Kiểu tài liệu tô cột `.bn-editor` bằng `--bg` = `--doc-bg` (xám, xem
+   `token:doc`) — nằm trong thẻ TRẮNG thành một panel xám lệch tông giữa thẻ.
+   Trong form, cột nội dung cùng bề mặt với thẻ. (0,4,1) — `:has()` lấy
+   specificity của `div > .form-dien` — đứng sau `token:doc` (0,2,0). Chỉ áp kiểu tài liệu: kiểu ghi chú không có `--doc-card`, đặt
+   `--bg: var(--doc-card)` ở đó là biến `--bg` thành giá trị vô hiệu. */
+/* form:cot-nen */
+.public-layout[data-layout='doc'] .public-page:has(> div > .form-dien) {
+  --bg: var(--doc-card);
+}
+/* form:h2 */
+.public-page:has(> div > .form-dien) .bn-block-content[data-content-type='heading'][data-level='2'] {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+/* --- Câu hỏi ở chế độ điền ---------------------------------------------- */
+.form-dien {
+  counter-reset: cau;
+}
+/* form:cau */
+.form-dien .form-question.is-dien {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  margin: 0;
+  padding: var(--space-4) 0 var(--space-4) 36px;
+  border-top: 1px solid var(--border);
+  counter-increment: cau;
+  /* `.bn-block-content` của BlockNote là `display: flex` nên block con co theo
+     nội dung — kẻ phân cách mỗi câu một độ dài và textarea chỉ rộng bằng
+     placeholder (kiểm tay trên trình duyệt). Ép đầy cột. */
+  width: 100%;
+  box-sizing: border-box;
+}
+/* Câu đầu tiên của cả trang không cần kẻ trên — kẻ đã có ở H2 / đầu thẻ. */
+.form-dien .bn-block-group > .bn-block-outer:first-child .form-question.is-dien {
+  border-top: 0;
+}
+/* Câu đứng ngay dưới H2 cũng vậy: `form:h2` đã kẻ TRÊN heading, câu đầu mục mà
+   kẻ nữa là hai vạch dính nhau. */
+/* form:cau-sau-h2 */
+.form-dien .bn-block-outer:has(> .bn-block > .bn-block-content[data-content-type='heading'][data-level='2']) + .bn-block-outer .form-question.is-dien {
+  border-top: 0;
+}
+/* Ô tick đơn tự in prompt trong nhãn nên không có .form-question-prompt — số
+   đặt lên chính nhãn (`<label>`) đó. Vì thế `content` phải mang alt-text rỗng
+   (`counter(cau) / ''`): không có nó, số thứ tự lọt vào accessible name của ô
+   tick ("1. Họ tên" thay vì "Họ tên"). Khai báo fallback đứng TRƯỚC cho trình
+   duyệt chưa hiểu cú pháp `/` — khai báo lạ bị bỏ, số vẫn còn. */
+/* form:so */
+.form-dien .form-question.is-dien > .form-question-prompt::before,
+.form-dien .form-question.is-dien > .form-question-check-row::before {
+  content: counter(cau);
+  content: counter(cau) / '';
+  position: absolute;
+  left: 0;
+  top: var(--space-4);
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-hover);
+}
+.form-dien .form-question.is-dien > .form-question-prompt {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 0 0 var(--space-2);
+  line-height: 24px;
+}
+.form-dien .form-question-note {
+  color: var(--text-secondary);
+  font-size: var(--text-small-size);
+  margin: 0 0 var(--space-2);
+}
+/* form:loi */
+.form-dien .form-question.is-dien.is-loi {
+  outline: 0;
+  box-shadow: inset 3px 0 0 var(--status-warn);
+  background: color-mix(in srgb, var(--status-warn) 6%, transparent);
+  border-radius: 0 8px 8px 0;
+}
+
+/* --- Control ------------------------------------------------------------ */
+/* form:control — TIỀN TỐ `.form-question` bắt buộc: `templateBlocks.css:32`
+   (`.form-question :is(…)`, (0,3,1)) nằm trong CSS của chunk Editor, `<link>`
+   chèn SAU public-*.css nên hoà specificity là nó thắng; (0,4,1) mới đè được. */
+.form-dien .form-question :is(input:not([type='checkbox']):not([type='radio']), select, textarea),
+.form-dien .form-dien-truong input {
+  min-height: 40px;
+  width: 100%;
+  max-width: 480px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.form-dien .form-question :is(input, textarea)::placeholder,
+.form-dien .form-dien-truong input::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.8;
+}
+/* Cả 4 rule tinh chỉnh dưới đây đều mang thêm `.is-dien` dù `.form-question`
+   đứng trước đã đủ định vị DOM — bắt buộc vì lý do specificity, không phải
+   trang trí: `:is()` ở rule chung ngay trên lấy specificity theo nhánh CAO
+   NHẤT trong danh sách đối số của nó (`input:not(…):not(…)` = (0,2,1)) BẤT KỂ
+   nhánh nào thật sự khớp — nên khi rule chung khớp một `<select>` hay
+   `<textarea>`, nó vẫn mang (0,4,1) chứ không phải (0,3,1) như trực giác gợi
+   ý. Thiếu `.is-dien`, 4 rule dưới đây chỉ (0,3,1) — luôn thua rule chung bất
+   kể đứng trước hay sau trong file. Thêm `.is-dien` nâng lên (0,4,1), hoà rule
+   chung và thắng nhờ đứng SAU trong file. */
+.form-dien .form-question.is-dien textarea.form-question-text {
+  max-width: none;
+  min-height: calc(3lh + 2 * var(--space-2));
+  resize: none;
+  field-sizing: content;
+}
+.form-dien .form-question.is-dien .form-question-number-row input { max-width: 200px; }
+.form-dien .form-question.is-dien input.form-question-date { max-width: 220px; }
+/* `background` shorthand ở templateBlocks.css:32 xoá background-image — rule
+   này (0,4,1), hoà rule chung ở trên và thắng nhờ đứng SAU trong file, đặt lại
+   đủ longhand. */
+.form-dien .form-question.is-dien select.form-question-select {
+  appearance: none;
+  padding-right: 36px;
+  background-color: var(--bg);
+  /* Ngoại lệ có chủ đích, không phải hex mới quên đổi token: data URI không
+     nhận `currentColor` hay `var()`, và `<select>` không có pseudo-element để
+     tách nền/mũi tên ra thành `mask-image` + `background-color`. `#667085` là
+     xám trung tính cố định, đo ~3,5:1 trên nền tối `#191919` — chấp nhận được
+     cho một icon phụ trợ ở cả hai theme. */
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%23667085' stroke-width='1.6' stroke-linecap='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+/* form:lua-chon */
+.form-dien .form-question-options {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-2);
+}
+.form-dien .form-question-option,
+.form-dien .form-question-check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 10px var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background var(--motion-fast), border-color var(--motion-fast);
+}
+.form-dien .form-question-option:hover,
+.form-dien .form-question-check-row:hover {
+  background: var(--bg-hover);
+}
+/* form:lua-chon-chon */
+.form-dien .form-question-option:has(input:checked),
+.form-dien .form-question-check-row:has(input:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+/* form:lua-chon-focus */
+.form-dien .form-question-option:has(input:focus-visible),
+.form-dien .form-question-check-row:has(input:focus-visible) {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+/* Thẻ ở trên đã là chỉ báo focus duy nhất; không tắt ring riêng của chính ô
+   tick thì `input[type='checkbox']:focus-visible` (App.css) và ring toàn cục
+   của radio (index.css) vẫn vẽ thêm một vòng vàng quanh ô tick, lồng bên trong
+   vòng của thẻ. (0,3,1)+pseudo thắng (0,2,1). */
+/* Chỉ tắt ring riêng khi trình duyệt hiểu `:has()` — rule vẽ vòng quanh thẻ
+   (form:lua-chon-focus) dùng `:has()`; nơi không hỗ trợ mà vẫn tắt ring thì ô
+   tick mất hẳn chỉ báo focus bàn phím. */
+@supports selector(:has(a)) {
+  /* form:lua-chon-focus-input */
+  .form-dien .form-question-option input:focus-visible,
+  .form-dien .form-question-check-row input:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+}
+.form-dien .form-question-option input,
+.form-dien .form-question-check-row input {
+  accent-color: var(--accent);
+  margin: 0;
+}
+
+/* form:pill */
+.form-dien .form-question-scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.form-dien .form-question-scale button {
+  min-width: 40px;
+  height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+}
+/* form:pill-chon */
+.form-dien .form-question-scale button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
+
+/* Trang ở chế độ form — khối do FormDien.tsx dựng, bọc quanh Editor
+   chỉ đọc. File CSS này chỉ import từ PublicPage.tsx nên không rò sang app
+   chính; FormDien tự nó không import CSS nào (giữ chunk nhẹ), style của nó
+   nằm hết ở đây. */
+/* form:danh-tinh */
+.form-dien-danh-tinh {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+@media (min-width: 640px) {
+  .form-dien-danh-tinh { grid-template-columns: 1fr 1fr; }
+}
+.form-dien-truong {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+/* Cỡ caption thuộc về NHÃN, không phải ô nhập: `.form-dien-truong` là
+   `<label>` BỌC cả `<span>` (nhãn) lẫn `<input>`, và `form:control` cho input
+   `font: inherit`. Đặt font-size/weight thẳng lên `.form-dien-truong` sẽ làm input kế thừa luôn 12px — nhỏ hơn mọi
+   control khác trên trang và còn kích Safari iOS phóng to khi focus. Scope xuống `> span` để chỉ
+   nhãn nhỏ lại, input giữ cỡ chữ thân trang. */
+/* form:danh-tinh-nhan */
+.form-dien-truong > span {
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* form:chan — không còn sticky (nội dung form ngắn, sticky từng gây banner
+   lỗi/thanh tiến độ đè lên câu cuối trên màn hình thấp). */
+/* form:chan */
+.form-dien-chan {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+.form-dien-chan-hang {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.form-dien-tien-do {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small-size);
+}
+.form-dien-tien-do-thanh {
+  display: block;
+  width: 120px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-hover);
+  overflow: hidden;
+}
+/* form:tien-do-thanh */
+.form-dien-tien-do-thanh > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width var(--motion-base);
+}
+.form-dien-nut {
+  font: inherit;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  /* `--bg` chứ không hex mới: đo tương phản trên nền `--accent` — sáng
+     #ffffff/#8a6d00 ≈ 4,9:1, tối #191919/#e6c34a ≈ 10:1, cả hai đều qua
+     ngưỡng AA cho chữ đậm. */
+  color: var(--bg);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  cursor: pointer;
+  margin-left: auto;
+}
+.form-dien-nut:hover {
+  /* KHÔNG dùng `--bg-hover`: đó là lớp phủ TRONG SUỐT cho bề mặt trung tính,
+     đặt lên nút màu đặc `--accent` sẽ THAY hẳn nền — nút biến mất giữa chừng
+     lúc rê chuột. `brightness` giữ nguyên màu, chỉ đậm nhẹ, và đậm ĐỀU ở cả
+     hai theme (khác với `color-mix` pha `--text`, vốn gần như vô hình ở theme
+     tối vì `--text` tối đó cũng sáng gần bằng `--accent`). */
+  filter: brightness(0.92);
+}
+.form-dien-nut:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+/* Nút "Gửi phản hồi khác" ở màn cảm ơn: phụ, không phải hành động chính, nên
+   kiểu outline thay vì nền đặc. */
+/* form:nut-phu */
+.form-dien-nut.is-phu {
+  background: none;
+  color: var(--accent-text);
+  margin-left: 0;
+}
+/* Nền trong suốt của nút phụ khiến `.form-dien-nut:hover { filter: brightness(0.92) }`
+   gần như vô hình (filter chỉ đậm viền/chữ vài phần trăm, không có nền để đậm
+   lên). Dùng lại đúng công thức pha nền của thẻ lựa chọn đang chọn
+   (`form:lua-chon-chon`) thay vì thêm màu mới. */
+.form-dien-nut.is-phu:hover {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  filter: none;
+}
+/* form:loi-chan — banner lỗi ở chân form; cùng màu với viền trái của câu bị
+   từ chối (`form:loi`) để mắt nối được hai thứ. */
+.form-dien-loi {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border-radius: 8px;
+  color: var(--status-warn);
+  background: color-mix(in srgb, var(--status-warn) 8%, transparent);
+}
+.form-dien-loi::before {
+  content: '!';
+  flex: 0 0 18px;
+  height: 18px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: var(--text-caption-size);
+  font-weight: 700;
+  color: var(--bg);
+  background: var(--status-warn);
+}
+.form-dien-dong {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  background: var(--bg-hover);
+  box-shadow: inset 3px 0 0 var(--text-secondary);
+}
+/* form:cam-on */
+.form-dien-cam-on {
+  text-align: center;
+  padding: var(--space-6) var(--space-3);
+}
+.form-dien-cam-on::before {
+  /* Dấu tick là ký tự — không SVG trong JSX (chunk nhẹ), không mask (chiều
+     luminance/alpha dễ sai). Alt-text rỗng để screen reader không đọc "check
+     mark" trước tiêu đề cảm ơn; fallback đứng trước như `form:so`. */
+  content: '✓';
+  content: '✓' / '';
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto var(--space-4);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.form-dien-cam-on h2 { color: var(--text); margin: 0 0 var(--space-4); }
+
+/* form:mobile — mốc 767px khớp `App.css` (`@media (max-width: 767px) .public-page`),
+   không phải 640px: rule thẻ (0,2,1) thắng rule lề mobile của App.css (0,1,0)
+   nên dải 641–767px sẽ giữ lề 28px nếu dùng mốc 640. */
+@media (max-width: 767px) {
+  /* Selector thứ hai chỉ để THẮNG `form:the-full`: rule đó (0,4,1), không có
+     media query, ghim `padding-right: 28px` ở MỌI bề rộng — khách đã lưu pref
+     "Mở rộng cột nội dung" (localStorage dùng chung toàn origin) rồi mở form
+     trên điện thoại thì lề phải 28px, lề trái 16px. Cộng thêm chính selector
+     đó vào đây để hoà (0,4,1) rồi thắng nhờ đứng SAU trong file — không đụng
+     `form:the-full` vì `max-width: 900px` của nó vẫn đúng ở mọi bề rộng. */
+  .public-page:has(> div > .form-dien),
+  .public-layout[data-width='full'] .public-page:has(> div > .form-dien) {
+    /* Lề ngoài co từ --space-6 xuống --space-3: mép ngoài mobile hẹp hơn
+       nên lề bằng desktop sẽ ăn quá nhiều bề rộng chữ. */
+    margin: var(--space-3);
+    padding: var(--space-5) var(--space-4);
+    border-radius: 12px;
+  }
+  .form-dien .form-question.is-dien { padding-left: 0; }
+  .form-dien .form-question.is-dien > .form-question-prompt::before,
+  .form-dien .form-question.is-dien > .form-question-check-row::before {
+    position: static;
+    display: inline-grid;
+    margin-right: var(--space-2);
+    vertical-align: middle;
+  }
+  .form-dien .form-question :is(input:not([type='checkbox']):not([type='radio']), select, textarea),
+  .form-dien .form-dien-truong input { max-width: none; }
+  .form-dien-chan-hang { flex-direction: column; align-items: stretch; }
+  .form-dien-nut { width: 100%; margin-left: 0; }
+}
+
+.form-dien-nguoi-nop {
+  margin: 0 0 var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--text-caption-size);
+}
+
+/* Rail mục lục (App.css, ≥1024px) và mini player YouTube nổi (youtube.css) cùng
+   neo `right: var(--space-4)`; rail căn giữa dọc nên bài nhiều heading kéo đuôi
+   rail xuống sau lưng player (đo 1024×768: chồng từ ~13 heading). Player dời
+   sang trái đúng bề rộng rail đang thu gọn — 52px = gạch 18px + hai lớp padding
+   `--space-2` hai bên + viền 2px. Rail nở khi hover/focus thì phải đè lên
+   player, nếu không danh sách chữ bị video che. */
+@media (min-width: 1024px) {
+  /* toc:ne-player */
+  .public-layout:has(.public-toc) .youtube-hop[data-noi='true'] {
+    right: calc(var(--space-4) + 52px + var(--space-3));
+    max-width: calc(100vw - 2 * var(--space-4) - 52px - var(--space-3));
+  }
+  /* toc:no-tren-player */
+  .public-toc:hover,
+  .public-toc:focus-within {
+    z-index: 90;
+  }
+}

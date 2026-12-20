@@ -1,0 +1,331 @@
+/* ===========================================================================
+   Code block — palette tô màu cú pháp + bộ chọn ngôn ngữ.
+
+   VÌ SAO TÁCH KHỎI `blocknote-overrides.css`: file kia có đúng MỘT việc — map
+   màu của BlockNote sang biến app để UI không kẹt một tông khi đổi theme — và
+   có test canh gác đòi MỌI khai báo trong nó phải trỏ `var(--<biến app đổi theo
+   theme>)`. Luật đó đúng cho việc map màu, nhưng sai với một component có
+   layout thật (`display`, `padding`, `content`) và với việc ĐỊNH NGHĨA token
+   màu. Nhét vào đó là phải nới lỏng guard của cả file; tách ra thì guard kia
+   giữ nguyên độ chặt.
+
+   Nạp NGAY SAU `blocknote-overrides.css` trong `Editor.tsx` — cùng lý do thứ
+   tự cascade đã ghi ở đó.
+   =========================================================================== */
+
+/* ---------------------------------------------------------------------------
+   1. Palette tô màu cú pháp (Shiki).
+
+   VÌ SAO LÀ BIẾN CSS chứ không phải một theme Shiki có sẵn: BlockNote 0.52.1
+   KHÔNG có đường truyền theme sáng/tối song song — `lazyShikiPlugin` gọi
+   `createParser(highlighter)` không kèm options nên `prosemirror-highlight` luôn
+   dùng theme ĐẦU TIÊN được nạp, cố định từ lúc dựng highlighter và không đổi
+   theo dark-mode. Nạp github-light thì ở chế độ tối là chữ tối trên nền tối.
+   Giải pháp: highlighter dùng `createCssVariablesTheme` (API chính thức của
+   @shikijs/core, xem `codeBlockHighlighter.ts`), phát ra `var(--shiki-token-*)`
+   thay vì mã hex chết — việc chọn màu chuyển hẳn về đây, nơi app vốn đã có cơ
+   chế sáng/tối.
+
+   Bộ 13 biến này là TOÀN BỘ những gì `createCssVariablesTheme` sinh ra (đã đối
+   chiếu với `node_modules/@shikijs/core/dist/index.mjs`) — thiếu biến nào thì
+   token loại đó rơi về `color: var(--...)` không giá trị, tức thừa kế màu chữ
+   thường chứ không vỡ layout.
+
+   BẢNG MÀU cố ý TRÁNH TÍM: dự án đã bỏ hẳn tông tím toàn cục (accent chuyển sang
+   họ vàng). Hầu hết theme code (kể cả github-light/dark) tô TÊN HÀM bằng tím —
+   ở đây thay bằng chính họ vàng của dự án (#8a6d00 sáng / #e6c34a tối), vừa giữ
+   quy tắc vừa cho tên hàm một hue riêng không đụng các loại token khác.
+
+   Ba khối selector lặp lại theo đúng khuôn của `src/index.css`: `:root` là mặc
+   định sáng, media query phục vụ chế độ 'system', và hai khối `[data-theme]`
+   (specificity (0,2,0)) thắng media query khi người dùng chọn tay.
+   --------------------------------------------------------------------------- */
+:root {
+  --shiki-foreground: var(--text);
+  --shiki-background: transparent;
+  --shiki-token-keyword: #cf222e;
+  --shiki-token-function: #8a6d00;
+  --shiki-token-constant: #0550ae;
+  --shiki-token-string: #0a3069;
+  --shiki-token-string-expression: #0a3069;
+  --shiki-token-comment: #57606a;
+  --shiki-token-punctuation: #57606a;
+  --shiki-token-parameter: var(--text);
+  --shiki-token-link: #0757ba;
+  --shiki-token-inserted: #116329;
+  --shiki-token-deleted: #82071e;
+  --shiki-token-changed: #953800;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --shiki-token-keyword: #ff7b72;
+    --shiki-token-function: #e6c34a;
+    --shiki-token-constant: #79c0ff;
+    --shiki-token-string: #a5d6ff;
+    --shiki-token-string-expression: #a5d6ff;
+    --shiki-token-comment: #8b949e;
+    --shiki-token-punctuation: #8b949e;
+    --shiki-token-link: #58a6ff;
+    --shiki-token-inserted: #7ee787;
+    --shiki-token-deleted: #ffa198;
+    --shiki-token-changed: #ffa657;
+  }
+}
+
+:root[data-theme='dark'] {
+  --shiki-token-keyword: #ff7b72;
+  --shiki-token-function: #e6c34a;
+  --shiki-token-constant: #79c0ff;
+  --shiki-token-string: #a5d6ff;
+  --shiki-token-string-expression: #a5d6ff;
+  --shiki-token-comment: #8b949e;
+  --shiki-token-punctuation: #8b949e;
+  --shiki-token-link: #58a6ff;
+  --shiki-token-inserted: #7ee787;
+  --shiki-token-deleted: #ffa198;
+  --shiki-token-changed: #ffa657;
+}
+
+:root[data-theme='light'] {
+  --shiki-token-keyword: #cf222e;
+  --shiki-token-function: #8a6d00;
+  --shiki-token-constant: #0550ae;
+  --shiki-token-string: #0a3069;
+  --shiki-token-string-expression: #0a3069;
+  --shiki-token-comment: #57606a;
+  --shiki-token-punctuation: #57606a;
+  --shiki-token-link: #0757ba;
+  --shiki-token-inserted: #116329;
+  --shiki-token-deleted: #82071e;
+  --shiki-token-changed: #953800;
+}
+
+/* ---------------------------------------------------------------------------
+   2. Thanh công cụ của code block (bộ chọn ngôn ngữ + nút chép mã).
+
+   DOM ở đây KHÔNG phải của BlockNote: `codeBlockSpec.ts` bọc `render` của thư
+   viện, gỡ `<select>` gốc và gắn vào chỗ đó thanh công cụ dựng bằng DOM thuần
+   (`codeBlockToolbar.ts`). Lý do đầy đủ nằm ở đầu hai file đó; tóm tắt: một
+   `<select>` gốc không thể chứa ô tìm kiếm, mà 61 ngôn ngữ thì cần.
+
+   Phần bọc ngoài (`> div`) VẪN là của BlockNote — nó là `selectWrapper`
+   contentEditable=false trong `createCodeBlockSpec.render`, và cũng chính là
+   thứ giữ thanh công cụ ra khỏi vùng gõ.
+   --------------------------------------------------------------------------- */
+
+/* BlockNote định vị tuyệt đối `<select>` ở góc TRÁI trên (`top:8px; left:18px`,
+   dist/style.css). Với hai nút thì góc PHẢI hợp hơn: mã nguồn thẳng lề trái,
+   đặt nút bên trái là chắn ngay đầu dòng đầu tiên. Neo vào `> div` thay vì vào
+   từng nút để cả cụm là một khối. */
+.bn-root .bn-block-content[data-content-type='codeBlock'] > div {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+}
+
+.code-block-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: calc(var(--radius) * 1.5);
+  /* Cùng nền với khối code: dòng mã dài chui xuống dưới thanh công cụ sẽ bị che
+     thay vì chồng chữ. */
+  background: var(--code-bg);
+  /* Siêu dữ liệu, không phải hành động chính: mờ đi khi không dùng tới. Không
+     dùng `display:none` vì `:focus-within` phải kéo được nó trở lại cho bàn
+     phím, và phần tử ẩn hẳn thì không nhận focus. */
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.bn-root .bn-block-content[data-content-type='codeBlock']:hover .code-block-toolbar,
+.code-block-toolbar:focus-within,
+.code-block-toolbar[data-open] {
+  opacity: 1;
+}
+
+/* Thiết bị không có con trỏ thì KHÔNG có trạng thái hover — thanh công cụ ẩn
+   vĩnh viễn là mất hẳn tính năng chứ không phải kém đẹp. */
+@media (hover: none) {
+  .code-block-toolbar {
+    opacity: 1;
+  }
+}
+
+.code-lang-trigger,
+.code-copy-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 4px;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-secondary);
+  font: var(--text-caption-size) / 1 var(--sans);
+  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.code-lang-trigger {
+  gap: 2px;
+  max-width: 12rem;
+}
+
+.code-lang-trigger-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-copy-button {
+  width: 22px;
+  padding: 0;
+}
+
+.code-lang-trigger:hover:not(:disabled),
+.code-copy-button:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.code-lang-trigger:disabled {
+  cursor: default;
+}
+
+/* Phản hồi của nút chép. Dùng token trạng thái sẵn có của app (cố định ở cả hai
+   theme) thay vì màu accent: đây là kết quả của một hành động, không phải nhấn
+   mạnh thương hiệu. */
+.code-copy-button[data-state='copied'] {
+  color: var(--status-ok);
+}
+
+.code-copy-button[data-state='error'] {
+  color: var(--status-err);
+}
+
+/* Thông báo cho trình đọc màn hình. Icon đổi là phản hồi THỊ GIÁC — không có
+   vùng này thì người dùng screen reader bấm "Chép mã" xong không biết gì xảy
+   ra. `clip-path` + kích thước 1px là cách giấu mà vẫn được đọc. */
+.code-toolbar-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------------------
+   Popover chọn ngôn ngữ.
+
+   KHÔNG lồng dưới `.bn-root`: phần tử này sống ở `document.body` (xem
+   `codeBlockToolbar.ts` — để ProseMirror không quan sát mutation của nó và
+   không tranh phím với ô tìm kiếm). Mọi selector ở đây phải đứng độc lập, thêm
+   `.bn-root` phía trước là làm cả khối câm lặng không áp dụng.
+   --------------------------------------------------------------------------- */
+.code-lang-popover {
+  position: fixed;
+  z-index: 60; /* cùng bậc với .icon-picker-popover; dưới modal (1000) */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 15rem;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 2);
+  background: var(--bg);
+  box-shadow: var(--ring-elevated), var(--shadow-overlay);
+  transform-origin: top left;
+  animation: popover-in var(--motion-base) var(--ease-out) both;
+}
+
+.code-lang-search {
+  padding: 4px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font: var(--text-caption-size) / 1.4 var(--sans);
+}
+
+/* Ô tìm ngôn ngữ KHÔNG có rule :focus riêng: ring xám mảnh toàn cục ở index.css đủ dùng — gate
+   focusIndicatorTokens.test.ts chặn việc thêm lại. */
+
+.code-lang-list {
+  max-height: 13.5rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+  scrollbar-width: thin;
+}
+
+/* Một dòng = hai mỏ neo có kết cấu khác nhau: TÊN hiển thị bên trái (chữ
+   thường), ID bên phải (chữ đơn cách). Đó là thứ làm danh sách 61 mục quét được
+   bằng mắt thay vì thành một cột chữ đều tăm tắp.
+
+   Cột phải KHÔNG phải trang trí: nó là chuỗi gõ sau ``` để ra khối code đó, và
+   cũng là chuỗi gõ vào ô tìm kiếm ngay phía trên. */
+.code-lang-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 3px var(--space-2);
+  border-radius: var(--radius);
+  color: var(--text);
+  font: var(--text-caption-size) / 1.5 var(--sans);
+  cursor: pointer;
+}
+
+/* Chấm đánh dấu mục đang chọn. Ô này luôn CHIẾM CHỖ (mục chưa chọn để trong
+   suốt) nên danh sách không giật ngang khi đổi lựa chọn. */
+.code-lang-option::before {
+  content: '•';
+  width: 0.75em;
+  color: transparent;
+}
+
+.code-lang-option[aria-selected='true'] {
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.code-lang-option[aria-selected='true']::before {
+  color: var(--accent-text);
+}
+
+/* Một chỉ báo DUY NHẤT cho "sẽ chọn cái này nếu bấm Enter", dùng chung cho cả
+   chuột lẫn bàn phím: `codeBlockToolbar.ts` đặt `.is-active` theo phím mũi tên,
+   còn `:hover` lo phần chuột. Hai lớp chỉ báo riêng sẽ cho hai dòng cùng sáng. */
+.code-lang-option:hover,
+.code-lang-option.is-active {
+  background: var(--bg-hover);
+}
+
+.code-lang-option-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-lang-option-id {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font: 0.6875rem / 1 var(--mono);
+}
+
+.code-lang-empty {
+  margin: 0;
+  padding: var(--space-2);
+  color: var(--text-secondary);
+  font: var(--text-caption-size) / 1.4 var(--sans);
+  text-align: center;
+}

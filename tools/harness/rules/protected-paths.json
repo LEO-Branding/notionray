@@ -1,0 +1,17 @@
+{
+  "patterns": [
+    "src/persistence/**",
+    ".github/workflows/**",
+    ".github/**",
+    "tools/**",
+    "tools/harness/**",
+    "scripts/**",
+    "tools/build/**",
+    "package.json",
+    "package-lock.json",
+    "server/package-lock.json",
+    "tsconfig*.json",
+    "vite.config.ts",
+    ".oxlintrc.json"
+  ]
+}

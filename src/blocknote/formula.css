@@ -1,0 +1,107 @@
+/* Style của lớp công thức trong bảng.
+ *
+ * File RIÊNG chứ không nhét vào App.css: gate F021 (AC2) đòi mọi class
+ * selector trong App.css phải được gắn qua `className` trong JSX, mà các class
+ * dưới đây do ProseMirror gắn qua Decoration — không đi qua JSX nào cả. Cùng
+ * lý do khiến lề `.bn-editor` của trang công khai phải nằm ở publicPage.css.
+ *
+ * Import SAU blocknote-overrides.css trong Editor.tsx: cùng bậc specificity
+ * với BlockNote thì file nạp sau thắng cascade.
+ */
+
+/* Text công thức gốc vẫn nằm trong tài liệu, chỉ bị giấu khỏi mắt. Dùng
+ * `display: none` chứ không phải `visibility` hay `font-size: 0`: hai cách kia
+ * vẫn chiếm chỗ và làm ô cao lên một cách khó hiểu. */
+.formula-source {
+  display: none;
+}
+
+.formula-result {
+  font-variant-numeric: tabular-nums;
+}
+
+.formula-result-error {
+  color: var(--danger-text, #c0392b);
+  font-weight: 500;
+  cursor: help;
+}
+
+/* Ô phải là gốc toạ độ để nhãn neo được ra ngoài khung ô.
+ *
+ * KHÔNG dùng selector đoán tên class nội bộ của BlockNote (`.bn-table-cell`
+ * — class đó không hề tồn tại trong DOM thật của thư viện, chỉ có
+ * `.bn-table-cell-handle` cho nút kéo, hoàn toàn khác thứ). `.formula-cell`
+ * do CHÍNH `formulaExtension.ts` gắn bằng `Decoration.node` lên đúng những ô
+ * cần làm gốc toạ độ (ô công thức và mọi ô hàng/cột đầu đang hiện nhãn) —
+ * xem comment ở đó. */
+.formula-cell {
+  position: relative;
+}
+
+.formula-col-label,
+.formula-row-label {
+  position: absolute;
+  font-size: 0.6875rem;
+  line-height: 1;
+  color: var(--text-tertiary, #8a8a8a);
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Nhãn nằm NGOÀI ô, mà cả `<table>` lẫn `.tableWrapper` của BlockNote đều cắt
+ * phần tràn ra. Hai rule dưới đây là thứ DUY NHẤT làm nhãn nhìn thấy được —
+ * thiếu chúng thì nhãn vẫn có đủ trong DOM, `getComputedStyle` vẫn báo
+ * `visible`, và vẫn không ai thấy gì (đã đo tay trên production:
+ * nhãn `A` ở y=143 còn `<table>` bắt đầu ở y=161).
+ *
+ * `@blocknote/core` khai:
+ *   table        { border-collapse: collapse; ...; overflow: hidden }
+ *   .tableWrapper{ padding: 9px 22px 22px 9px; overflow-x: auto; overflow-y: hidden }
+ *
+ * KHÔNG chữa được bằng `overflow-y: visible` trên wrapper: `overflow-x` đang là
+ * `auto`, mà CSS ép chiều còn lại thành `auto` khi một chiều không `visible` —
+ * đặt `visible` chỉ đổi thành thanh cuộn, nhãn vẫn khuất. Cách còn lại là nới
+ * `padding`: vùng padding nằm TRONG padding box nên không bị `overflow` cắt.
+ *
+ * `overflow` chỉ cần gỡ khi bảng THỰC SỰ đang có nhãn hay kết quả, nên bó vào
+ * `:has(.formula-cell)` để giữ hành vi mặc định của thư viện ở mọi bảng khác. */
+.bn-editor table:has(.formula-cell) {
+  overflow: visible;
+}
+
+/* Lề thì NGƯỢC LẠI: áp cho MỌI bảng, tuyệt đối không bó vào `:has()`.
+ *
+ * Đây là chỗ dễ "tối ưu" hỏng nhất trong file. Bó lại trông sạch hơn — bảng
+ * thường khỏi thụt vào vô ích — nhưng `.formula-cell` xuất hiện đúng lúc con
+ * trỏ vào bảng, nên lề sẽ bung ra ngay dưới tay người dùng: bảng nhích 17px
+ * xuống và 25px sang phải, rồi nhảy ngược khi bấm ra.
+ *
+ * Lề cố định còn mua thêm hai thứ: bảng có công thức và bảng thường THẲNG HÀNG
+ * với nhau trong cùng một trang, và nhãn hiện được cho cả bảng CHƯA có công
+ * thức — chỗ trống lúc nào cũng sẵn nên nhãn bật lên không đẩy gì cả. */
+/* Selector PHẢI kèm `[data-content-type='table']`, đừng rút gọn thành
+ * `.bn-editor .tableWrapper` cho ngắn. BlockNote khai lề gốc bằng
+ * `.bn-editor [data-content-type="table"] .tableWrapper` — specificity (0,3,0).
+ * Bản rút gọn chỉ (0,2,0) nên THUA, và thua hoàn toàn im lặng: rule vẫn nằm
+ * trong file, gate đọc-văn-bản vẫn xanh, chỉ có lề là không bao giờ áp và nhãn
+ * bị cắt trở lại. Đã dính đúng bẫy này một lần (đo trên preview:
+ * `paddingLeft` ra 9px thay vì 34px). */
+.bn-editor [data-content-type='table'] .tableWrapper {
+  padding-top: 26px;
+  padding-left: 34px;
+}
+
+/* Các mốc dưới đây đo trên trình duyệt thật, không phải chọn cho tròn số: nút
+ * kéo hàng/cột của BlockNote nằm đúng chỗ nhãn (handle cột chiếm y 168–186,
+ * handle hàng chiếm x 344–362), nên nhãn phải lùi đủ xa mới không bị đè. */
+.formula-col-label {
+  top: -1.45rem;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.formula-row-label {
+  left: -2rem;
+  top: 50%;
+  transform: translateY(-50%);
+}

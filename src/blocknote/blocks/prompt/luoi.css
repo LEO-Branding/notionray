@@ -1,0 +1,357 @@
+/* Style of the `promptluoi` block — the tab strip and the masonry grid over
+   the prompt cards of a page. Own file next to prompt.css; loaded from
+   src/components/Editor.tsx for the SAME constraint as prompt.css and
+   youtube.css: a CSS import anywhere in the schema closure breaks
+   `npm run typecheck` (TS2882, tsconfig.scripts.json).
+
+   The grid is `column-count`, not `display: grid`: cells are images at their
+   own ratio, and a row-based grid would leave a ragged gap under every short
+   one. This is the leo-studio gallery layout (react-masonry-css there) with
+   no JS and no extra dependency. */
+
+/* A flex item of `.bn-block-content` (display: flex): with the default
+   `min-width: auto` it grows to the intrinsic width of the multi-column list
+   below (~2000 px measured on production) and overflows the editor column. */
+.prompt-luoi {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: var(--space-3) 0;
+}
+
+.prompt-luoi-dau {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.prompt-luoi-tieu-de,
+.prompt-luoi-tieu-de-xem {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--text-h3-size, 18px);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.prompt-luoi-tieu-de {
+  font: inherit;
+  font-weight: 600;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-1);
+  background: transparent;
+}
+
+.prompt-luoi-dem {
+  font-size: var(--text-small-size);
+  color: var(--text-secondary);
+}
+
+.prompt-luoi-tieu-de:hover {
+  border-color: var(--border);
+}
+
+/* Tab strip: scrolls horizontally instead of wrapping — 16 feature tabs would
+   otherwise push the grid a third of the way down the page. */
+.prompt-luoi-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: thin;
+}
+
+.prompt-luoi-tab {
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.prompt-luoi-tab:hover {
+  background: var(--bg-hover);
+}
+
+/* Selected tab: the palette yellow used for STATUS everywhere else in the app
+   (the global focus ring is a separate role from this one). */
+.prompt-luoi-tab-chon {
+  background: color-mix(in srgb, var(--accent-bar) 35%, var(--bg));
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.prompt-luoi-so {
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+.prompt-luoi-trong {
+  color: var(--text-secondary);
+  padding: var(--space-4) 0;
+  text-align: center;
+}
+
+/* `columns: <width> <count>` = "columns at least 220 px wide, at most 5":
+   the count follows the width of the EDITOR COLUMN, not the viewport. A
+   viewport media query would be wrong here — the editor is ~900 px wide
+   inside a 1440 px window, and with the sidebar collapsed or a full-width
+   page it is not, so the same window can want 4 columns or 6. */
+.prompt-luoi-o-ds {
+  columns: 220px 5;
+  column-gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* `break-inside: avoid` keeps a cell whole instead of splitting its image
+   across two columns — the one rule a column-count masonry cannot work
+   without. */
+.prompt-o {
+  position: relative;
+  break-inside: avoid;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-2);
+  overflow: hidden;
+  background: var(--code-bg);
+}
+
+.prompt-o-mo {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.prompt-o-ten {
+  display: block;
+  padding: 6px 8px;
+  font-size: 13px;
+  color: var(--text);
+  /* Two lines then ellipsis: titles run long and a cell that grows with the
+     title breaks the visual rhythm of the column. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.prompt-o-loai {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+/* Opposite corner from the type chip. The width cap leaves room for that chip
+   in a 220 px column; the full name stays in the `title` tooltip. */
+.prompt-o-mo-hinh {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  max-width: calc(100% - 72px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Hover/focus overlay with Chép + Gửi tới, the leo-studio card behaviour.
+   `:focus-within` is not optional: the buttons inside are the only way a
+   keyboard user reaches them. */
+.prompt-o-lop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 6px;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  background: linear-gradient(to top, rgb(0 0 0 / 70%), transparent);
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.prompt-o:hover .prompt-o-lop,
+.prompt-o:focus-within .prompt-o-lop {
+  opacity: 1;
+}
+
+.prompt-nut-chinh-gon {
+  font-size: 12px;
+  padding: 3px 8px;
+}
+
+/* Thumbnails. No `aspect-ratio` anywhere here: the whole point of the grid is
+   that a 9:16 template stays 9:16. */
+.prompt-anh-don,
+.prompt-anh-mo {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* `overflow: hidden` clips the scaled blur layer below to the image box;
+   without it the blur bleeds past the edges like a drop shadow wherever the
+   container does not clip (the detail dialog). */
+.prompt-anh-lop {
+  display: block;
+  position: relative;
+  overflow: hidden;
+}
+
+/* The blur layer sets the box height before the real JPEG arrives (see
+   AnhPrompt.tsx); it is scaled up so the blur does not show its own edges. */
+.prompt-anh-mo {
+  filter: blur(12px);
+  transform: scale(1.06);
+}
+
+.prompt-anh-that {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity var(--transition-normal, 200ms);
+}
+
+.prompt-anh-that[data-tai] {
+  opacity: 1;
+}
+
+.prompt-anh-trong {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: var(--bg-hover);
+}
+
+.prompt-anh-loi {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  font-size: var(--text-small-size);
+}
+
+/* Cell of a card with no thumbnail: the prompt itself, clamped. Height grows
+   with the text, which is exactly what a masonry column wants. */
+.prompt-o-chu {
+  display: -webkit-box;
+  -webkit-line-clamp: 8;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  /* Top padding leaves the corner free: `.prompt-o-loai` floats over the cell
+     and would otherwise sit on the first line of the prompt. */
+  padding: 28px var(--space-2) var(--space-2);
+  min-height: 96px;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  color: var(--text-secondary);
+  background: var(--bg-hover);
+}
+
+/* Detail dialog. Same floating layer tokens as the other overlays in the app
+   (--shadow-overlay); the backdrop click and Escape both close it. */
+.prompt-chitiet-nen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3);
+  background: rgb(0 0 0 / 45%);
+}
+
+/* The dialog is portaled to <body>, outside `.bn-root`, so BlockNote's
+   border-box reset no longer reaches it; without this every 100%-wide field
+   overflows the panel by its padding. */
+.prompt-chitiet-nen,
+.prompt-chitiet-nen * {
+  box-sizing: border-box;
+}
+
+.prompt-chitiet {
+  display: flex;
+  gap: var(--space-3);
+  max-width: 900px;
+  max-height: 88vh;
+  overflow: auto;
+  padding: var(--space-3);
+  border-radius: var(--radius-2);
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: var(--shadow-overlay);
+}
+
+.prompt-chitiet-anh {
+  flex: 0 0 320px;
+  align-self: flex-start;
+}
+
+.prompt-chitiet-than {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.prompt-chitiet-dau {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.prompt-chitiet-ten {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: var(--text-h3-size, 18px);
+}
+
+.prompt-chitiet-noi-dung {
+  white-space: pre-wrap;
+  max-height: 40vh;
+  overflow: auto;
+  padding: var(--space-2);
+  border-radius: var(--radius-1);
+  background: var(--code-bg);
+}
+
+.prompt-chitiet-hanh-dong {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.prompt-nut-xoa {
+  color: var(--status-err);
+}
+
+@media (max-width: 768px) {
+  .prompt-chitiet {
+    flex-direction: column;
+  }
+  .prompt-chitiet-anh {
+    flex-basis: auto;
+  }
+}

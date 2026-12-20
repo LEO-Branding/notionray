@@ -1,0 +1,6 @@
+[
+  { "loai": "viet_bai", "pageId": "page-1", "prompt": "viết bài về X" },
+  { "loai": "phu_de", "pageId": "page-1", "duLieu": { "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "videoId": "dQw4w9WgXcQ" } },
+  { "loai": "long_tieng", "pageId": "page-1", "duLieu": { "videoId": "dQw4w9WgXcQ", "giong": "alloy" } },
+  { "loai": "long_tieng", "pageId": "page-1", "duLieu": { "videoId": "dQw4w9WgXcQ", "giong": "BV421_vivn_streaming" } }
+]

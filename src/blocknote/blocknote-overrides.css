@@ -1,0 +1,142 @@
+/* ---------------------------------------------------------------------------
+ * Map bảng màu của BlockNote sang bảng màu (CSS variable) của app.
+ *
+ * WHY selector `.bn-root` / `.bn-root[data-color-scheme='dark']`:
+ * đây đúng là 2 selector mà BlockNote dùng để khai giá trị mặc định của
+ * `--bn-colors-*` (node_modules/@blocknote/react/src/editor/styles.css:4 và :56).
+ * Phần tử gốc do BlockNote render mang class `bn-root bn-container <light|dark>`
+ * kèm attribute `data-color-scheme="light|dark"`
+ * (node_modules/@blocknote/react/src/editor/BlockNoteView.tsx:266-271).
+ *
+ * WHY phải có RIÊNG khối dark thay vì chỉ 1 khối `.bn-root`:
+ * khối dark của BlockNote là `.bn-root[data-color-scheme='dark']` — specificity
+ * (0,2,0), CAO HƠN `.bn-root` (0,1,0). Nếu chỉ override ở `.bn-root`, BlockNote
+ * vẫn thắng ở dark mode. Dùng đúng cặp selector với cùng specificity + import
+ * SAU style.css của BlockNote là đủ để thắng cascade ở cả 2 mode → KHÔNG cần
+ * `!important`.
+ *
+ * WHY vẫn map cả 2 khối dù biến app (`--bg`, `--text`…) đã tự đổi theo
+ * `prefers-color-scheme` trong index.css: giá trị thì tự đổi, nhưng KHAI BÁO
+ * `--bn-*` ở khối dark của BlockNote vẫn ghi đè khối sáng của ta. Nên phải khai
+ * lại y hệt ở khối dark. Editor.tsx cũng đọc cùng `prefers-color-scheme` nên 2
+ * nguồn luôn đồng bộ.
+ * ------------------------------------------------------------------------- */
+
+.bn-root {
+  /* Vùng soạn thảo + menu/popover dùng chung nền & chữ với app */
+  --bn-colors-editor-text: var(--text);
+  --bn-colors-editor-background: var(--bg);
+  --bn-colors-menu-text: var(--text);
+  --bn-colors-menu-background: var(--bg);
+
+  /* Tooltip & hàng đang hover trong slash menu / toolbar: nền phụ của app */
+  --bn-colors-tooltip-text: var(--text);
+  --bn-colors-tooltip-background: var(--code-bg);
+  --bn-colors-hovered-text: var(--text);
+  --bn-colors-hovered-background: var(--bg-hover);
+
+  /* Mục đang chọn: dùng accent làm nền, chữ lấy màu nền app để tương phản */
+  --bn-colors-selected-text: var(--bg);
+  --bn-colors-selected-background: var(--accent);
+
+  --bn-colors-disabled-text: var(--text-secondary);
+  --bn-colors-disabled-background: var(--code-bg);
+
+  /* WHY shadow = --border: app không có biến shadow riêng; --border là màu
+     trung tính gần nhất và đã đổi theo light/dark. */
+  --bn-colors-shadow: var(--border);
+  --bn-colors-border: var(--border);
+  /* Drag handle / "+" bên lề và placeholder — chữ phụ của app */
+  --bn-colors-side-menu: var(--text-secondary);
+
+  /* KHÔNG map highlights-purple: accent của app là vàng, map
+     highlights-purple sang accent sẽ khiến user chọn chữ "Purple" trong bảng màu nội dung mà nhận ra chữ vàng.
+     Màu tím trong BẢNG MÀU NỘI DUNG là lựa chọn của user, không phải chrome
+     của app — giữ nguyên mặc định BlockNote. */
+
+  /* Font của vùng soạn thảo phải là font của app. BlockNote khai
+     `--bn-font-family: "Inter", …, "Segoe UI", …` rồi dùng nó ở
+     `.bn-root{font-family:…}` — chuỗi "Inter" KHÔNG khớp family self-host tên
+     'Inter Variable' (index.css) nên thân bài rơi về Segoe UI trong khi tiêu
+     đề/heading ăn var(--sans): lệch font ngay trong một trang. Mantine (lớp
+     UI của menu/toolbar) khai biến riêng trên CÙNG phần tử này (class
+     `bn-mantine` nằm chung với `bn-root`) nên override cùng specificity
+     (0,1,0) + import sau style.css của BlockNote là đủ thắng. */
+  --bn-font-family: var(--sans);
+  --mantine-font-family: var(--sans);
+  --mantine-font-family-monospace: var(--mono);
+}
+
+/* Inline code: BlockNote hardcode `.bn-inline-content code{font-family:monospace}`
+   — specificity (0,1,1) thắng `code{font-family:var(--mono)}` (0,0,1) của
+   index.css, nên inline code rơi về monospace hệ thống trong khi code BLOCK
+   (không có rule font nào của BlockNote) đúng JetBrains Mono. Hai thứ nằm cạnh
+   nhau mà lệch font. Thêm `.bn-root` để lên (0,2,1), thắng không cần
+   `!important`. */
+.bn-root .bn-inline-content code {
+  font-family: var(--mono);
+}
+
+.bn-root[data-color-scheme='dark'] {
+  --bn-colors-editor-text: var(--text);
+  --bn-colors-editor-background: var(--bg);
+  --bn-colors-menu-text: var(--text);
+  --bn-colors-menu-background: var(--bg);
+
+  --bn-colors-tooltip-text: var(--text);
+  --bn-colors-tooltip-background: var(--code-bg);
+  --bn-colors-hovered-text: var(--text);
+  --bn-colors-hovered-background: var(--bg-hover);
+
+  --bn-colors-selected-text: var(--bg);
+  --bn-colors-selected-background: var(--accent);
+
+  --bn-colors-disabled-text: var(--text-secondary);
+  --bn-colors-disabled-background: var(--code-bg);
+
+  --bn-colors-shadow: var(--border);
+  --bn-colors-border: var(--border);
+  --bn-colors-side-menu: var(--text-secondary);
+
+  /* Khai lại y hệt nhánh sáng: font stack không đổi theo theme, nhưng nhánh
+     dark có specificity (0,2,0) nên bỏ qua ở đây là để giá trị của thư viện
+     thắng lại ở dark mode — đúng cái bẫy mà cặp selector này sinh ra để tránh. */
+  --bn-font-family: var(--sans);
+  --mantine-font-family: var(--sans);
+  --mantine-font-family-monospace: var(--mono);
+}
+
+/* WHY rule riêng cho code block: BlockNote hardcode `background-color:#161616;
+   color:#fff` cho `.bn-block-content[data-content-type=codeBlock]`
+   (node_modules/@blocknote/core/dist/style.css) — KHÔNG đi qua biến `--bn-*`
+   nào, nên map biến ở trên không chạm tới được. Thêm `.bn-root` phía trước để
+   specificity (0,3,0) > (0,2,0) của BlockNote, thắng mà không cần `!important`. */
+.bn-root .bn-block-content[data-content-type='codeBlock'] {
+  background-color: var(--code-bg);
+  color: var(--text);
+}
+
+/* KHÔNG CÒN rule cho `<select>` ngôn ngữ ở đây — và đó là chủ đích, không phải
+   bỏ sót. BlockNote hardcode `color:#fff` (select) / `color:#000` (option)
+   trong dist/style.css, nhưng `codeBlockSpec.ts` GỠ HẲN
+   `<select>` gốc khỏi DOM và thay bằng thanh công cụ riêng, nên hai rule kia
+   không còn phần tử nào để khớp; giữ lại chỉ là CSS chết đánh lừa người đọc
+   sau. Style của thanh công cụ mới nằm trong `codeBlock.css`.
+   Nếu ai đó bỏ lớp bọc spec, `<select>` gốc quay lại CÙNG với lỗi chữ trắng
+   trên nền trắng — ca test "<select> gốc không còn trong DOM" trong
+   `blocknote-overrides.css.test.tsx` là chốt chặn cho đúng nhánh đó. */
+
+/* Viền block đang được chọn dạng node (click vào ảnh/video/divider…).
+   BlockNote hardcode `outline:4px solid #64a0ff` cho `.ProseMirror-selectednode`
+   (dist/style.css) — khung xanh dày rất chói, Notion thật chỉ báo chọn tinh tế
+   hơn nhiều. KHÔNG xoá hẳn: đây là chỉ báo duy nhất cho biết block nào đang
+   được chọn (bấm Delete/Backspace là xoá đúng block đó) — hạ xuống 1px xám
+   nhạt var(--border), tự đổi theo light/dark. Trên divider (hr chỉ cao 1px)
+   viền chọn từng nhìn như một vạch tím dày — xám mảnh thì trạng thái chọn chỉ
+   còn là quầng mờ quanh vạch gốc.
+   Selector chép đúng CẶP của BlockNote, thêm `.bn-root` phía trước để
+   specificity (0,3,0) > (0,2,0), thắng cascade mà không cần `!important`. */
+.bn-root .bn-block-content.ProseMirror-selectednode > *,
+.bn-root .ProseMirror-selectednode > .bn-block-content > * {
+  outline: 1px solid var(--border);
+}

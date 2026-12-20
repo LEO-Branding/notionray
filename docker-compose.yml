@@ -1,0 +1,62 @@
+# Self-hosted NotionRay: PostgreSQL, the sync/API server and Caddy serving the app. Guide: docs/self-hosting.md
+name: notionray
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: notionray
+      POSTGRES_DB: notionray
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U notionray -d notionray"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  server:
+    build:
+      context: .
+      target: server
+      args:
+        GIT_SHA: ${GIT_SHA:-000000000000}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    # No ports: only the web service is reachable from outside (see the rate-limit note in docker/Caddyfile).
+    environment:
+      # node-postgres reads the password from PGPASSWORD, so the URL carries none.
+      DATABASE_URL: postgres://notionray@db:5432/notionray
+      PGPASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      BASE_URL: ${BASE_URL:-http://localhost:8080}
+      NOTIONRAY_LANG: ${NOTIONRAY_LANG:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        GIT_SHA: ${GIT_SHA:-000000000000}
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    ports:
+      - "${NOTIONRAY_PORT:-8080}:80"
+
+volumes:
+  db-data:

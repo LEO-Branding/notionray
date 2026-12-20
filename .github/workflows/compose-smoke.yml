@@ -1,0 +1,51 @@
+# Tách khỏi verify.yml: một lần build Docker mỗi PR sẽ tốn quota Actions, và
+# job này không phải required check. Lịch hằng tuần bắt hỏng do thay đổi nằm
+# ngoài danh sách paths (base image, apt, npm registry).
+name: compose-smoke
+
+on:
+  pull_request:
+    paths:
+      - 'Dockerfile'
+      - 'docker-compose.yml'
+      - '.dockerignore'
+      - 'docker/**'
+      - 'scripts/test/compose-smoke.sh'
+      - '.github/workflows/compose-smoke.yml'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'server/package.json'
+      - 'server/package-lock.json'
+      - 'tsconfig*.json'
+      - 'server/tsconfig*.json'
+      - 'vite.config.ts'
+      - 'vite.agent.config.ts'
+      - 'index.html'
+      - 'public.html'
+      - 'tools/build/generate-version.ts'
+      - 'server/src/index.ts'
+      - 'server/src/config.ts'
+      - 'server/src/collab.ts'
+      - 'server/src/app.ts'
+      - 'server/src/cli/**'
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 1'
+
+concurrency:
+  group: compose-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  compose-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compose stack smoke test
+        env:
+          GIT_SHA: ${{ github.sha }}
+        run: bash scripts/test/compose-smoke.sh

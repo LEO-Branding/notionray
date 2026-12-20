@@ -1,0 +1,3821 @@
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* I4: banner cảnh báo dữ liệu cũ (LegacyDataBanner) chưa được chuyển. */
+.legacy-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-small-size);
+  background: var(--error-bg);
+  color: var(--error-text);
+  border-bottom: 1px solid var(--error-border);
+}
+.legacy-banner button {
+  background: transparent;
+  border: 1px solid var(--error-border);
+  border-radius: var(--radius);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: var(--space-1) var(--space-2);
+}
+.legacy-banner button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.app-body {
+  display: flex;
+  flex: 1;
+}
+
+/* Sidebar neo theo viewport, không giãn theo chiều dài trang note.
+   `align-self: flex-start` là bắt buộc: mặc định `align-items: stretch` của
+   .app-body kéo sidebar cao bằng cột nội dung, và một phần tử đã cao bằng
+   container thì không còn khoảng nào để `position: sticky` trượt. */
+.sidebar {
+  /* Bề rộng qua CSS var — người dùng kéo giãn được (tay kéo bên phải),
+     Sidebar.tsx đặt --sidebar-width từ localStorage. min(…, 45vw): trần theo
+     yêu cầu UX, đồng thời chặn giá trị lưu từ màn hình to mở trên màn nhỏ.
+     45 phải khớp SIDEBAR_MAX_VIEWPORT_RATIO — sidebarWidthTokens.test.ts khoá. */
+  flex: 0 0 min(var(--sidebar-width, 240px), 45vw);
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  /* aside KHÔNG cuộn — vùng cuộn là .sidebar-scroll bên trong, để tay kéo
+     resize (absolute) đứng yên khi nội dung cuộn. */
+  overflow: hidden;
+  background: var(--bg-sidebar);
+  color: var(--text-sidebar);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  /* Container query: label cạnh icon công cụ hiện/ẩn theo bề rộng THẬT của
+     sidebar (kéo giãn được + drawer mobile), không theo viewport. */
+  container-type: inline-size;
+  /* Số đếm ("Thùng rác (6)") không xô lệch bề rộng khi giá trị đổi. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* Vùng cuộn duy nhất của sidebar — scrollbar chạy suốt chiều cao ở mép,
+   không còn thanh cuộn cụt riêng của khu trang. */
+.sidebar-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--space-2) var(--space-2);
+  box-sizing: border-box;
+}
+
+/* Khối đầu sidebar GHIM (sticky trong .sidebar-scroll), hai hàng kiểu Notion:
+   (1) heading + nút thu gọn «, (2) dãy công cụ (tìm kiếm, dữ liệu, sync,
+   theme) — icon đơn sắc, kèm label khi sidebar đủ rộng. */
+.sidebar-top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg-sidebar);
+  display: flex;
+  flex-direction: column;
+  margin-bottom: var(--space-1);
+  padding: var(--space-3) var(--space-1) var(--space-2);
+  /* Vạch mảnh tách nhóm công cụ (Tìm kiếm/Dữ liệu/Đồng bộ/Theme) khỏi cây
+     trang bên dưới — hai nhóm khác chức năng, cần ranh giới thị giác rõ. */
+  border-bottom: 1px solid var(--bg-sidebar-hover);
+  padding-bottom: var(--space-2);
+}
+
+.sidebar-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.sidebar-top-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.sidebar-tool-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+  color: var(--text-sidebar-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-small-size);
+}
+.sidebar-tool-button:hover {
+  background: var(--bg-sidebar-hover);
+  color: var(--text-sidebar);
+}
+
+/* Không dùng .sidebar-tool-button: nút đó ép 28×28 px nên select chỉ còn "Er".
+   Ring focus lấy từ rule toàn cục (--focus-ring), không khai lại ở đây. */
+.chon-ngon-ngu {
+  height: 28px;
+  width: auto;
+  max-width: 100%;
+  padding: 0 var(--space-1);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+  color: var(--text-sidebar-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-small-size);
+}
+.chon-ngon-ngu:hover {
+  background: var(--bg-sidebar-hover);
+  color: var(--text-sidebar);
+}
+
+/* Neo chấm trạng thái (.sync-dot) vào góc ICON — không trôi ra mép nút khi
+   nút nở rộng kèm label. */
+.sidebar-tool-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Label cạnh icon — mặc định ẨN, chỉ hiện khi bề rộng thật của sidebar đủ
+   chứa (kéo giãn ≥360px); flex-wrap ở hàng actions cho phép tràn dòng êm. */
+.sidebar-tool-label {
+  display: none;
+  white-space: nowrap;
+}
+
+@container (min-width: 360px) {
+  .sidebar-tool-label {
+    display: inline;
+  }
+  .sidebar-tool-button {
+    width: auto;
+    gap: var(--space-2);
+    padding: 0 var(--space-2);
+  }
+}
+
+/* Popover của icon công cụ — neo vào .sidebar-top (sticky = positioned) nên
+   trải gần hết bề ngang sidebar, không tràn mép phải khi sidebar hẹp. */
+.sidebar-tool-popover {
+  position: absolute;
+  top: 100%;
+  left: var(--space-1);
+  right: var(--space-1);
+  z-index: 5;
+  /* Sidebar đổi theo theme nên nền popover KHÔNG lấy --bg-sidebar (ở light,
+     popover #f7f6f3 chồng lên chính sidebar #f7f6f3 — viền alpha 9% + bóng
+     nhạt gần như tàng hình). Popover nổi lên bằng NỀN NỘI DUNG (--bg) +
+     viền/bóng chuẩn. */
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-overlay);
+  padding: var(--space-2);
+}
+/* DataSection/SyncSection giữ nguyên markup .data-section (border-top để ngăn
+   cách khi còn ở footer) — khối ĐẦU trong popover không cần vạch ngăn nữa. */
+.sidebar-tool-popover > .data-section:first-child {
+  border-top: none;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+/* Chấm trạng thái sync trên icon đám mây — thấy được cả khi popover đóng. */
+.sync-dot {
+  position: absolute;
+  right: -3px;
+  bottom: -1px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-sidebar-secondary);
+  border: 1px solid var(--bg-sidebar);
+}
+.sync-dot[data-status='connected'] { background: var(--status-ok); }
+.sync-dot[data-status='connecting'] {
+  background: var(--accent);
+  animation: sync-pulse 1200ms ease-in-out infinite;
+}
+/* Mất kết nối trả về --status-err (đỏ), KHÔNG dùng --status-warn: vàng của
+   --status-warn gần trùng với vàng của --accent dùng cho 'connecting', nên
+   trên chấm 7px chỉ khác nhau ở nhịp nháy — phải nhìn hơn 1 giây mới phân
+   biệt được. 'disconnected' và 'unauthorized' là hai trạng thái trong 5
+   trạng thái mà người dùng cần biết NGAY (chỉnh sửa chỉ còn lưu ở máy này),
+   nên cần đọc được từ đuôi mắt — đỏ làm được việc đó, vàng thì không.
+   'unauthorized' dùng chung --status-err với 'disconnected' (khoá sai cũng
+   là lỗi); phần CHỮ nhãn ở ConnectionIndicator phân biệt hai ca này, chấm
+   không cần tách màu riêng. Cả accent và status-err đổi theo theme cùng
+   --bg-sidebar, gate syncStatusColors.test.ts đo tương phản cho
+   cả hai. */
+.sync-dot[data-status='disconnected'] { background: var(--status-err); }
+.sync-dot[data-status='unauthorized'] { background: var(--status-err); }
+/* 'no-key' hiển thị dạng viền rỗng bằng inset shadow. Viền PHẢI dùng
+   --text-sidebar-secondary (màu chữ) chứ không --bg-sidebar (màu nền) — nếu dùng
+   màu nền thì viền trùng lẫn với border: 1px solid var(--bg-sidebar) bên ngoài,
+   chấm sẽ vô hình hoàn toàn. */
+.sync-dot[data-status='no-key'] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--text-sidebar-secondary);
+}
+
+/* ===== Dải tab nhóm trang (category) — giữa .sidebar-top và cây trang ===== */
+/* Ba lớp, không phải một: vệt mờ phải thuộc phần tử KHÔNG cuộn
+   (.category-tabs-scroll), nếu đặt trên chính vùng cuộn thì absolute neo theo
+   toạ độ đã cuộn và vệt trôi theo tab. Nút ＋/▾ cũng phải ở ngoài vùng cuộn —
+   flex-shrink:0 chỉ chặn co lại, không ghim vị trí khi cuộn. */
+.category-tabs-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  /* Cạnh trái = 0 CÓ CHỦ ĐÍCH: .category-tabs bên trong tự mang padding-left
+     riêng (xem comment ở rule đó) — cộng dồn với 0 ở đây ra đúng
+     var(--space-1) trước tab đầu tiên. Trên/dưới cộng dồn: var(--space-1) ở
+     đây + var(--space-1) của .category-tabs = var(--space-2).
+     CHIỀU NGANG BÊN PHẢI THÌ KHÔNG đối xứng với bên trái, đừng đọc nhầm: padding-right ở
+     rule này nằm SAU cụm nút ＋/▾, tức khoảng cách từ cụm nút tới mép sidebar.
+     Còn khoảng cách tab-cuối → cụm nút giờ là padding-right của .category-tabs
+     (var(--space-1)) CỘNG gap của chính rule này (var(--space-1)) = 8px,
+     rộng hơn một gap đơn là chủ đích — chỗ đó phải chứa vệt mờ và focus ring của tab cuối. */
+  padding: var(--space-1);
+  padding-left: 0;
+}
+.category-tabs-scroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.category-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  overflow-x: auto;
+  /* Ẩn scrollbar ngang: dải tab thấp, scrollbar hiện là đè lên chữ tab. */
+  scrollbar-width: none;
+  /* BẮT BUỘC có padding riêng ở CHÍNH phần tử này, không phó thác hết cho
+     .category-tabs-row: overflow-x:auto kéo theo overflow-y:auto (quy tắc CSS
+     khi một trục đặt auto/hidden/scroll còn trục kia để visible), nên
+     .category-tabs clip MỌI thứ vẽ tràn ra ngoài padding-box của chính nó —
+     kể cả outline focus ring của các con (.category-tab, .category-tab-menu-
+     button, .category-name-input khi đổi tên nhóm). Nếu rule này không
+     có padding thì rect của .category-tabs trùng khít rect tab đầu tiên —
+     ring bị cắt gần hết, trái
+     WCAG 2.4.7 (xem index.css ~397-404: outline 2px + outline-offset 2px).
+     var(--space-1) = 4px = đúng bằng phần ring nhô ra (2px width + 2px
+     offset) nên ring vừa khít cả 4 cạnh, kể cả khi cuộn hết mép trái/phải. */
+  padding: var(--space-1);
+  /* PHÁT HIỆN THÊM khi đo lại bằng Playwright (ngoài chẩn đoán gốc): padding
+     ở trên chỉ đủ khi CUỘN TỚI ĐÚNG MÉP THẬT (đầu/cuối dải). Tab đang chọn tự
+     cuộn vào tầm nhìn bằng scrollIntoView({inline:'nearest'}) (tính năng auto-
+     scroll) — thuật toán 'nearest' canh phần tử SÁT MÉP scrollport, KHÔNG
+     biết gì về outline nên không chừa dư — với tab ở GIỮA dải (không phải tab
+     đầu/cuối), ring cạnh vừa cuộn tới vẫn bị cắt dù .category-tabs đã có
+     padding. scroll-padding-inline báo cho scrollIntoView biết chừa đúng
+     bằng padding khi tính điểm dừng cuộn — đo trong Chrome: thiếu dòng này thì
+     cạnh ring của tab giữa dải vừa được cuộn tới bị cắt mất ~3px; có dòng này
+     thì cạnh đó còn nguyên (dư ~0,5-1px). */
+  scroll-padding-inline: var(--space-1);
+}
+.category-tabs-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.category-tabs-scroll::before,
+.category-tabs-scroll::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--space-4);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+.category-tabs-scroll::before {
+  left: 0;
+  background: linear-gradient(to right, var(--bg-sidebar), transparent);
+}
+.category-tabs-scroll::after {
+  right: 0;
+  background: linear-gradient(to left, var(--bg-sidebar), transparent);
+}
+.category-tabs-scroll[data-fade-left]::before,
+.category-tabs-scroll[data-fade-right]::after {
+  opacity: 1;
+}
+.category-tab-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  border-radius: var(--radius);
+}
+/* Tab sáng khi kéo TRANG GỐC hover qua — mốc thả gán nhóm. Viền trong bằng
+   box-shadow inset để không đổi kích thước như border. */
+.category-tab-wrap.drop-target {
+  background: var(--bg-sidebar-hover);
+  /* --accent chứ KHÔNG --accent-bar, dù mọi chỉ báo focus khác dùng vàng
+     nhạt: đây không phải chỉ báo focus mà là mốc thả DnD, và nền của
+     nó đúng bằng nền .category-tab:hover. #ffe162 trên nền đó chỉ 1,08:1 (vs
+     4,09:1 của #8a6d00) — mốc thả sẽ trông y hệt hover thường và người kéo
+     không biết trang vào nhóm nào. Không có đổi hình dạng nào để bù lại.
+     Khoá bởi focusIndicatorTokens.test.ts. */
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.category-tab {
+  background: transparent;
+  border: none;
+  font: inherit;
+  font-size: var(--text-small-size);
+  color: var(--text-sidebar-secondary);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.category-tab:hover {
+  background: var(--bg-sidebar-hover);
+  color: var(--text-sidebar);
+}
+.category-tab.active {
+  background: var(--bg-sidebar-hover);
+  color: var(--text-sidebar);
+  font-weight: 600;
+}
+/* Nút … chỉ hiện khi hover/focus — cùng pattern .create-child-button. */
+.category-tab-menu-button {
+  background: transparent;
+  border: none;
+  color: var(--text-sidebar-secondary);
+  cursor: pointer;
+  padding: 0 var(--space-1);
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+.category-tab-wrap:hover .category-tab-menu-button,
+.category-tab-wrap:focus-within .category-tab-menu-button {
+  opacity: 1;
+}
+.category-add-button {
+  background: transparent;
+  border: none;
+  color: var(--text-sidebar-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-small-size);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  flex-shrink: 0;
+}
+.category-add-button:hover {
+  background: var(--bg-sidebar-hover);
+  color: var(--text-sidebar);
+}
+.category-name-input {
+  font: inherit;
+  font-size: var(--text-small-size);
+  color: var(--text-sidebar);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-1) var(--space-2);
+  width: 120px;
+  flex-shrink: 0;
+}
+/* Popover menu của tab — position:fixed vì TỔ TIÊN .sidebar-scroll có
+   overflow-y:auto (absolute sẽ bị nó cắt), KHÔNG phải vì .category-tabs cuộn
+   ngang: sau khi tách 3 lớp (.category-tabs-row/-scroll/.category-tabs),
+   popover là con trực tiếp của .category-tabs-row, không còn nằm trong
+   .category-tabs nữa. Giới hạn trên mobile: .sidebar có
+   transform:translateX() trong @media (max-width:767px) nên TRỞ THÀNH
+   containing block của phần tử fixed — fixed không thoát khỏi
+   overflow:hidden của .sidebar ở màn hình đó. */
+.category-tab-menu {
+  position: fixed;
+  z-index: 30;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-overlay);
+  padding: var(--space-1);
+  min-width: 160px;
+}
+.category-tab-menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  font: inherit;
+  font-size: var(--text-small-size);
+  color: var(--text);
+  padding: var(--space-2);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.category-tab-menu-item:hover {
+  background: var(--bg-hover);
+}
+.category-tab-menu-item.danger {
+  color: var(--status-err);
+}
+.category-tab-confirm-text {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-small-size);
+  color: var(--text-secondary);
+}
+/* Lọc theo nhãn ở sidebar (second brain A2) */
+.loc-nhan-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  margin: 0 var(--space-1) var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-1);
+  font-size: var(--text-caption-size);
+  color: var(--accent-text);
+}
+.loc-nhan-bo {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  padding: 2px;
+}
+.menu-nhan-popover {
+  z-index: 5;
+  min-width: 200px;
+  max-height: 60vh;
+  overflow-y: auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-overlay);
+  padding: var(--space-1);
+}
+.menu-nhan-list { list-style: none; margin: 0; padding: 0; }
+.menu-nhan-item {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.menu-nhan-item:hover,
+.menu-nhan-item.active {
+  background: var(--bg-sidebar-hover);
+  color: var(--text-sidebar);
+}
+.menu-nhan-dem { opacity: 0.7; font-variant-numeric: tabular-nums; }
+.menu-nhan-trong {
+  margin: 0;
+  padding: var(--space-2);
+  font-size: var(--text-caption-size);
+  opacity: 0.8;
+}
+.category-picker-button {
+  background: transparent;
+  border: none;
+  color: var(--text-sidebar-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-small-size);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  flex-shrink: 0;
+}
+.category-picker-button:hover {
+  background: var(--bg-sidebar-hover);
+  color: var(--text-sidebar);
+}
+/* position:fixed cùng lý do .category-tab-menu — TỔ TIÊN .sidebar-scroll có
+   overflow-y:auto, không phải .category-tabs (popover không nằm trong nó, xem
+   comment ở .category-tab-menu). Cùng giới hạn mobile: .sidebar
+   transform:translateX() làm nó thành containing block của fixed.
+   Bề rộng đặt từ JS (PICKER_WIDTH) vì openPicker phải căn mép phải theo nó. */
+.category-picker {
+  position: fixed;
+  z-index: 30;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-overlay);
+  padding: var(--space-1);
+  box-sizing: border-box;
+}
+.category-picker-input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: var(--text-small-size);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-1) var(--space-2);
+}
+/* Hai ô này (`.category-picker-input`, `.category-name-input`) dùng ring toàn
+   cục xám mảnh 1px nên KHÔNG có rule :focus riêng, kể cả khi `autoFocus` —
+   thêm lại là tạo chỗ lệch duy nhất; gate focusIndicatorTokens.test.ts chặn. */
+.category-picker-list {
+  max-height: 240px;
+  overflow-y: auto;
+  margin-top: var(--space-1);
+}
+.category-picker-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-small-size);
+  color: var(--text);
+  padding: var(--space-2);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.category-picker-item.active {
+  background: var(--bg-hover);
+}
+.category-picker-check {
+  width: 12px;
+  flex-shrink: 0;
+}
+.category-picker-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.category-picker-count {
+  margin-left: auto;
+  color: var(--text-secondary);
+}
+.category-picker-empty {
+  margin: 0;
+  padding: var(--space-2);
+  font-size: var(--text-small-size);
+  color: var(--text-secondary);
+}
+
+.page-item { padding-left: calc(var(--depth, 0) * 16px); }
+.page-toggle {
+  background: transparent; border: none; color: var(--text-sidebar-secondary);
+  cursor: pointer; padding: var(--space-1); width: 22px;
+}
+.page-toggle:disabled { cursor: default; opacity: 0.35; }
+.page-icon { margin-right: var(--space-1); }
+/* Dấu 🌐 "trang này đọc được qua link công khai" — flex item của .page-item
+   (không nằm trong .page-button, xem chú thích ở Sidebar.tsx), nên flex-shrink
+   giữ nó nguyên cỡ khi tên trang dài ép hàng. */
+/* Badge "đang chia sẻ công khai". Trước là emoji 🌐 — khối màu duy nhất giữa
+   một sidebar toàn icon stroke đơn sắc, và cỡ chữ emoji lệch theo font hệ điều
+   hành. Dùng IconCloud của bộ icon chung: cùng nét, cùng màu chữ phụ, và tự
+   đổi theo theme. `display: flex` để SVG không kéo theo khoảng thừa dưới
+   baseline như inline element. */
+.page-public-badge {
+  margin-left: var(--space-1);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  color: var(--text-sidebar-secondary);
+  /* Là <a> mở trang công khai ở tab mới (không chỉ dấu hiệu tĩnh nữa): bỏ gạch
+     chân mặc định — ruột chỉ có SVG nên gạch chân chỉ vẽ ra một vệt lạc lõng. */
+  text-decoration: none;
+  border-radius: var(--radius-1);
+}
+.page-public-badge:hover {
+  color: var(--accent-text);
+}
+/* Ring focus toàn cục (index.css) KHÔNG phủ <a> — khai riêng ở đây, vẫn dùng
+   chung token --focus-ring như mọi chỉ báo focus khác. */
+.page-public-badge:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.page-public-badge svg {
+  width: 14px;
+  height: 14px;
+}
+.create-child-button {
+  background: transparent; border: none; color: var(--text-sidebar-secondary);
+  cursor: pointer; opacity: 0; transition: opacity var(--transition-fast); padding: var(--space-1);
+}
+.page-item:hover .create-child-button, .page-item:focus-within .create-child-button { opacity: 1; }
+/* Primitive "hàng hành động sidebar" — gộp các class có ~10 thuộc tính giống
+   nhau về một nhóm để không lệch nhau (transition, font-size): mọi hàng trong sidebar cùng cỡ chữ nhỏ, cùng hover,
+   cùng transition. Tên class giữ nguyên vì test/e2e trỏ vào chúng. */
+/* .create-page-button đứng CUỐI nhóm: legacyEditorRemoval.test.ts (chốt chặn
+   xoá quá tay) match dạng `.create-page-button {` — selector phải kề `{`.
+   (Tìm kiếm/Theme đã rời nhóm — giờ là icon .sidebar-tool-button trên cùng.) */
+.trash-open-button,
+.data-button,
+.create-page-button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  font: inherit;
+  font-size: var(--text-small-size);
+  color: var(--text-sidebar);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  cursor: pointer;
+  /* `transition: background` cho nhóm này khai ở khối "Micro-interaction"
+     cuối file (chung với transform/opacity) — không lặp lại ở đây. */
+  /* "Đăng nhập để bật sync" là <a> mang class này — bỏ gạch chân mặc định
+     cho khớp các nút cùng khu. */
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.create-page-button:hover,
+.trash-open-button:hover,
+.data-button:hover:not(:disabled) {
+  background: var(--bg-sidebar-hover);
+}
+.trash-open-button {
+  margin-top: var(--space-2);
+  flex-shrink: 0;
+  /* Ghi đè display:block của nhóm primitive — căn icon SVG với chữ. */
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* Nút trong popover công cụ gọn hơn một bậc — khu tiện ích, không phải khu điều hướng. */
+.data-button {
+  padding: var(--space-1) var(--space-2);
+}
+
+/* ---- Thu gọn + kéo giãn sidebar (desktop) ----
+   Cả ba control mặc định ẨN — chỉ sống từ 768px trở lên; dưới đó sidebar là
+   drawer với vòng đời riêng (mobile-open), không đụng vào nhau. */
+.sidebar-collapse-button { display: none; }
+.sidebar-expand-button { display: none; }
+.sidebar-resize-handle { display: none; }
+
+@media (min-width: 768px) {
+  .sidebar.collapsed { display: none; }
+  .sidebar-collapse-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius);
+    color: var(--text-sidebar-secondary);
+    cursor: pointer;
+    font: inherit;
+    font-size: var(--text-small-size);
+  }
+  .sidebar-collapse-button:hover {
+    background: var(--bg-sidebar-hover);
+    color: var(--text-sidebar);
+  }
+  .sidebar-expand-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: var(--space-2);
+    left: var(--space-2);
+    z-index: 40;
+    width: 32px;
+    height: 32px;
+    background: var(--bg);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    font: inherit;
+    font-size: var(--text-small-size);
+  }
+  .sidebar-expand-button:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
+  /* Tay kéo 5px sát mép phải — hit area vô hình; vệt hiện là ::after 2px
+     (không phải nền cả dải) để affordance mảnh, đúng kiểu Notion. */
+  .sidebar-resize-handle {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 5px;
+    height: 100%;
+    cursor: col-resize;
+  }
+  .sidebar-resize-handle::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 2px;
+    background: transparent;
+    transition: background var(--motion-fast) var(--ease-out);
+  }
+  .sidebar-resize-handle:hover::after,
+  .sidebar-resize-handle:focus-visible::after {
+    background: var(--bg-sidebar-active);
+  }
+}
+
+.main-content {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-6);
+  box-sizing: border-box;
+}
+
+/* Dải tablet/cửa sổ hẹp (768–1023px): sidebar 240px vẫn cố định, lề 32px hai
+   bên bắt đầu bóp cột nội dung — hạ một bậc spacing. */
+@media (max-width: 1023px) and (min-width: 768px) {
+  .main-content {
+    padding: var(--space-5);
+  }
+}
+
+/* Cột nội dung rộng hơn 720px cũ: với sidebar 240px, 720px để lại khoảng trắng
+   hai bên lớn hơn cả phần lề chủ ý, nhìn mất cân đối trên màn hình thường. */
+.main-content > * {
+  max-width: 1040px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ---- Top bar vùng editor ---- */
+.main-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  background: var(--bg);
+  padding: var(--space-2) 0;
+  margin-bottom: var(--space-2);
+}
+.main-topbar .breadcrumb {
+  margin-bottom: 0;
+  /* flex:none (cũ) giữ bề rộng nội dung cố định — breadcrumb dài (nhiều
+     cấp/tiêu đề dài) đẩy .topbar-actions ra khỏi màn hình + sinh scroll
+     ngang cả document. Cho CO (flex-shrink:1) + min-width:0 để nó nhường
+     chỗ khi thiếu; KHÔNG cho GIÃN (flex-grow:0, giữ nguyên như flex:none
+     cũ) — .topbar-mini-title cũng flex:1 và cần một mình chiếm hết khoảng
+     trống còn lại để tiêu đề mini canh giữa đúng khi cuộn, breadcrumb giãn
+     theo sẽ tranh chỗ và lệch tâm nó. flex-wrap:nowrap + overflow:hidden ép
+     các mục con cắt ngắn thay vì xuống dòng (rule .breadcrumb gốc ở dưới
+     file có flex-wrap:wrap dùng ngoài topbar — chỉ override trong phạm vi
+     .main-topbar). */
+  flex: 0 1 auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+.main-topbar .breadcrumb-link,
+.main-topbar .breadcrumb-current {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.topbar-mini-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-size: var(--text-small-size);
+  font-weight: 600;
+  color: var(--text-h);
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+.topbar-mini-title.is-visible {
+  opacity: 1;
+}
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+}
+
+/* Luồng bài blog — badge trạng thái + nút đưa vào luồng trên header trang.
+   Màu theo token theme sẵn có, KHÔNG hex tự chế — vàng
+   dùng --accent (đã là vàng đất #8a6d00 light / #e6c34a dark, xem index.css),
+   không dùng tím. */
+.nut-vao-luong-blog {
+  font-size: var(--text-caption-size);
+  padding: var(--space-1) var(--space-2);
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  opacity: 0.75;
+}
+.nut-vao-luong-blog:hover {
+  opacity: 1;
+}
+.badge-trang-thai {
+  position: relative;
+  display: inline-flex;
+}
+.badge-trang-thai__nut {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-caption-size);
+  cursor: pointer;
+}
+/* Màu theo trạng thái qua attribute selector, KHÔNG phải class modifier —
+   cùng khuôn .sync-status[data-status=…] ở trên: component đặt `${trangThai}`
+   động vào className sẽ bị gate F021 (legacyEditorRemoval.test.ts, chỉ quét
+   string literal tĩnh) báo nhầm là CSS chết. */
+.badge-trang-thai__nut[data-trang-thai='y_tuong'] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.badge-trang-thai__nut[data-trang-thai='dang_viet'] {
+  background: color-mix(in srgb, var(--info-text) 16%, transparent);
+}
+.badge-trang-thai__nut[data-trang-thai='san_sang'] {
+  background: color-mix(in srgb, var(--status-ok) 18%, transparent);
+}
+/* dang_dang = máy đang giao hàng: vàng cảnh báo nhẹ (đang chờ), khác hẳn
+   xanh 'san_sang' (người đã bàn giao) và xám 'da_dang' (đã xong). */
+.badge-trang-thai__nut[data-trang-thai='dang_dang'] {
+  background: color-mix(in srgb, var(--status-warn) 22%, transparent);
+}
+.badge-trang-thai__nut[data-trang-thai='da_dang'] {
+  background: color-mix(in srgb, var(--text-secondary) 16%, transparent);
+}
+.badge-trang-thai__nut[data-trang-thai='loi_dang'] {
+  background: color-mix(in srgb, var(--status-err) 18%, transparent);
+}
+/* Gỡ bài — go_dang là việc đang chờ dispatcher (cùng tông warn với dang_dang),
+   da_go là kết thúc (cùng tông trung tính với da_dang nhưng nhạt hơn). */
+.badge-trang-thai__nut[data-trang-thai='go_dang'] { background: color-mix(in srgb, var(--status-warn) 22%, transparent); }
+.badge-trang-thai__nut[data-trang-thai='da_go']   { background: color-mix(in srgb, var(--text-secondary) 10%, transparent); }
+.badge-trang-thai__menu {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  box-shadow: var(--shadow-overlay);
+}
+.badge-trang-thai__menu button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-small-size);
+  cursor: pointer;
+}
+.badge-trang-thai__menu button:hover {
+  background: var(--bg-hover);
+}
+.badge-trang-thai__menu [aria-selected='true'] {
+  font-weight: 600;
+}
+.badge-trang-thai__go {
+  border-top: 1px solid var(--border);
+  margin-top: var(--space-1);
+  color: var(--status-err);
+}
+
+/* Chip theo dõi task AI viết bài trên header trang blog. Khung theo
+   .nhan-chip, màu theo data-loai + attribute selector (gate F021). */
+.chip-task-ai {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text-secondary);
+  font-size: var(--text-caption-size);
+  white-space: nowrap;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chip-task-ai[data-loai='dang_chay'] { background: color-mix(in srgb, var(--status-warn) 18%, transparent); }
+.chip-task-ai[data-loai='loi'] { background: color-mix(in srgb, var(--status-err) 14%, transparent); color: var(--text); }
+/* Mất kết nối là "không biết", không phải "hỏng" — nền trung tính, nhạt hơn ca lỗi thật. */
+.chip-task-ai[data-loai='mat-ket-noi'] { background: color-mix(in srgb, var(--text-muted) 12%, transparent); color: var(--text-muted); }
+.chip-task-ai__an {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0 var(--space-1);
+}
+
+/* Nút "AI bài viết" + menu ba hành động trên header trang blog. Menu chép
+   khuôn .badge-trang-thai__menu; trạng thái bận qua data-ban (gate F021). */
+.menu-ai-bai-viet {
+  position: relative;
+  display: inline-flex;
+}
+.menu-ai-bai-viet__nut {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-caption-size);
+  cursor: pointer;
+}
+.menu-ai-bai-viet__nut:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.menu-ai-bai-viet__nut[data-ban] {
+  background: color-mix(in srgb, var(--status-warn) 18%, transparent);
+}
+.menu-ai-bai-viet__menu {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  box-shadow: var(--shadow-overlay);
+}
+.menu-ai-bai-viet__menu button {
+  text-align: left;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-small-size);
+  cursor: pointer;
+}
+.menu-ai-bai-viet__menu button:hover {
+  background: var(--bg-hover);
+}
+
+/* Chấm trạng thái bài trong sidebar — cùng khuôn .badge-trang-thai và
+   .sync-status: dùng data attribute cho giá trị động (gate F021). */
+.page-status-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+/* Cùng bộ token với .badge-trang-thai__nut (ngay trên) thay vì hex tự chế —
+   --accent đã tự đổi theo theme (#8a6d00 light / #e6c34a dark, xem index.css)
+   nên không cần override dark riêng như trước. */
+.page-status-dot[data-trang-thai='y_tuong'] { background: var(--accent); }
+.page-status-dot[data-trang-thai='dang_viet'] { background: var(--info-text); }
+.page-status-dot[data-trang-thai='san_sang'] { background: var(--status-ok); }
+.page-status-dot[data-trang-thai='dang_dang'] { background: var(--status-warn); }
+.page-status-dot[data-trang-thai='da_dang'] { background: var(--text-secondary); }
+.page-status-dot[data-trang-thai='loi_dang'] { background: var(--status-err); }
+.page-status-dot[data-trang-thai='go_dang'] { background: var(--status-warn); }
+.page-status-dot[data-trang-thai='da_go']   { background: var(--text-secondary); opacity: 0.6; }
+
+.sidebar-heading {
+  color: var(--text-sidebar-secondary);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0;
+}
+
+.data-section {
+  border-top: 1px solid var(--bg-sidebar-hover);
+  padding-top: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.data-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Trạng thái kết nối (ConnectionIndicator) — 4 trạng thái (kể cả mất kết nối)
+   phải khác nhau nhìn thấy được. Chấm màu mã hoá trạng thái, chữ giữ tông phụ để không gây nhiễu. */
+.sync-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-caption-size);
+  color: var(--text-sidebar-secondary);
+}
+.sync-status::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-sidebar-secondary);
+}
+.sync-status[data-status='connected']::before { background: var(--status-ok); }
+/* Đang kết nối là trạng thái TẠM — chấm nhấp nháy để phân biệt với hai trạng
+   thái đứng yên. Màu accent chứ không màu cảnh báo: chưa có gì sai cả. */
+.sync-status[data-status='connecting']::before {
+  background: var(--accent);
+  animation: sync-pulse 1200ms ease-in-out infinite;
+}
+/* Mất kết nối trả về --status-err (đỏ), KHÔNG dùng --status-warn: vàng của
+   --status-warn gần trùng với vàng của --accent dùng cho 'connecting' (xem
+   .sync-dot cùng lý do) — phải khác họ màu hẳn thì mới đọc được ngay, không
+   phải nhìn nhịp nháy mới phân biệt. 'disconnected' và 'unauthorized' là hai
+   trạng thái trong 5 trạng thái mà người dùng cần biết NGAY — 'unauthorized'
+   còn nặng hơn: không tự khỏi, phải tạo khoá mới, nên dùng chung
+   --status-err với 'disconnected'. Accent và status-err đổi
+   theo theme cùng --bg-sidebar, gate đo cả hai (syncStatusColors.test.ts). */
+.sync-status[data-status='disconnected']::before { background: var(--status-err); }
+.sync-status[data-status='unauthorized']::before { background: var(--status-err); }
+/* 'no-key' = chỉ lưu trên máy này. Đây là lựa chọn hợp lệ, KHÔNG phải lỗi:
+   chấm rỗng (viền, không tô) — có mặt nhưng không đòi chú ý. */
+.sync-status[data-status='no-key']::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--text-sidebar-secondary);
+}
+/* Mất kết nối và khoá bị từ chối đều là trạng thái cần đọc được ngay — nâng
+   chữ lên tông chính. */
+.sync-status[data-status='disconnected'] { color: var(--text-sidebar); }
+.sync-status[data-status='unauthorized'] { color: var(--text-sidebar); }
+
+/* Ghi chú "Sync: đã bật" (SyncSection). */
+.sync-status-note {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-caption-size);
+  color: var(--text-sidebar-secondary);
+}
+
+.page-list {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+}
+
+.page-item {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius);
+  transition: background var(--transition-fast);
+}
+
+.page-item:hover {
+  background: var(--bg-sidebar-hover);
+}
+
+.page-drag-handle {
+  background: transparent;
+  border: none;
+  color: var(--text-sidebar-secondary);
+  cursor: grab;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+  padding: var(--space-1);
+}
+
+.page-drag-handle:active {
+  cursor: grabbing;
+}
+
+.page-button {
+  flex: 1;
+  /* min-width 0 + nowrap + ellipsis: tên trang dài cắt "…" như Notion,
+     không xuống dòng làm hàng cao gấp đôi. */
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  background: transparent;
+  border: none;
+  font: inherit;
+  color: var(--text-sidebar);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: var(--text-small-size);
+}
+
+.page-button.active {
+  /* --bg-sidebar-selected chứ không --bg-sidebar-active: light cần nhẹ hơn
+     mức 0.09 dùng chung, dark hai token trùng giá trị. */
+  background: var(--bg-sidebar-selected);
+  font-weight: 600;
+  /* --accent-bar chứ không --accent: vạch là ĐỒ HOẠ chứ không phải
+     chữ — light #ffe162 người dùng chọn tay (xem chú thích token trong
+     index.css), dark trùng --accent #e6c34a. */
+  box-shadow: inset 3px 0 0 var(--accent-bar);
+}
+
+.page-delete-button {
+  display: flex;
+  align-items: center;
+  background: transparent;
+  border: none;
+  color: var(--text-sidebar-secondary);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+  padding: var(--space-1);
+}
+
+.page-item:hover .page-drag-handle,
+.page-item:hover .page-delete-button,
+.page-item:focus-within .page-drag-handle,
+.page-item:focus-within .page-delete-button {
+  opacity: 1;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.page-header .page-title-input {
+  flex: 1;
+}
+
+/* Hàng chip nhãn dưới tiêu đề (second brain A2). Token theme, không hex tự chế. */
+.nhan-trang {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  font-size: var(--text-caption-size);
+}
+.nhan-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-3);
+  background: var(--bg);
+}
+.nhan-chip-ten,
+.nhan-chip-go {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 2px var(--space-2);
+}
+.nhan-chip-ten { color: var(--accent-text); }
+.nhan-chip-ten:hover { text-decoration: underline; }
+.nhan-chip-go {
+  padding-left: 0;
+  opacity: 0.6;
+  transition: opacity 120ms ease;
+}
+/* Chỉ ẩn-tới-khi-hover khi thiết bị THẬT SỰ có hover chuột (pointer: fine) —
+   cảm ứng không có hover nên nút ✕ phải hiện sẵn, tránh bấm mù vào một nút vô
+   hình mà thao tác ghi thẳng CRDT, không có undo. */
+@media (hover: hover) and (pointer: fine) {
+  .nhan-chip-go { opacity: 0; }
+  .nhan-chip:hover .nhan-chip-go,
+  .nhan-chip:focus-within .nhan-chip-go { opacity: 1; }
+}
+.nhan-nhap {
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-3);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 2px var(--space-2);
+  min-width: 6em;
+}
+
+/* Panel SEO của trang thuộc luồng blog — token theme sẵn có, cùng kỷ luật màu với .nut-vao-luong-blog/.badge-trang-thai ở
+   trên (KHÔNG hex tự chế, KHÔNG tím). */
+.panel-seo {
+  /* Longhand, KHÔNG shorthand `margin`: shorthand đặt luôn margin-left/right:
+     0, thắng .main-content > * (căn giữa cột 1040px) vì cùng độ đặc hiệu mà
+     đứng sau — cùng lý do .main-topbar ngay trên dùng longhand. */
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2);
+  font-size: var(--text-caption-size);
+}
+.panel-seo__tieu-de {
+  cursor: pointer;
+  font-weight: 600;
+  user-select: none;
+}
+.panel-seo__luoi {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.panel-seo__luoi label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.panel-seo__luoi input,
+.panel-seo__luoi textarea {
+  font: inherit;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-1);
+  background: var(--bg);
+  color: var(--text);
+}
+.panel-seo__loi {
+  color: var(--error-text);
+  margin: var(--space-2) 0 0;
+}
+/* Ô đích chiếm trọn hàng cuối của lưới 2 cột — tên đích dài, và ô này khác
+   nhóm ngữ nghĩa với 4 ô SEO phía trên. */
+.panel-seo__dich {
+  grid-column: 1 / -1;
+}
+/* Alert lỗi của ô đích SỐNG TRONG lưới 2 cột (ngay sau label .panel-seo__dich,
+   xem PanelSeo.tsx) — khác alert lỗi SEO ở ngoài lưới, nên cần grid-column
+   riêng để không co lại còn nửa hàng. */
+.panel-seo__loi--dich {
+  grid-column: 1 / -1;
+}
+/* Ghi chú phát hành do máy ghi — con trực tiếp của .main-content nên dùng
+   LONGHAND margin (shorthand đặt margin-left/right: 0, thắng căn giữa cột
+   1040px của .main-content > * — cùng lý do .panel-seo ngay trên). */
+.ghi-chu-phat-hanh {
+  margin-top: 0;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-caption-size);
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  /* `pre-wrap` chỉ ngắt ở khoảng trắng. Ghi chú do dispatcher ghi có thể là một
+     URL lỗi dài 500 ký tự không có dấu cách nào — không có dòng này thì nó tràn
+     ngang khỏi cột 1040px của `.main-content > *`. */
+  overflow-wrap: anywhere;
+}
+.hen-dang {
+  margin-top: 0;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-caption-size);
+  color: var(--text-secondary);
+}
+@media (max-width: 767px) {
+  .panel-seo__luoi {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Nút trigger "Chia sẻ" và nút ⋯ trên topbar — khuôn phẳng, icon + nhãn. */
+.share-button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-1);
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: var(--space-1) var(--space-2);
+}
+
+.share-button:hover {
+  background: var(--bg-hover);
+}
+/* Đang mở panel tương ứng: giữ nền hover + chữ đậm màu, để mắt biết nút Chia
+   sẻ đang "bật" (Lịch sử/Form/Phản hồi là mục trong menu ⋯, trạng thái
+   mở đọc qua `.menu-them-item[aria-checked]`). Main đặt aria-expanded=false
+   ngay khi panel bắt đầu trượt ra (bấm lại lúc đó = mở). */
+.share-button[aria-expanded='true'] {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+/* ---- Menu ⋯ "Thêm" trên topbar (MenuThemTopbar) ----
+   Gom Xuất MD/PDF, Lịch sử, Form, Phản hồi để topbar chỉ còn badge, AI, Chia
+   sẻ, ⋯. Khung popover cùng khuôn .menu-nhan-popover; mục menu cùng khuôn
+   .menu-nhan-item nhưng canh trái có icon. Không tím, không hex tự chế. */
+.menu-them-nut {
+  position: relative;
+  padding: var(--space-1);
+}
+/* Chấm báo "còn phản hồi chưa xem" neo góc trên-phải icon ⋯. Dùng
+   --status-warn (đã là vàng đất) chứ không đỏ: đây là nhắc nhẹ, không phải lỗi. */
+.menu-them-cham {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--status-warn);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.menu-them-popover {
+  z-index: 5;
+  min-width: 220px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-overlay);
+  padding: var(--space-1);
+}
+.menu-them-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.menu-them-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.menu-them-item:hover:not(:disabled),
+.menu-them-item[aria-checked='true'] {
+  background: var(--bg-sidebar-hover);
+  color: var(--text-sidebar);
+}
+.menu-them-item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.menu-them-icon {
+  display: inline-flex;
+  color: var(--text-secondary);
+}
+.menu-them-item[aria-checked='true'] .menu-them-icon {
+  color: inherit;
+}
+.menu-them-vach {
+  height: 1px;
+  margin: var(--space-1) var(--space-2);
+  background: var(--border);
+}
+
+/* Tab "Trang này" của panel Share, nằm trong thân side panel
+   `.lich-su-panel-than`; chính thân đó cuộn nên KHÔNG có max-height/overflow
+   riêng ở đây; xem sharePanelOverflow.test). */
+.share-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  /* Không padding riêng: thân panel `.lich-su-panel-than` đã đệm --space-2,
+     đệm thêm là lề gấp đôi so với Lịch sử/Form/Phản hồi cùng vỏ. */
+}
+.icon-picker-popover[data-state='closed'] {
+  animation: popover-out var(--motion-fast) var(--ease-in) both;
+}
+.share-toggle-row { display: flex; align-items: flex-start; gap: 0.5rem; }
+/* Hai hành động cùng hàng, đẩy về hai đầu: "Mở liên kết" (thường) bên trái,
+   "Thu hồi link" (phá huỷ) dạt sang phải để không bấm nhầm khi nhắm cái kia. */
+.share-actions { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.share-note { margin: 0; font-size: 0.8rem; color: var(--text-secondary); }
+/* Bốn khu của tab "Trang này": tiêu đề nhỏ chữ hoa + vạch ngăn trên — cùng
+   một kiểu cho cả bốn để mắt đọc được cấu trúc trước khi đọc nội dung. Khu
+   đầu (Liên kết) không có vạch: nó là đầu bảng. */
+.share-khu { display: grid; gap: var(--space-2); }
+.share-khu + .share-khu { margin-top: var(--space-3); border-top: 1px solid var(--border); padding-top: var(--space-3); }
+.share-khu-tieu-de {
+  margin: 0;
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.share-layout { display: grid; gap: var(--space-2); }
+.share-layout-choices { display: flex; gap: 0.375rem; }
+.share-layout-choice {
+  flex: 1;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.share-layout-choice[aria-checked='true'] { border-color: var(--accent); color: var(--accent-text); }
+.share-switch-row { display: flex; align-items: center; gap: var(--space-2); font-size: 0.875rem; }
+.chia-se-moi { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
+.chia-se-moi-hang { display: flex; gap: var(--space-2); }
+.chia-se-moi-hang .share-url { flex: 1; }
+.chia-se-moi-chon { font: inherit; padding: var(--space-1) var(--space-2); border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+.chia-se-moi-chip { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.chia-se-chip { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: 999px; font-size: var(--text-caption-size); }
+.chia-se-chip-go { font: inherit; line-height: 1; border: 0; background: none; cursor: pointer; color: var(--text-secondary); padding: 2px 4px; }
+.chia-se-chip-go:hover { color: var(--status-err); }
+.share-accent-row { display: flex; align-items: center; gap: 0.375rem; margin-top: 0.5rem; }
+.share-accent-swatch {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.share-accent-swatch[aria-pressed='true'] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.share-accent-hex {
+  flex: 1;
+  min-width: 0;
+  padding: 0.25rem 0.375rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+}
+
+/* Panel khai luật tô màu ô trong bảng. Cùng cụm với .share-layout* vì cùng
+   sống trong .share-panel — nhưng KHÔNG nằm trong khối "đã công khai": tô màu
+   áp ngay lúc soạn riêng tư. */
+/* Khối thứ năm của tab "Trang này" (nằm ngoài gate slug — xem comment ở
+   ChiaSeTrangNoiDung): cùng khuôn vạch ngăn + tiêu đề hoa với bốn `.share-khu`
+   để cả tab chỉ có MỘT kiểu tiêu đề. */
+.cot-panel { margin-top: var(--space-3); border-top: 1px solid var(--border); padding-top: var(--space-3); }
+.cot-panel-label {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+/* wrap BẮT BUỘC: một dòng luật có tới sáu ô mà .share-panel chỉ rộng 20rem —
+   không cho xuống dòng thì các ô bị bóp còn vài pixel. */
+.cot-luat-dong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.375rem;
+}
+.cot-ten-cot,
+.cot-gia-tri,
+.cot-mau-hex,
+.cot-phep,
+.cot-to {
+  min-width: 0;
+  padding: 0.25rem 0.375rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.8rem;
+}
+.cot-ten-cot { flex: 1 1 6rem; }
+.cot-gia-tri { flex: 1 1 4rem; }
+/* Mã màu là chuỗi 7 ký tự cố định — cấp đủ chỗ cho cả '#d92d20' rồi thôi, để
+   phần bề rộng còn lại dồn cho tên cột (thứ dài ngắn tuỳ người dùng). */
+.cot-mau-hex { flex: 0 0 5.5rem; font-family: var(--mono); }
+.cot-xem-truoc { padding: 2px 6px; border-radius: 4px; font-size: 0.8rem; }
+/* Cụm trạng thái khoá 'phien-ban-moi' + đường thoát của nó. Gom
+   trong một khối để câu giải thích và nút ghi đè dính liền nhau — tách ra thì
+   nút trôi xuống dưới dòng "Chưa có luật nào" và đọc như thể nó thuộc về cụm
+   khác. */
+.cot-khoa {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin-bottom: 0.5rem;
+}
+/* Nút thoát nằm trong cụm bị khoá nhưng KHÔNG bị khoá — cấp cho nó chiều rộng
+   vừa nội dung để không trông như một ô nhập nữa của panel. */
+.cot-khoa > .cot-them-luat,
+.cot-khoa-nut { align-self: flex-start; }
+.cot-khoa-nut { display: flex; gap: 0.375rem; }
+/* Cảnh báo mất dữ liệu dùng --warn-text, cùng màu với .cot-khong-khop: hai thứ
+   này đều là "chú ý trước khi làm tiếp", không phải lỗi đã xảy ra. */
+.cot-khoa-canh-bao { color: var(--warn-text); }
+/* Chỉ nút XÁC NHẬN mới mang màu phá huỷ; nút mở bước xác nhận thì không, kẻo
+   panel lúc nào cũng có một nút đỏ chờ sẵn. */
+.cot-khoa-ghi-de { color: var(--status-err); border-color: var(--status-err); }
+.cot-them-luat,
+.cot-xoa-luat {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.cot-them-luat:disabled { opacity: 0.5; cursor: not-allowed; }
+/* flex-basis 100% để cảnh báo chiếm trọn một dòng riêng dưới dòng luật của
+   nó — nhét chung hàng thì nó đẩy các ô nhập vỡ layout. */
+.cot-khong-khop,
+.cot-chu-mo { flex: 1 0 100%; font-size: 0.75rem; color: var(--warn-text); }
+
+/* Cụm khai danh sách lựa chọn. Đường kẻ trên tách nó khỏi cụm luật màu: hai
+   khái niệm khác nhau chỉ tình cờ ở chung một panel. */
+.cot-lua-chon-nhom {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.75rem;
+}
+.cot-lua-chon-dong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.5rem;
+}
+/* flex-basis 100% để mỗi lựa chọn chiếm trọn một dòng: nhét chung hàng với tên
+   cột thì tới mục thứ ba là các ô bị bóp còn vài pixel trong .share-panel rộng
+   20rem — đúng lý do .cot-luat-dong phải wrap. */
+.cot-muc-dong {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 0.375rem;
+  padding-left: 0.75rem;
+}
+.cot-xoa-muc {
+  flex: none;
+  padding: 0.125rem 0.375rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+/* Toggle switch tự dựng (Radix chỉ cho overlay, còn lại CSS thuần). */
+.share-switch {
+  /* border-box: width 34 đã TÍNH LUÔN padding 2px mỗi bên → nội dung còn
+     34 − 4 = 30px, khớp translateX(14px) bên dưới (30 − 16 thumb = 14).
+     Repo không có reset box-sizing toàn cục; thiếu dòng này padding cộng
+     THÊM vào 34px, đẩy tổng bề rộng lên 38px và làm khe hở lệch 2px/6px
+     hai bên khi trượt. */
+  box-sizing: border-box;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  padding: 2px;
+  border: none;
+  border-radius: 999px;
+  background: var(--border);
+  /* Rãnh var(--border) trên nền var(--bg) chỉ ~1,22:1 (light) / ~1,31:1
+     (dark) — dưới ngưỡng 3:1 của WCAG 1.4.11 cho ranh giới component. Viền
+     inset màu --text-secondary bù vào, đo bằng công thức luminance chuẩn:
+     light 4,82:1, dark 5,44:1 so với nền trang. Đặt ở rule gốc (không lặp
+     lại trong rule [aria-checked='true'] bên dưới) để áp dụng luôn cho cả
+     hai trạng thái mà không đổi hành vi. */
+  box-shadow: inset 0 0 0 1px var(--text-secondary);
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--ease-out);
+}
+.share-switch[aria-checked='true'] {
+  background: var(--accent);
+}
+.share-switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.share-switch-thumb {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--bg);
+  /* Núm dùng var(--bg) — ở dark theme trùng tông với núm gần như biến mất
+     trên rãnh (~1,31:1 trước khi vá). Viền inset --text-secondary + bóng
+     nhẹ tách núm khỏi rãnh: so với rãnh tắt (var(--border)) đạt light
+     3,96:1, dark 4,14:1 — vượt 3:1. Ở trạng thái bật, rãnh đổi sang
+     var(--accent) vốn đã tương phản tốt với núm trắng/tối (light 4,92:1,
+     dark 10,27:1) nên không cần vá thêm; viền/bóng giữ nguyên vô hại. */
+  box-shadow: inset 0 0 0 1px var(--text-secondary), 0 1px 2px rgba(0, 0, 0, 0.15);
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+.share-switch[aria-checked='true'] .share-switch-thumb {
+  transform: translateX(14px);
+}
+.share-toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.share-url-row {
+  display: flex;
+  gap: var(--space-1);
+}
+.share-url-row .share-url {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-1);
+  background: var(--code-bg);
+  color: var(--text-secondary);
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  font-size: 0.85rem;
+}
+.share-copy {
+  flex: none;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-1);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-caption-size);
+  padding: var(--space-1) var(--space-2);
+  white-space: nowrap;
+}
+.share-copy:hover {
+  background: var(--bg-hover);
+}
+/* Mở liên kết = text-link màu accent, cùng cỡ chữ với nút thu hồi bên cạnh.
+   Không khung: hàng này là hai hành động phụ, khung sẽ tranh chú ý với nút
+   "Sao chép" ngay trên. */
+.share-open {
+  color: var(--accent-text);
+  cursor: pointer;
+  font-size: var(--text-caption-size);
+  padding: var(--space-1) 0;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.share-open:hover {
+  text-decoration: underline;
+}
+/* Ring focus toàn cục (index.css) KHÔNG phủ <a> — khai riêng, cùng token. */
+.share-open:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-1);
+}
+/* Thu hồi = text-button màu error — hành động phá huỷ nhẹ, không cần khung. */
+.share-revoke {
+  background: transparent;
+  border: none;
+  padding: var(--space-1) 0;
+  color: var(--error-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-caption-size);
+}
+.share-revoke:hover:not(:disabled) {
+  text-decoration: underline;
+}
+.share-revoke:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* 900px thay vì 720px: 720px cho ~75 ký tự/dòng nhưng để lại khoảng
+   trắng hai bên lớn hơn cả cột chữ trên màn hình thường. Người xem cần rộng hơn
+   nữa thì bật full width (nút trong page-header) — lựa chọn nằm ở người đọc
+   thay vì bị chốt cứng ở đây. */
+.public-page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: var(--space-6);
+  box-sizing: border-box;
+}
+/* Khoảng cách dưới tiêu đề chuyển từ `.public-title` sang đây (xem comment tại
+ * `.public-title`) — scope theo `.public-page` vì `.page-header` dùng chung với
+ * app, không được đụng khoảng cách của app. */
+.public-page .page-header {
+  margin-bottom: var(--space-4);
+}
+.public-layout[data-width='full'] .public-page {
+  max-width: none;
+}
+/* Chỉ ở dải có dải gạch mục lục cố định mới phải chừa chỗ cho nó: dải thu gọn
+   rộng ~50px + 16px lề + thở. Dưới 1024px mục lục là lớp phủ nên không chiếm
+   chỗ nào. Panel nở khi hover thì ĐÈ lên chữ chứ không đẩy layout — cố ý, xem
+   comment ở `.public-toc`. */
+@media (min-width: 1024px) {
+  .public-layout[data-width='full'] .public-page {
+    padding-right: 72px;
+  }
+}
+.public-width-toggle {
+  flex-shrink: 0; /* tiêu đề dài không được bóp nút trước khi xuống dòng */
+  font: inherit;
+  font-size: var(--text-small-size);
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-1);
+  transition: color var(--motion-fast) var(--ease-out);
+}
+.public-width-toggle:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+/* Icon nút đổi bề rộng nằm TRỌN trong CSS, không có SVG nào trong JSX.
+   Lý do: entry trang công khai bị khoá ở 2300 B gzip (publicEntrySize.test.ts).
+   Đo thực tế khi vẽ bằng JSX: bản bốn góc 2479 B, rút còn một `path` 2414 B,
+   đẩy hết thuộc tính sang CSS 2351 B, bỏ cả component bọc vẫn 2333 B — vẫn
+   vượt. Chuyển sang mask thì phần JS về đúng 0 byte cho icon này.
+
+   Hình chọn theo `aria-pressed` của chính nút, nên không cần state hay class
+   phụ: mũi tên chéo hướng RA khi đang hẹp (bấm để mở rộng), hướng VÀO khi đang
+   rộng. `background: currentColor` + mask giữ icon đổi màu theo `color` của
+   nút, kể cả ở trạng thái :hover và theo theme. */
+.public-width-toggle::before {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  -webkit-mask: var(--icon-mo-rong) center / contain no-repeat;
+  mask: var(--icon-mo-rong) center / contain no-repeat;
+}
+.public-width-toggle[aria-pressed='true']::before {
+  -webkit-mask-image: var(--icon-thu-hep);
+  mask-image: var(--icon-thu-hep);
+}
+:root {
+  --icon-mo-rong: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6'/%3E%3C/svg%3E");
+  /* Mũi nhọn của hai mũi tên phải TRÙNG điểm cuối đường chéo, và cả hai phải
+     nằm trên CÙNG trục NE-SW như bản mở rộng. Bản đầu đặt góc trên trục NW-SE
+     trong khi đường chéo ở NE-SW: ở cỡ 16px các nét chồng thành một mớ không
+     đọc được — chỉ thấy khi render thật, không thấy khi đọc path. */
+  --icon-thu-hep: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4v6h6M10 20v-6H4M20 4l-6 6M4 20l6-6'/%3E%3C/svg%3E");
+}
+/* Nội dung đọc nới giãn dòng hơn app (1.6 → 1.7) — chỉ scope public. */
+.public-page :is(p, li, blockquote, span) {
+  line-height: 1.7;
+}
+
+/* Cùng bậc hạ spacing với `.main-content` ở dải tablet. */
+@media (max-width: 1023px) and (min-width: 768px) {
+  .public-page { padding: var(--space-5); }
+}
+
+/* Mobile: lề ngang xuống 16px — trả 32px chiều rộng lại cho chữ. KHÔNG bỏ hẳn
+   lề: ảnh, bảng và code block dính mép màn hình đọc còn tệ hơn cột hẹp. Lề DỌC
+   giữ nguyên var(--space-6) vì nó không tranh chỗ với chữ. */
+@media (max-width: 767px) {
+  .public-page {
+    padding: var(--space-6) var(--space-4);
+  }
+  /* Nút mở rộng cột không có việc gì để làm ở mobile: `max-width: 900px` vốn đã
+     lớn hơn mọi viewport điện thoại, nên khác biệt duy nhất của data-width chỉ
+     xuất hiện từ 1024px trở lên. Ẩn nút, nhưng KHÔNG xoá tuỳ chọn đã lưu —
+     cùng một trình duyệt còn mở trang này trên màn lớn. */
+  .public-width-toggle {
+    display: none;
+  }
+}
+/* Lề ngang 54px của `.bn-editor` ở trang công khai mobile cũng bị gỡ, nhưng
+   rule đó nằm trong `public/publicPage.css`: gate F021 (AC2) đòi mọi class
+   selector trong App.css phải được gắn qua `className` trong JSX, mà `bn-*` là
+   class do BlockNote tự sinh — ta không gắn nó ở đâu cả. */
+
+/* ---- Mục lục trang công khai ---- */
+/* Hai hình thái cắt tại 1024px. Mốc cũ 1444px đến từ hình học của một mục lục
+   LUÔN mở rộng 240px: cột chữ 900px căn giữa cần 900 + 2*(240+32) = 1444px thì
+   mục lục mới không đè chữ. Dải gạch thu gọn chỉ rộng ~50px nên ràng buộc ấy
+   biến mất — 900 + 2*(50+16) = 1032, và ở 1024px phần đè (nếu có) rơi vào
+   padding của `.public-page` chứ chưa tới chữ. Đổi lại, laptop 1280–1440px —
+   dải phổ biến nhất — có mục lục thay vì phải bấm nút nổi. */
+.public-toc {
+  display: none;
+}
+.public-toc-fab {
+  position: fixed;
+  right: var(--space-5);
+  /* env(safe-area-inset-bottom): thiếu nó thì trên iOS/Android thanh công cụ
+     trình duyệt phủ đúng lên nút — nút vẫn render, người dùng vẫn không thấy. */
+  bottom: calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+  width: 44px; /* vùng chạm tối thiểu 44px, cùng chuẩn với nút menu mobile */
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-size: 1.25rem;
+  color: var(--text-secondary);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: var(--shadow-2);
+  cursor: pointer;
+  z-index: 80;
+  transition: color var(--motion-fast) var(--ease-out);
+}
+.public-toc-fab:hover {
+  color: var(--text);
+}
+
+.public-toc-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--overlay-bg);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.public-toc-sheet {
+  width: min(560px, 100%);
+  max-height: 70vh;
+  overflow-y: auto;
+  overscroll-behavior: contain; /* cuộn hết danh sách không được kéo cuộn tiếp trang phía sau (mobile) */
+  background: var(--bg);
+  border-top-left-radius: var(--radius-3);
+  border-top-right-radius: var(--radius-3);
+  box-shadow: var(--shadow-overlay);
+  padding: var(--space-4);
+}
+.public-toc-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+.public-toc-sheet-title {
+  font-size: var(--text-caption-size);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.public-toc-close {
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-1);
+}
+.public-toc-close:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.public-toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.public-toc-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: var(--text-small-size);
+  line-height: 1.4;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  border-left: 2px solid transparent;
+  cursor: pointer;
+  padding: var(--space-1) var(--space-2);
+  border-radius: 0 var(--radius-1) var(--radius-1) 0;
+  transition:
+    color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out);
+}
+.public-toc-item[data-level='2'] {
+  padding-left: var(--space-4);
+}
+.public-toc-item[data-level='3'] {
+  padding-left: var(--space-6);
+}
+.public-toc-item:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+.public-toc-item[aria-current='true'] {
+  color: var(--accent-text);
+  border-left-color: var(--accent-text);
+}
+
+/* Gạch ngang ẩn ở MỌI nơi theo mặc định và chỉ được bật lại bên trong
+   `.public-toc` ở dải rail bên dưới. `TocList` dùng chung cho rail và lớp phủ
+   mobile, nên quên dòng này là mỗi mục trong lớp phủ mọc thêm một vạch thừa. */
+.public-toc-dash {
+  display: none;
+}
+
+/* ---- Dải gạch (rail) ở desktop ----
+   Hình thái mượn từ "conversation navigator" của ChatGPT: thu gọn là một chồng
+   gạch ngang, hover mới nở thành danh sách chữ. Nở/thu HOÀN TOÀN bằng CSS —
+   không state React, không đo kích thước cửa sổ bằng JS. */
+@media (min-width: 1024px) {
+  .public-toc {
+    display: block;
+    position: fixed;
+    right: var(--space-4);
+    /* Căn giữa dọc: dải gạch là vật thể nhỏ trôi ở lề, neo vào mép trên làm nó
+       lạc lõng khi bài ngắn. */
+    top: 50%;
+    transform: translateY(-50%);
+    /* Dưới lớp phủ mục lục (100) và toast, trên nội dung trang. */
+    z-index: 80;
+    max-height: 70vh;
+    overflow-y: auto;
+    /* Cuộn hết dải không được kéo cuộn tiếp cả trang phía sau. */
+    overscroll-behavior: contain;
+    padding: var(--space-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-2);
+    transition:
+      background-color var(--motion-fast) var(--ease-out),
+      border-color var(--motion-fast) var(--ease-out),
+      box-shadow var(--motion-fast) var(--ease-out);
+  }
+  /* `:focus-within` chứ không chỉ `:hover`: người dùng bàn phím Tab tới mục đầu
+     tiên phải thấy chữ, nếu không họ đang lần mò giữa những nút vô hình. */
+  .public-toc:hover,
+  .public-toc:focus-within {
+    width: 260px;
+    background: var(--bg);
+    border-color: var(--border);
+    box-shadow: var(--shadow-2);
+  }
+
+  /* Thu gọn: mỗi mục là một gạch. Không viền trái, không thụt lề — cấp heading
+     được mã hoá bằng ĐỘ DÀI gạch thay vì khoảng thụt. */
+  .public-toc .public-toc-item {
+    padding: 4px var(--space-2);
+    border-left: none;
+    border-radius: var(--radius-1);
+  }
+  .public-toc .public-toc-text {
+    display: none;
+  }
+  .public-toc .public-toc-dash {
+    display: block;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--text-secondary);
+    opacity: 0.45;
+    transition:
+      background-color var(--motion-fast) var(--ease-out),
+      opacity var(--motion-fast) var(--ease-out);
+  }
+  .public-toc .public-toc-item[data-level='1'] .public-toc-dash {
+    width: 18px;
+  }
+  .public-toc .public-toc-item[data-level='2'] .public-toc-dash {
+    width: 13px;
+  }
+  .public-toc .public-toc-item[data-level='3'] .public-toc-dash {
+    width: 9px;
+  }
+  .public-toc .public-toc-item:hover .public-toc-dash {
+    opacity: 1;
+  }
+  .public-toc .public-toc-item[aria-current='true'] .public-toc-dash {
+    background: var(--accent-text);
+    opacity: 1;
+  }
+
+  /* Nở: gạch nhường chỗ cho chữ, thụt lề theo cấp quay lại. */
+  .public-toc:hover .public-toc-dash,
+  .public-toc:focus-within .public-toc-dash {
+    display: none;
+  }
+  .public-toc:hover .public-toc-text,
+  .public-toc:focus-within .public-toc-text {
+    display: block;
+  }
+  .public-toc:hover .public-toc-item,
+  .public-toc:focus-within .public-toc-item {
+    padding: var(--space-1) var(--space-2);
+  }
+  .public-toc:hover .public-toc-item[data-level='2'],
+  .public-toc:focus-within .public-toc-item[data-level='2'] {
+    padding-left: var(--space-4);
+  }
+  .public-toc:hover .public-toc-item[data-level='3'],
+  .public-toc:focus-within .public-toc-item[data-level='3'] {
+    padding-left: var(--space-6);
+  }
+
+  /* Dải gạch đã hiện thì nút nổi là thừa. */
+  .public-toc-fab {
+    display: none;
+  }
+}
+
+/* Bản CHỈ ĐỌC của `.page-title-input` — không :hover/:focus vì không sửa được.
+ * `flex: 1`: `.page-header` là flex `align-items: center` nhưng quy tắc co giãn
+ * `.page-header .page-title-input { flex: 1 }` chỉ áp cho ô input của app —
+ * thiếu nó ở đây thì h1 co về đúng bề rộng chữ và nút bề rộng dán sát tiêu đề
+ * thay vì nằm ở mép phải. `margin: 0` (không còn margin dưới): `align-items:
+ * center` căn giữa margin box, margin dưới đẩy chữ lệch tâm so với nút cạnh nó
+ * — khoảng cách dưới tiêu đề chuyển sang `.public-page .page-header` thay vì
+ * đặt tại đây. */
+.public-title {
+  flex: 1;
+  font-family: var(--sans);
+  font-size: var(--text-page-title-size);
+  letter-spacing: var(--text-page-title-tracking);
+  font-weight: var(--text-h1-weight);
+  line-height: 1.3;
+  color: var(--text-h);
+  margin: 0;
+  padding: var(--space-2) 0;
+}
+
+/* Màn 404 / lỗi — cùng khuôn `.error-boundary-fallback`: cột hẹp, giọng bình tĩnh. */
+.public-message {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 15vh var(--space-5) var(--space-6);
+}
+.public-message h1 {
+  font-size: var(--text-h2-size);
+  margin: 0 0 var(--space-4);
+}
+.public-message p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.public-message-nut {
+  margin-top: var(--space-5);
+  font: inherit;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  color: var(--bg);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.public-sao-chep {
+  margin-left: var(--space-2);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  color: var(--accent-text);
+  text-decoration: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px var(--space-3);
+  white-space: nowrap;
+}
+.public-sao-chep:hover { border-color: var(--accent); }
+
+/* ---- Skeleton loading ---- */
+.skeleton-root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  /* Hoãn 120ms rồi mới hiện — xem @keyframes skeleton-appear trong index.css. */
+  opacity: 0;
+  animation: skeleton-appear 1ms var(--motion-fast) var(--ease-out) forwards;
+}
+.skeleton {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-1);
+  background: var(--skeleton-bg);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--skeleton-shine), transparent);
+  animation: skeleton-shimmer 1400ms linear infinite;
+}
+.skeleton-title {
+  margin-bottom: var(--space-2);
+}
+.skeleton-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+/* Khối biểu đồ/sơ đồ: chiếm đúng chỗ nội dung sắp thay vào, không đẩy layout. */
+.skeleton-block {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+/* ---- Empty state ---- */
+.empty-state {
+  padding-top: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+}
+.empty-state-art {
+  width: 88px;
+  height: 88px;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-2);
+}
+.empty-state.is-sm {
+  padding: var(--space-5) var(--space-3);
+}
+.empty-state.is-sm .empty-state-art {
+  width: 60px;
+  height: 60px;
+}
+.empty-state-title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text);
+}
+.empty-state-desc {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small-size);
+  max-width: 32ch;
+}
+.empty-state-button {
+  font: inherit;
+  font-size: var(--text-small-size);
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-4);
+  margin-top: var(--space-3);
+  cursor: pointer;
+  /* `transition: background` cho class này khai ở khối "Micro-interaction"
+     cuối file (chung với transform/opacity) — không lặp lại ở đây. */
+}
+.empty-state-button:hover {
+  background: var(--bg-hover);
+}
+
+.page-title-input {
+  display: block;
+  width: 100%;
+  font-family: var(--sans);
+  font-size: var(--text-page-title-size);
+  letter-spacing: var(--text-page-title-tracking);
+  font-weight: var(--text-h1-weight);
+  line-height: 1.3;
+  color: var(--text-h);
+  border: none;
+  outline: none;
+  background: transparent;
+  padding: var(--space-2) 0;
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius);
+  transition: background var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.page-title-input:hover {
+  background: var(--bg-hover);
+}
+
+/* Ô tiêu đề dùng luôn ring toàn cục (--focus-ring) ở index.css, không có rule
+   :focus riêng (gate focusIndicatorTokens.test.ts). Rule dưới CHỈ tắt nền
+   hover khi đang gõ, không vẽ chỉ báo focus nào. */
+.page-title-input:focus {
+  background: transparent;
+}
+
+/* Checkbox của block `checkListItem` do BlockNote render ra là <input
+   type="checkbox"> THẬT — xem `render(block, editor)` trong @blocknote/core,
+   file `src/blocks/ListItem/CheckListItem/block.ts`. Nên nhóm rule global này
+   vẫn còn tác dụng dù lõi editor tự chế cũ đã bị gỡ. */
+input[type='checkbox'] {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+  transition: transform var(--transition-fast);
+}
+
+/* :not(:disabled) tránh áp affordance tương tác (cursor pointer, hover scale)
+   lên checkbox không bấm được: cùng hàm render() nói trên đặt
+   `checkbox.disabled = !editor.isEditable;`.
+   LƯU Ý phạm vi: "chế độ chỉ-đọc" của ReadOnlyBanner (ca quarantine) là về
+   VIỆC LƯU (không auto-save), không đụng editor.isEditable — nhánh :disabled
+   không đạt tới được từ ca đó. Tab bị khóa nhận
+   editable={false} (Editor -> Main -> App), nên nhánh :disabled này ĐẠT TỚI
+   ĐƯỢC trong ca tab-lock/tab-lock-lost. */
+input[type='checkbox']:not(:disabled) {
+  cursor: pointer;
+}
+
+input[type='checkbox']:not(:disabled):hover {
+  transform: scale(1.08);
+}
+
+input[type='checkbox']:focus-visible {
+  /* --focus-ring: chỉ báo focus dùng chung token với ring toàn cục ở index.css.
+     KHÁC với `accent-color` ở rule trên — chỗ đó trình duyệt vẽ dấu tick TRẮNG
+     đè lên nền accent nên phải giữ vàng đất sẫm. */
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Khối lazy tải hỏng (LazyChunkBoundary). Dùng chung token lỗi (--error-bg/
+   --error-text) nên tự có nhánh dark-mode; không phải banner toàn trang nên bo góc và
+   nằm trong dòng chảy nội dung chứ không tràn viền. */
+.lazy-chunk-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-small-size);
+  background: var(--error-bg);
+  color: var(--error-text);
+  border: 1px solid var(--error-border);
+  border-radius: var(--radius);
+}
+
+/* Màn hình phục hồi sau crash (ErrorBoundary) — màn hình quan trọng nhất (cứu dữ
+   liệu) không được render HTML mặc định của trình duyệt. Bố cục cột hẹp, giọng bình tĩnh, hai hành động ngang hàng. */
+.error-boundary-fallback {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 15vh var(--space-5) var(--space-6);
+}
+.error-boundary-fallback h1 {
+  font-size: var(--text-h2-size);
+  margin: 0 0 var(--space-4);
+}
+.error-boundary-fallback p {
+  margin: 0 0 var(--space-3);
+}
+.error-boundary-fallback button {
+  font: inherit;
+  font-size: var(--text-small-size);
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-4);
+  margin: var(--space-2) var(--space-2) var(--space-2) 0;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+.error-boundary-fallback button:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+.error-boundary-fallback button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---- Toast ----
+   Bề mặt tối CỐ ĐỊNH ở cả hai theme: toast là thông báo hệ thống, không phải
+   một phần của trang. Vì nền không đổi theo theme nên bóng và màu chữ cũng
+   phải lấy từ thang chrome-dark, không lấy thang theo-theme (thang đó nhạt tới
+   mức gần vô hình trên nền này). */
+.toast-host {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  z-index: 1000;
+}
+
+.toast {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 15rem;
+  max-width: min(24rem, 90vw);
+  background: var(--bg-chrome-dark);
+  color: var(--text-chrome-dark);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-2);
+  border-left: 3px solid var(--toast-tone);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), var(--shadow-overlay-on-dark);
+  font-size: var(--text-small-size);
+  animation: toast-in var(--motion-slow) var(--ease-out) both;
+}
+
+/* Pha đóng — is-closing do ToastItem đặt khi store đánh dấu closing; gỡ thật
+   sau animationend (fallback timer 400ms cho jsdom/tab ẩn không bắn event). */
+.toast.is-closing {
+  animation: toast-out var(--motion-base) var(--ease-in) both;
+  /* Toast đang đóng vẫn nằm trong DOM tới 400ms — không khoá chuột thì nút
+     "Hoàn tác"/✕ vẫn bấm được lần hai. */
+  pointer-events: none;
+}
+
+/* Mặc định trung tính, rồi từng tone ghi đè. Khai --toast-tone ở đây để cả
+   viền trái, icon và thanh progress cùng ăn một nguồn màu duy nhất. */
+.toast { --toast-tone: var(--accent-on-dark); }
+.toast[data-tone='success'] { --toast-tone: var(--toast-tone-success); }
+.toast[data-tone='error'] { --toast-tone: var(--toast-tone-error); }
+.toast[data-tone='warn'] { --toast-tone: var(--toast-tone-warn); }
+
+.toast-icon {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--toast-tone);
+  color: var(--bg-chrome-dark);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* `min-width: 0` là BẮT BUỘC, không phải tinh chỉnh: flex item mặc định
+   `min-width: auto` nên nó từ chối co nhỏ hơn min-content. Một message không có
+   chỗ ngắt (title là URL dán vào, hay id đọc từ file JSON ngoài trong "Nhập
+   thất bại: …") sẽ đẩy .toast-undo và .toast-close ra ngoài, rồi
+   `overflow: hidden` của .toast cắt mất — khe "Hoàn tác" biến mất im lặng. */
+.toast-message { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+.toast-undo,
+.toast-close {
+  background: transparent;
+  border: none;
+  color: var(--accent-on-dark);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  flex: none;
+}
+/* opacity 0.75, KHÔNG mờ hơn: --accent-on-dark trên --bg-chrome-dark là 9,52:1
+   danh nghĩa, nhưng opacity trộn màu chữ với nền nên tỉ lệ THẬT tụt theo —
+   ở 0.6 (giá trị cũ) chỉ còn ~4,31:1, DƯỚI ngưỡng WCAG 1.4.3 (4,5:1) vì glyph
+   ✕ cỡ chữ nhỏ không đạt "large text". 0.75 cho ~5,95:1, còn biên an toàn
+   qua ngưỡng gãy (~0,64) cho sai số làm tròn giữa các trình duyệt. Gate đo
+   thật con số này ở src/toastContrast.test.ts — đừng hạ số dưới đây mà
+   không chạy lại gate đó. */
+.toast-close { opacity: 0.75; }
+.toast-close:hover { opacity: 1; }
+
+/* Thanh đếm ngược. transform-origin trái để nó rút về phía trái khi cạn.
+   animation-duration đến từ style inline (durationMs của chính toast đó). */
+.toast-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  transform-origin: left;
+  background: var(--toast-tone);
+  opacity: 0.75;
+  animation-name: toast-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+/* Hai đồng hồ (thanh CSS + timer JS) phải dừng CÙNG nhau, nếu không thanh chạy
+   hết trong khi toast còn nằm đó và người dùng đọc là app treo. */
+.toast.is-paused .toast-progress {
+  animation-play-state: paused;
+}
+
+/* Mobile: giữa-dưới, chừa tai thỏ / thanh gesture. */
+@media (max-width: 767px) {
+  .toast-host {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    align-items: center;
+  }
+}
+
+/* ---- Search modal (P4b) ---- */
+.search-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay-bg);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 15vh;
+  /* Trên nút ☰ mobile (z 90) và drawer (z 100) — search fullscreen ở mobile
+     từng bị nút ☰ nổi đè lên giữa modal. Dưới toast (z 1000). */
+  z-index: 110;
+  /* --motion-base (180ms), NHANH hơn --motion-slow (260ms) của .search-modal
+     bên dưới — cố ý: nền mờ chỉ cần CÓ MẶT trước để che nội dung phía sau,
+     không cần trình diễn; hộp modal mới là thứ mắt theo dõi nên đi chậm hơn. */
+  animation: overlay-fade-in var(--motion-base) var(--ease-out) both;
+}
+.search-modal {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  width: min(560px, 90vw);
+  max-height: 60vh;
+  /* Hộp có max-height BẮT BUỘC phải tự xử lý tràn — overflow mặc định là
+     visible, nên nội dung cao hơn trần (vd empty-state minh hoạ SVG,
+     ~180px) đổ thẳng ra ngoài khung, đè lên overlay phía sau thay vì bị cắt
+     hay cuộn. `.search-results`/`.trash-list` bên trong đã tự cuộn được nhờ
+     `overflow-y: auto` của riêng chúng (flex item có overflow khác visible
+     được co nhỏ hơn nội dung — flexbox tự đặt min-height về 0 cho ca này),
+     nên chúng tự co vừa khung và KHÔNG kích hoạt thanh cuộn ngoài này. Thanh
+     cuộn ngoài chỉ thật sự hoạt động với nội dung không tự co được (chính là
+     .empty-state — không có overflow riêng) — không tạo hai thanh cuộn lồng
+     nhau cùng lúc. */
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  /* Ring đứng TRƯỚC bóng: nó là inset, phải vẽ đè lên mặt, không bị bóng ngoài
+     che. Đảo thứ tự là mất vạch sáng ở theme tối. */
+  box-shadow: var(--ring-elevated), var(--shadow-overlay);
+  animation: modal-pop-in var(--motion-slow) var(--ease-out) both;
+}
+/* Chiều RA — [data-state] do Radix Dialog đặt; specificity (0,2,0) thắng rule
+   class gốc (0,1,0) nên animation vào bị thay bằng animation ra khi đóng. */
+.search-overlay[data-state='closed'] {
+  animation: overlay-fade-out var(--motion-base) var(--ease-in) both;
+}
+.search-modal[data-state='closed'] {
+  animation: modal-pop-out var(--motion-base) var(--ease-in) both;
+}
+.search-input {
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  padding: var(--space-3) var(--space-4);
+  font: inherit;
+  outline: none;
+}
+/* `outline: none` ở trên chỉ là reset cho trạng thái thường; khi focus, rule
+   `input:focus-visible` toàn cục (specificity cao hơn) vẫn vẽ ring xám mảnh
+   --focus-ring — ô này dùng chung ring toàn cục (gate focusIndicatorTokens). */
+.search-results {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+}
+.search-result-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font: inherit;
+}
+.search-result-item.active,
+.search-result-item:hover {
+  background: var(--bg-hover);
+}
+.search-snippet {
+  color: var(--text-secondary);
+  font-size: var(--text-small-size);
+}
+.search-snippet mark {
+  background: transparent;
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.search-empty,
+.search-loading {
+  padding: var(--space-3);
+  color: var(--text-secondary);
+}
+/* TrashModal — dùng chung khung .search-overlay/.search-modal, chỉ thêm phần
+   riêng (header, danh sách nhánh gốc, nút khôi phục/xoá vĩnh viễn). */
+.trash-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4) 0;
+}
+/* Nút ✕ đóng thùng rác — nút mặc định của trình duyệt sẽ lạc khỏi ngôn ngữ
+   nút trong suốt của app. */
+.trash-close-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-small-size);
+}
+.trash-close-button:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.trash-title {
+  margin: 0;
+  font-size: var(--text-small-size);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+.trash-hint {
+  margin: var(--space-1) 0 0;
+  padding: 0 var(--space-4);
+  color: var(--text-secondary);
+  font-size: var(--text-caption-size);
+}
+.trash-list {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+}
+.trash-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+}
+.trash-item:hover {
+  background: var(--bg-hover);
+}
+.trash-item-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trash-item-meta {
+  color: var(--text-secondary);
+  font-size: var(--text-caption-size);
+}
+.trash-item button {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: var(--text-caption-size);
+  padding: var(--space-1) var(--space-2);
+  white-space: nowrap;
+}
+.trash-item button:hover {
+  background: var(--bg-hover);
+}
+.trash-item .trash-danger {
+  color: var(--error-text);
+  border-color: var(--error-border);
+}
+/* Mở trang/Xem phản hồi của form thuộc trang đã xoá mềm (panel Form). Scope
+   theo dòng form: `.trash-item` còn là khung của TrashModal/ApiKeyModal. */
+.form-modal-dong button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* Modal Form dùng nguyên khung .trash-*; chỉ thêm chip trạng thái. */
+.form-modal-chip {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: var(--text-caption-size);
+  color: var(--text-secondary);
+}
+.form-modal-chip.is-mo {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.form-modal-chip.is-dong {
+  border-color: var(--status-warn);
+  color: var(--status-warn);
+}
+/* Link đích danh — palette vàng (--status-warn), không tím. */
+.form-modal-chip.is-rieng {
+  border-color: var(--status-warn);
+  color: var(--status-warn);
+}
+.phan-hoi-xac-minh {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+/* Bố cục dòng form (xếp dọc) khai ở cụm "Form / Được chia sẻ với tôi" dưới. */
+/* Số phản hồi chưa xem: vàng cảnh báo (palette: không tím), đậm để nổi giữa các chip xám. */
+.form-modal-chip.is-chua-xem {
+  border-color: var(--status-warn);
+  color: var(--status-warn);
+  font-weight: 600;
+}
+.form-modal-thong-bao {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-caption-size);
+  color: var(--text-secondary);
+}
+.telegram-cau-hinh {
+  margin: var(--space-2) 0 var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2);
+}
+.telegram-cau-hinh-tieu-de {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-small-size);
+  font-weight: 600;
+}
+.telegram-cau-hinh-hang {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.telegram-cau-hinh-hang label {
+  font-size: var(--text-caption-size);
+  color: var(--text-secondary);
+}
+/* Cùng khuôn ô .share-url của tab "Trang này" (panel Share) — trước là <input> trần. */
+.telegram-cau-hinh-hang input {
+  flex: 1;
+  min-width: 8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-1);
+  background: var(--bg);
+  color: var(--text);
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  font-size: var(--text-small-size);
+}
+.telegram-cau-hinh-nut {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+.telegram-cau-hinh-hang input[aria-invalid='true'] {
+  border-color: var(--status-err);
+}
+.telegram-ket-qua {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-caption-size);
+  color: var(--text-secondary);
+}
+.telegram-ket-qua.is-loi {
+  color: var(--status-err);
+}
+/* ---- Đồ thị liên kết (second brain A3) — Dialog toàn màn ---- */
+/* Overlay dùng lại .search-overlay (nền mờ, z-index 110, hoạt ảnh vào/ra) như
+   TrashModal và ApiKeyModal — chỉ ghi đè phần canh: đồ thị tràn viền chứ không
+   phải hộp căn giữa cách đỉnh 15vh. */
+.do-thi-overlay {
+  align-items: stretch;
+  padding-top: 0;
+}
+.do-thi-dialog {
+  background: #0a0a0a;
+  color: var(--text);
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  /* Graph glass tokens, scoped to the graph dialog (never :root). Declared here, not in
+     the lazy doThi.css, because the shell's close button renders before that chunk. */
+  --do-thi-kinh-nen: rgba(28, 26, 23, 0.62);
+  --do-thi-kinh-vien: rgba(255, 244, 220, 0.09);
+  --do-thi-kinh-bong: 0 8px 30px rgba(0, 0, 0, 0.35);
+  --do-thi-kinh-mo: blur(14px);
+  --do-thi-kinh-bo-goc: 12px;
+  --do-thi-chu: rgba(245, 238, 222, 0.92);
+  --do-thi-hover: rgba(255, 244, 220, 0.08);
+  --do-thi-chip-nen: rgba(255, 244, 220, 0.06);
+  --do-thi-nhan-manh: #e6c34a;
+  --do-thi-nhan-manh-chu: #1a1712;
+}
+@media (min-width: 768px) {
+  .do-thi-dialog {
+    flex: 1;
+    width: auto;
+    height: auto;
+    margin: var(--space-5);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+}
+.do-thi-body {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+.do-thi-trong {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* The dialog is dark in both themes; --text-secondary would be grey on #0a0a0a. */
+  color: var(--do-thi-chu);
+}
+/* Pinned top-right in every state; the graph toolbar leaves room for it. */
+.do-thi-dong {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 4;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--do-thi-chu);
+  background: var(--do-thi-kinh-nen);
+  -webkit-backdrop-filter: var(--do-thi-kinh-mo);
+  backdrop-filter: var(--do-thi-kinh-mo);
+  border: 1px solid var(--do-thi-kinh-vien);
+  border-radius: var(--do-thi-kinh-bo-goc);
+  box-shadow: var(--do-thi-kinh-bong);
+  cursor: pointer;
+}
+.do-thi-dong:hover {
+  background-image: linear-gradient(var(--do-thi-hover), var(--do-thi-hover));
+}
+/* ---- Lịch sử phiên bản — bố cục side panel kiểu Notion:
+   panel PHẢI cố định liệt kê mốc, BẢN XEM đứng thay editor sống trong
+   .main-content. Màu theo token, KHÔNG hex mới. ---- */
+/* Desktop: nội dung nhường chỗ cho panel bằng padding-right (không phủ đè).
+   Biến khai ở đây để panel (con của .main-content) và padding dùng CÙNG số.
+   Bốn panel phải (Lịch sử, Phản hồi, Form, Được chia sẻ) dùng CÙNG bề rộng
+   này — mỗi panel nới bề rộng riêng thì đổi panel làm editor nhảy. */
+.main-content.has-lich-su {
+  --lich-su-panel-w: 320px;
+}
+@media (min-width: 768px) {
+  /* Transition khai ở .main-content (không chỉ .has-lich-su) để chiều ĐÓNG
+     — lúc class đã gỡ — vẫn chạy mượt; đặt trong cùng media query vì mobile
+     không đổi padding (panel phủ đè). */
+  .main-content {
+    transition: padding-right var(--motion-base) var(--ease-out);
+  }
+  .main-content.has-lich-su {
+    padding-right: calc(var(--lich-su-panel-w) + var(--space-5));
+  }
+  /* Đang trượt ra (Main giữ panel thêm một nhịp hoạt ảnh): nội dung giãn về
+     cùng lúc với panel, không đợi tới lúc gỡ mới nhảy. */
+  .main-content.has-lich-su.is-panel-dong {
+    padding-right: var(--space-6);
+  }
+}
+@media (max-width: 1023px) and (min-width: 768px) {
+  .main-content.has-lich-su.is-panel-dong {
+    padding-right: var(--space-5);
+  }
+}
+.lich-su-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  /* Trên topbar sticky (z-30) và nút thu sidebar (z-40); dưới drawer sidebar
+     mobile (z-100) và mọi overlay modal (z-110). */
+  z-index: 50;
+  width: var(--lich-su-panel-w, 320px);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--shadow-raised);
+  animation: lich-su-panel-in var(--motion-base) var(--ease-out) both;
+}
+@keyframes lich-su-panel-in {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+/* Đổi panel khi slot đang mở (Main đặt `is-panel-doi` lúc mở): panel mới mờ
+   dần + nhích nhẹ thay vì trượt lại từ mép — slot không "đóng rồi mở lại". */
+.main-content.is-panel-doi .lich-su-panel {
+  animation: lich-su-panel-doi var(--motion-fast) var(--ease-out) both;
+}
+@keyframes lich-su-panel-doi {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: none; }
+}
+/* Trượt ra: Main giữ panel trong cây thêm THOI_GIAN_TRUOT_RA_MS rồi mới gỡ.
+   Khoá chuột trong lúc đó — panel đang đi vẫn bấm được là bấm nhầm (cùng lý do
+   .toast.is-closing). Rule đứng SAU `is-panel-doi` để thắng khi cùng có. */
+.main-content.is-panel-dong .lich-su-panel {
+  animation: lich-su-panel-out var(--motion-base) var(--ease-in) both;
+  pointer-events: none;
+}
+@keyframes lich-su-panel-out {
+  from { transform: none; }
+  to { transform: translateX(100%); }
+}
+/* Panel nhận focus lúc mở (tabIndex -1) — chỉ báo hướng VÀO trong, không tràn
+   ra ngoài mép màn hình. Token --focus-ring theo gate focusIndicatorTokens. */
+.lich-su-panel:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.lich-su-panel-dau {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-3) var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.lich-su-panel-tieu-de {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.lich-su-panel-than {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-2);
+}
+.lich-su-listbox,
+.lich-su-nhom-ds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lich-su-listbox:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-1);
+}
+.lich-su-nhom-tieu-de {
+  font-size: var(--text-caption-size);
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: var(--space-2) var(--space-2) var(--space-1);
+}
+.lich-su-moc {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-1);
+  cursor: pointer;
+  border-left: 2px solid transparent;
+}
+.lich-su-moc:hover {
+  background: var(--bg-hover);
+}
+.lich-su-moc.is-selected {
+  background: var(--bg-hover);
+  border-left-color: var(--accent);
+}
+.lich-su-moc-phu {
+  font-size: var(--text-caption-size);
+  color: var(--text-secondary);
+}
+/* Bản xem — cùng hoạt ảnh vào với .editor-surface mà nó thay chỗ. */
+.lich-su-ban-xem {
+  display: flex;
+  flex-direction: column;
+  animation: page-fade-in 150ms var(--ease-out) both;
+}
+/* Banner mảnh trên bản xem: nhãn mốc + hành động. Nền --bg-hover (mờ, theo
+   theme) để tách khỏi nội dung nhưng không thành một "hộp thoại" thứ hai. */
+.lich-su-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-1);
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+.lich-su-banner > svg {
+  flex: none;
+}
+.lich-su-banner-nhan strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.lich-su-banner-hanh-dong {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* Nút khôi phục: ghost — viền mảnh, chữ phụ, chỉ nổi lên khi hover; không
+   được nặng hơn nội dung nó đứng cạnh. Bước 2 đổi sang sắc cảnh báo bằng đúng
+   hai token của .trash-item .trash-danger (rule đó scoped trong Thùng rác). */
+.lich-su-khoi-phuc,
+.lich-su-huy {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: var(--radius-1);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-caption-size);
+  line-height: 1.5;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--motion-base) var(--ease-out), color var(--motion-base) var(--ease-out), border-color var(--motion-base) var(--ease-out);
+}
+.lich-su-huy {
+  border-color: transparent;
+}
+.lich-su-khoi-phuc:hover:not(:disabled),
+.lich-su-huy:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.lich-su-khoi-phuc:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* Kể cả khi hover: rule `:hover:not(:disabled)` ở trên có specificity cao hơn
+   một class đơn, không liệt kê thì chữ cảnh báo đổi về --text đúng lúc con
+   trỏ đang đặt lên nút — tức là đúng lúc sắp bấm. */
+.lich-su-khoi-phuc.is-xac-nhan,
+.lich-su-khoi-phuc.is-xac-nhan:hover:not(:disabled) {
+  color: var(--error-text);
+  border-color: var(--error-border);
+}
+.lich-su-khoi-phuc:focus-visible,
+.lich-su-huy:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.lich-su-xem {
+  min-height: 40vh;
+}
+.lich-su-trang-thai {
+  color: var(--text-secondary);
+  padding: var(--space-4);
+  margin: 0;
+}
+/* Mobile: panel thành drawer phủ đè từ phải kèm backdrop — cùng khuôn
+   .sidebar/.sidebar-backdrop ở < 768px; nội dung không bị bóp thêm. Cặp
+   z-index 95/100 CHÉP từ sidebar mobile (backdrop 95, drawer 100, nút ☰ 90):
+   hai drawer không bao giờ mở cùng lúc vì backdrop bên nào mở trước cũng che
+   nút kích hoạt bên kia — nhưng đổi số ở một bên thì phải soi bên còn lại. */
+.lich-su-backdrop {
+  display: none;
+}
+@media (max-width: 767px) {
+  .lich-su-panel {
+    width: min(320px, 85vw);
+    z-index: 100;
+    box-shadow: var(--shadow-overlay);
+  }
+  .lich-su-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    background: var(--overlay-bg);
+    transition: opacity var(--motion-base) var(--ease-in);
+  }
+  /* Panel đang trượt ra: backdrop mờ theo thay vì biến mất cụt ở mốc gỡ, và
+     khoá chuột — bấm backdrop lúc này lại gọi onClose → reset thêm 200ms. */
+  .main-content.is-panel-dong .lich-su-backdrop {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+/* LazyChunkBoundary dùng .lazy-chunk-failed sẵn có — không thêm rule. */
+
+/* ---- Form / Được chia sẻ với tôi — side panel cùng vỏ .lich-su-panel* và CÙNG bề rộng 320px, mở từ nút
+   topbar. Dòng form vì thế xếp DỌC: tiêu đề + chip ở trên, hành động gom một
+   khối dưới (`.form-dong-hanh-dong`) — 6 nút không còn chỗ đứng cạnh tiêu đề. ---- */
+.form-modal-dong {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+}
+.form-modal-dong .trash-item-title {
+  white-space: normal;
+  line-height: 1.5;
+}
+.form-modal-dong .trash-item-meta {
+  display: block;
+}
+.form-modal-dong .form-modal-chip {
+  vertical-align: 1px;
+}
+/* Gap ngang rộng hơn gap dọc: hai link chữ trần "Mở" / "Sao chép" của dòng
+   chia sẻ không có khung, 4px là dính thành một cụm chữ. */
+.form-dong-hanh-dong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+/* ---- Phản hồi form — tái dùng vỏ .lich-su-panel* ở trên
+   (cùng cột phải, cùng hoạt ảnh); chỉ thêm phần THÂN riêng của panel này:
+   danh sách phản hồi, chi tiết đọc từ snapshot, xoá hai bước. Màu theo
+   token, không hex mới. ---- */
+.phan-hoi-dau-nut {
+  display: flex;
+  gap: var(--space-1);
+}
+.phan-hoi-nut-nho {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: var(--radius-1);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-caption-size);
+  line-height: 1.5;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--motion-base) var(--ease-out), color var(--motion-base) var(--ease-out);
+}
+.phan-hoi-nut-nho:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.phan-hoi-nut-nho:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.phan-hoi-nut-nho:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.phan-hoi-trong {
+  color: var(--text-secondary);
+  padding: var(--space-4);
+  margin: 0;
+}
+/* Mỗi dòng là MỘT nút full-width (bấm để mở chi tiết) — cùng khuôn
+   .lich-su-moc, nhưng ba cột dọc (tên/email/lúc) thay vì mốc+phụ. */
+.phan-hoi-dong {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-2);
+  border: none;
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.phan-hoi-dong:hover {
+  background: var(--bg-hover);
+}
+.phan-hoi-dong:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.phan-hoi-ten {
+  font-weight: 500;
+}
+.phan-hoi-email,
+.phan-hoi-luc {
+  font-size: var(--text-caption-size);
+  color: var(--text-secondary);
+}
+.phan-hoi-tu-khai {
+  font-size: var(--text-caption-size);
+  color: var(--text-secondary);
+}
+.phan-hoi-chi-tiet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-2);
+}
+.phan-hoi-meta {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-caption-size);
+}
+.phan-hoi-cau {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+.phan-hoi-cau-dong dt {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.phan-hoi-cau-dong dd {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.phan-hoi-cau-dong dd.is-multiline {
+  white-space: pre-wrap;
+}
+/* Xoá hai bước: viền cảnh báo trước khi bấm, nền cảnh báo đặc + chữ trắng
+   NGAY sau lần bấm đầu — cùng mức nhấn mạnh với `.badge-trang-thai__nut`. */
+.phan-hoi-xoa {
+  align-self: flex-start;
+  border: 1px solid var(--status-warn);
+  background: transparent;
+  color: var(--status-warn);
+  border-radius: var(--radius-1);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-caption-size);
+  cursor: pointer;
+  transition: background var(--motion-base) var(--ease-out), color var(--motion-base) var(--ease-out);
+}
+.phan-hoi-xoa:hover {
+  background: color-mix(in srgb, var(--status-warn) 14%, transparent);
+}
+.phan-hoi-xoa.is-xac-nhan {
+  background: var(--status-warn);
+  color: #fff;
+}
+.phan-hoi-xoa.is-xac-nhan:hover {
+  background: var(--status-warn);
+  opacity: 0.9;
+}
+.phan-hoi-xoa:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+/* Nút "Tải thêm" cuối danh sách (phân trang theo cursor). */
+.phan-hoi-tai-them {
+  margin: var(--space-2) auto 0;
+  display: block;
+}
+
+/* Hai tab trong panel (cùng ngữ pháp .category-tab: gạch chân accent). */
+.phan-hoi-tabs {
+  display: flex;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.phan-hoi-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: var(--space-2) var(--space-2);
+  font-size: var(--text-small-size);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.phan-hoi-tab.active {
+  color: var(--text);
+  border-bottom-color: var(--accent-bar);
+}
+.phan-hoi-tab:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.phan-hoi-tong-hop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-2);
+}
+.phan-hoi-th-cau h4 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-small-size);
+}
+.phan-hoi-th-cau ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.phan-hoi-th-muc {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2);
+  font-size: var(--text-small-size);
+}
+.phan-hoi-th-thanh {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+  opacity: 0.6;
+}
+.phan-hoi-th-cau blockquote {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-left: 2px solid var(--border);
+  white-space: pre-wrap;
+  font-size: var(--text-small-size);
+}
+
+/* Quản lý API key — dùng chung khung .search-overlay/.search-modal/.trash-list
+   với TrashModal, chỉ thêm hai khối riêng: ô tạo key và khung hiện key một lần. */
+.api-key-create {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) 0;
+}
+.api-key-label-input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--text-caption-size);
+}
+.api-key-create button {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: var(--text-caption-size);
+  padding: var(--space-1) var(--space-2);
+  white-space: nowrap;
+}
+.api-key-create button:hover {
+  background: var(--bg-hover);
+}
+.api-key-reveal {
+  margin: var(--space-3) var(--space-4) 0;
+  padding: var(--space-3);
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius);
+  background: var(--bg-hover);
+}
+.api-key-reveal-warn {
+  margin: 0 0 var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-caption-size);
+}
+/* Key dài hơn bề ngang modal — cho xuống dòng thay vì tràn ra ngoài khung,
+   vì người dùng cần nhìn thấy TRỌN key để đối chiếu sau khi dán. */
+.api-key-reveal-value {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-family: var(--mono);
+  font-size: var(--text-caption-size);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.api-key-reveal button {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: var(--text-caption-size);
+  padding: var(--space-1) var(--space-2);
+}
+.api-key-reveal button:hover {
+  background: var(--bg-hover);
+}
+/* Quản lý audio lồng tiếng — dùng chung khung .search-overlay/.search-modal/
+   .trash-* và .api-key-create với TrashModal/ApiKeyModal; chỉ thêm thanh quota,
+   ô lọc, tiêu đề nhóm theo trang và bố cục hàng. Quota thẳng lề --space-4 của
+   .api-key-create; chữ phụ dùng cỡ caption. */
+.audio-quota {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4) 0;
+  color: var(--text-secondary);
+  font-size: var(--text-caption-size);
+}
+.audio-quota-bar {
+  height: 4px;
+  margin-bottom: var(--space-1);
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.api-key-create .audio-loc {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--text-caption-size);
+  cursor: pointer;
+}
+.api-key-create button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.api-key-create button:disabled:hover {
+  background: transparent;
+}
+.audio-xac-nhan {
+  margin: var(--space-2) var(--space-1) 0;
+}
+.audio-nhom-title {
+  margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.audio-nhom-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.audio-row-title {
+  display: flex;
+  flex-direction: column;
+}
+.audio-row-name,
+.audio-row-title .trash-item-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.audio-quota-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent-bar);
+}
+/* Dialog xác nhận kéo trang vào cây đang công khai — dùng chung khung
+   .search-overlay/.search-modal như TrashModal, chỉ thêm phần riêng. */
+.confirm-public-move {
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+.confirm-public-move-title {
+  margin: 0;
+  font-size: var(--text-small-size);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+.confirm-public-move-text {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-small-size);
+  line-height: 1.5;
+}
+.confirm-public-move-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.confirm-public-move-actions button {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-small-size);
+  padding: var(--space-1) var(--space-3);
+}
+.confirm-public-move-actions button:hover {
+  background: var(--bg-hover);
+}
+/* Nút đi tiếp là hành động làm LỘ trang — nổi hơn nút Huỷ để không bấm nhầm
+   theo quán tính, nhưng vẫn không phải nút "nguy hiểm" (thao tác đảo được
+   bằng cách kéo trang ra). */
+.confirm-public-move-ok {
+  color: var(--text);
+  border-color: var(--text-secondary);
+}
+
+/* Banner khi một/nhiều trang nạp lỗi (SearchModal) — dùng chung token lỗi với
+   .lazy-chunk-error (App.css:259 trở lên). */
+.search-load-error {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  background: var(--error-bg);
+  color: var(--error-text);
+  border-bottom: 1px solid var(--error-border);
+  font-size: var(--text-small-size);
+}
+/* Nút 🔍 giờ là icon .sidebar-tool-button trên hàng công cụ đầu sidebar. */
+
+/* Nút toggle theme (P4b): dùng nhóm primitive sidebar đầu file, không có delta riêng. */
+
+/* Breadcrumb — đường dẫn gốc→cha→trang hiện tại phía trên page-header. */
+.breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); margin-bottom: var(--space-2); font-size: var(--text-small-size); color: var(--text-secondary); }
+.breadcrumb-link { background: transparent; border: none; color: var(--text-secondary); cursor: pointer; font: inherit; padding: var(--space-1); border-radius: var(--radius); }
+.breadcrumb-link:hover { background: var(--bg-hover); color: var(--text); }
+.breadcrumb-current { padding: var(--space-1); color: var(--text); }
+.breadcrumb-sep, .breadcrumb-ellipsis { color: var(--text-secondary); }
+
+/* IconPicker — lưới emoji cố định + ô dán tự do, KHÔNG thư viện ngoài. */
+.icon-picker { position: relative; }
+/* Cỡ icon TÁCH khỏi --text-page-title-size: dùng chung token thì emoji (khung
+   glyph rộng hơn chữ cùng font-size) trông to và lệch hẳn so với title bên
+   cạnh. Luật giữ nguyên khi chỉnh cỡ chữ: icon nhỏ hơn title 0.5rem (title
+   2rem thì icon 1.5rem). line-height 1 để không kéo thêm khoảng trống dọc — cân quang học với title
+   theo .page-header align-items: center. */
+.icon-picker-button { background: transparent; border: none; cursor: pointer; font-size: 1.5rem; line-height: 1; padding: var(--space-1); border-radius: var(--radius); }
+.icon-picker-button:hover { background: var(--bg-hover); }
+.icon-picker-button.empty { opacity: 0.35; }
+/* Không tự định vị (Radix Popper lo) — GIỮ z-index: Radix chép computed
+   z-index của Content lên div wrapper định vị, xoá là wrapper về `auto`. */
+.icon-picker-popover { z-index: 60; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--ring-elevated), var(--shadow-overlay); transform-origin: var(--radix-popover-content-transform-origin); animation: popover-in var(--motion-base) var(--ease-out) both; padding: var(--space-2); display: flex; flex-direction: column; gap: var(--space-2); }
+.icon-picker-grid { display: grid; grid-template-columns: repeat(8, 32px); gap: 2px; }
+.icon-picker-grid button { background: transparent; border: none; cursor: pointer; font-size: 18px; padding: var(--space-1); border-radius: var(--radius); }
+.icon-picker-grid button:hover { background: var(--bg-hover); }
+.icon-picker-popover input { border: 1px solid var(--border); border-radius: var(--radius); background: transparent; color: var(--text); padding: var(--space-1) var(--space-2); font: inherit; }
+.icon-picker-remove { background: transparent; border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-secondary); cursor: pointer; padding: var(--space-1); }
+
+/* Link @trang — inline content pageLink trong nội dung tài liệu. */
+.page-link { background: transparent; border: none; padding: 0 2px; margin: 0; font: inherit; color: var(--accent-text); cursor: pointer; border-radius: var(--radius); text-decoration: underline; text-underline-offset: 2px; }
+.page-link:hover { background: var(--bg-hover); }
+.page-link.deleted { color: var(--text-secondary); text-decoration: line-through; cursor: default; }
+/* @trang trỏ tới trang người xem không đọc được: vẫn đọc được tên (câu văn
+   mạch lạc) nhưng không phải link — con trỏ và màu phải nói điều đó. */
+.page-link.unavailable {
+  color: var(--text-secondary);
+  cursor: default;
+  text-decoration: none;
+}
+
+/* Panel "Được nhắc tới ở" — cuối nội dung trang. */
+.panel-backlink { margin: var(--space-6) 0 0; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); color: var(--text-secondary); font-size: var(--text-small-size); }
+.panel-backlink > summary { cursor: pointer; font-weight: 600; color: var(--text); }
+.panel-backlink ul { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-2); }
+.panel-backlink-ten { background: transparent; border: none; padding: 0; font: inherit; font-weight: 600; color: var(--accent-text); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.panel-backlink-ten:hover { background: var(--bg-hover); border-radius: var(--radius); }
+.panel-backlink-doan { margin: var(--space-1) 0 0; padding-left: var(--space-3); border-left: 2px solid var(--border); }
+.panel-backlink-loi { margin: var(--space-1) 0 0; color: var(--status-warn); }
+
+/* ---- Mobile (Phase 7) ---- */
+/* Nút ☰, nút đóng trong sidebar và backdrop mặc định ẨN — chỉ sống dưới 768px. */
+.mobile-menu-button { display: none; }
+.mobile-close-button { display: none; }
+.sidebar-backdrop { display: none; }
+
+@media (max-width: 767px) {
+  .mobile-menu-button {
+    display: flex; align-items: center; justify-content: center;
+    position: fixed; top: var(--space-2); left: var(--space-2); z-index: 90;
+    width: 44px; height: 44px; /* vùng chạm tối thiểu 44px */
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: var(--radius); font-size: 20px; cursor: pointer;
+  }
+  /* Nút đóng drawer — thoát bẫy bàn phím cho người không dùng chuột/chạm. */
+  .mobile-close-button {
+    display: flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; margin-bottom: var(--space-2);
+    /* --bg-sidebar-active chứ không --border: nút này sống TRONG sidebar,
+       viền --border (#e9e9e7) gần vô hình trên nền sidebar light (#f7f6f3);
+       --bg-sidebar-active có alpha đủ đậm để tách khỏi nền ở cả hai theme. */
+    background: transparent; color: var(--text-sidebar); border: 1px solid var(--bg-sidebar-active);
+    border-radius: var(--radius); font-size: 16px; cursor: pointer;
+  }
+  .sidebar-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 95;
+    background: var(--overlay-bg);
+  }
+  /* Sidebar thành drawer off-canvas. KHÔNG điều kiện hoá transition theo
+     prefers-reduced-motion (rule dự án — Windows "Show animations"). */
+  .sidebar {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 100;
+    height: 100dvh; width: min(300px, 85vw); flex: none;
+    transform: translateX(-100%);
+    /* visibility ẨN khi đóng: translateX thuần vẫn để mọi nút trong drawer
+       Tab tới được — bẫy focus vô hình cho người dùng bàn phím. Trong shorthand,
+       giá trị thời gian THỨ HAI là delay, nên `0s var(--motion-base)` nở
+       thành duration 0s + delay 180ms — drawer trượt ra hết rồi mới biến mất;
+       chiều mở ghi đè delay về 0 nên hiện lại tức thì. */
+    visibility: hidden;
+    transition: transform var(--motion-base) var(--ease-in), visibility 0s var(--motion-base);
+    /* Drawer là chính .sidebar — sidebar đổi theo theme, nên bóng
+       cũng theo thang theo-theme (--shadow-overlay). */
+    box-shadow: var(--ring-elevated), var(--shadow-overlay);
+  }
+  .sidebar.mobile-open {
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform var(--motion-base) var(--ease-out), visibility 0s;
+  }
+  /* Editor tràn ngang, chừa chỗ nút ☰ phía trên */
+  .main-content { padding: calc(var(--space-2) + 44px + var(--space-2)) var(--space-3) var(--space-3); }
+  /* .main-topbar sticky top:0 nên khi cuộn nó dính lên đúng vị trí nút ☰
+     (fixed, 44px, z-90) — chừa chỗ bên trái bằng padding-left thay vì đẩy cả
+     khối xuống. KHÔNG nâng z-index topbar để "đè lên trên": topbar (z-30)
+     phải luôn ở DƯỚI ☰ (z-90), nâng lên sẽ che mất nút. Cùng lớp bẫy z-index
+     mobile với comment z-110 của .search-overlay bên dưới. */
+  .main-topbar { padding-left: calc(44px + var(--space-2)); }
+  /* Cụm nút topbar sau khi gom vào ⋯ chỉ còn badge, (AI + chip), Chia sẻ, ⋯;
+     trên màn hẹp nút Chia sẻ thu về icon-only — chữ vẫn có trong DOM (sr-only) nên tên nút không đổi. */
+  .chia-se-panel-button .share-button-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  /* Vùng chạm: nút trong sidebar cao tối thiểu 44px; các nút hover-mới-hiện
+     luôn hiện (không có hover trên màn cảm ứng) */
+  .page-button, .create-page-button, .trash-open-button, .data-button {
+    min-height: 44px;
+  }
+  /* Icon công cụ hàng đầu: vùng chạm 40px trên màn cảm ứng. */
+  .sidebar-tool-button {
+    width: 40px;
+    height: 40px;
+  }
+  .page-drag-handle, .page-delete-button, .create-child-button { opacity: 1; }
+  /* Search modal chiếm trọn màn hình */
+  .search-overlay { padding-top: 0; }
+  .search-modal { width: 100vw; height: 100dvh; max-height: none; border: none; border-radius: 0; }
+  /* Trừ hộp xác nhận: nó chỉ có một câu và hai nút, khung fullscreen (dựng cho
+     danh sách dài) biến nó thành một trang trắng mênh mông. */
+  .search-modal.confirm-public-move { height: auto; }
+  /* IconPicker: lưới 8 cột (~280px) tràn cạnh phải màn hẹp — hạ còn 6 cột và
+     kẹp bề rộng theo viewport. */
+  .icon-picker-popover { max-width: calc(100vw - var(--space-6)); }
+  .icon-picker-grid { grid-template-columns: repeat(6, 32px); }
+}
+
+/* ---- Micro-interaction ---- */
+/* Danh sách class TƯỜNG MINH, cố ý không dùng selector `button` toàn cục:
+   editor nhúng hàng chục nút nội bộ của BlockNote/Mantine (toolbar, slash menu,
+   drag handle) — nhấn lún vào chúng làm hỏng cảm giác thao tác và có nút còn
+   đang tự transform sẵn. Thêm class mới vào app thì thêm tên vào đây. */
+.create-page-button,
+.create-from-template-button,
+.trash-open-button,
+.data-button,
+.icon-picker-button,
+.sidebar-tool-button,
+.mobile-menu-button,
+.mobile-close-button,
+.empty-state-button,
+.toast-undo,
+.toast-close,
+.share-copy,
+.share-button {
+  /* `.toast-close:hover` đổi opacity — khai cả `opacity` ở đây kẻo nó nhảy
+     giật thay vì mượt. Các selector khác trong danh sách không đổi opacity
+     nên khai thừa vô hại, không có hiệu ứng. Đây là `transition` SHORTHAND
+     nên nó reset sạch `transition-property` — PHẢI liệt kê đủ `background`
+     ở đây, không được để riêng lẻ ở rule khác cùng specificity đứng trước
+     trong file (làm hover của 4 nút sidebar/empty-state giật vì
+     `background` bị shorthand này ghi đè mất). Thêm `background` cũng làm
+     `.icon-picker-button`, `.sidebar-tool-button`
+     mượt theo — cố ý, để cả nhóm nút cùng transition đồng nhất. */
+  transition:
+    background var(--motion-fast) var(--ease-out),
+    transform var(--motion-fast) var(--ease-out),
+    opacity var(--motion-fast) var(--ease-out);
+}
+.create-page-button:active,
+.create-from-template-button:active,
+.trash-open-button:active,
+.data-button:active,
+.icon-picker-button:active,
+.sidebar-tool-button:active,
+.mobile-menu-button:active,
+.mobile-close-button:active,
+.empty-state-button:active,
+.toast-undo:active,
+.toast-close:active,
+.share-copy:active,
+.share-button:active {
+  transform: scale(0.97);
+}
+
+/* Item sidebar đang được kéo — nổi lên khỏi mặt phẳng danh sách.
+   Dùng --shadow-2 (thang theo theme, khớp nền sidebar của từng theme thay vì
+   giả định luôn #202020). */
+.page-item.dragging {
+  box-shadow: var(--shadow-2);
+  opacity: 0.9;
+}
+
+/* Chuyển trang: chỉ fade-in node mới. Opacity thuần, không dịch layout — dịch
+   layout ở đây sẽ kéo theo cả vùng soạn thảo BlockNote và làm nhảy con trỏ. */
+.editor-surface {
+  animation: page-fade-in 150ms var(--ease-out) both;
+}
+
+/* Hàng hai nút tạo trang: "Trang mới" chiếm phần lớn, "Từ mẫu" vừa đủ chữ. */
+.create-page-row {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.create-page-row .create-page-button {
+  flex: 1 1 auto;
+}
+
+/* Nút này KHÔNG gộp được vào nhóm `.create-page-button` ở trên: nhóm đó khai
+   `display: block; width: 100%; text-align: left`, mà đây là item thứ hai trong
+   một hàng flex — `width: 100%` cộng `flex: 0 0 auto` sẽ chiếm trọn hàng và
+   không co lại. Nên chép phần TRÌNH BÀY, bỏ phần chiếm chỗ.
+   (Thiếu hẳn khối này thì nút hiện ra là nút mặc định của trình duyệt — khối
+   xám nổi, font hệ thống — ngay cạnh một nút chữ phẳng theo theme.) */
+.create-from-template-button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  background: transparent;
+  border: none;
+  font: inherit;
+  font-size: var(--text-small-size);
+  color: var(--text-sidebar);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.create-from-template-button:hover {
+  background: var(--bg-sidebar-hover);
+}
+
+.template-picker-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 45%);
+  /* Cùng bẫy z-index mobile với .search-overlay (App.css) — nút ☰ (z 90),
+     backdrop sidebar (z 95) và drawer (z 100) đều position: fixed nên vẽ
+     đè lên dialog có z-index: auto bất kể thứ tự DOM. Khớp mốc 110 đã có
+     để dialog luôn nổi trên cả ba. */
+  z-index: 110;
+}
+
+.template-picker {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
+  padding: 20px;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  /* Cùng lý do z-index: auto bị mobile drawer/backdrop đè — xem comment ở
+     .template-picker-overlay ngay trên. */
+  z-index: 110;
+}
+
+.template-picker-title {
+  margin: 0 0 4px;
+  font-size: 1.15em;
+}
+
+.template-picker-description {
+  margin: 0 0 14px;
+  opacity: 0.75;
+}
+
+.template-picker-list {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.template-picker-option {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+/* `cursor: pointer` ở trên hứa hẹn một thứ bấm được, nhưng không có phản hồi
+   nào khi rê qua thì cả danh sách đọc ra như văn bản tĩnh — người dùng không
+   biết mình đang trỏ vào mục nào trước khi bấm. */
+.template-picker-option:hover {
+  background: var(--bg-hover);
+}
+
+.template-picker-icon {
+  font-size: 1.3em;
+  line-height: 1.2;
+}
+
+.template-picker-text {
+  display: grid;
+  gap: 2px;
+}
+
+.template-picker-name {
+  font-weight: 600;
+}
+
+.template-picker-desc {
+  opacity: 0.75;
+  font-size: 0.92em;
+}
+
+/* Nút "Đóng" cuối dialog — cùng ngôn ngữ nút phụ viền mảnh với
+   .confirm-public-move-actions button (App.css), không khai token mới. */
+.template-picker-close {
+  margin-top: var(--space-1);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-small-size);
+  padding: var(--space-1) var(--space-3);
+}
+.template-picker-close:hover {
+  background: var(--bg-hover);
+}
+/* Badge chia sẻ ĐÍCH DANH: cùng khung với 🌐 nhưng tô
+   bằng vàng đất (palette dự án, không tím) để nhìn lướt phân biệt được "ai có
+   link" với "chỉ người được mời". */
+.page-public-badge.is-rieng {
+  color: var(--status-warn);
+}

@@ -1,0 +1,250 @@
+/* Style của các block kiểu trình bày tài liệu (callout, hero, nhãn tag).
+
+   Tách file riêng cùng lý do với `codeBlock.css` và `templateBlocks.css`: đây là
+   style của MỘT NHÓM BLOCK cụ thể, không phải lớp map màu chung.
+
+   Vì sao KHÔNG nhét vào `templateBlocks.css`: file đó thuộc bộ template khảo
+   sát/báo giá/tiến độ, một tính năng khác hẳn. Gộp vào là buộc người sửa một
+   trong hai phải đọc cả hai.
+
+   Vì sao KHÔNG nhét vào `publicPage.css`: các block này soạn được TRONG APP, nên
+   style của chúng phải có mặt cả khi không ở trang công khai — mà file kia chỉ
+   được `PublicPage.tsx` import.
+
+   HAI TOKEN điều khiển toàn bộ màu, và đó là thứ cho phép đúng một file chạy
+   đúng ở CẢ hai nơi:
+
+   - `--doc-block-nen`: bề mặt block nằm trên. Trang tài liệu khai nó thành
+     `var(--doc-card)` trong khối `token:doc` của `publicPage.css` — ở đó `--bg`
+     là nền XÁM của cả cột editor, còn các block này thật sự nằm trong card
+     TRẮNG.
+
+     Mặc định "trong app" nằm ở dạng FALLBACK của chính lời gọi
+     `var(--doc-block-nen, var(--bg))`, KHÔNG phải một khai báo
+     `.doc-callout { --doc-block-nen: var(--bg) }`. Khác biệt này quyết định
+     đúng/sai chứ không phải văn phong: custom property được chốt TẠI phần tử,
+     nên hễ chính `.doc-callout` mang một khai báo thì giá trị kế thừa từ
+     `.public-layout` không bao giờ được hỏi tới — khai báo ở `token:doc` thành
+     code chết và ba block lại pha nền trên nền xám, đúng cái hỏng token này
+     sinh ra để chặn. Cùng lý do, đừng chuyển mặc định lên `.bn-editor`: nó cũng
+     là tổ tiên nằm BÊN TRONG `.public-layout` nên vẫn thắng. Hai ca trong
+     `publicPageCss.test.ts` canh cả hai vế.
+   - `--doc-block-sac`: màu sắc thái, đặt lại theo `[data-tone]`.
+
+   KHÔNG khai token mới nào ở `:root`, nên không phải đồng bộ ba khối theme của
+   `index.css` và không đụng hai gate token. Ba màu dùng tới (`--accent`,
+   `--status-ok`, `--status-warn`) đều đã có đủ ở cả ba khối. */
+
+/* --- Callout ------------------------------------------------------------- */
+
+.doc-callout {
+  --doc-block-sac: var(--accent);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 18px;
+  margin: 6px 0;
+  border-left: 4px solid var(--doc-block-sac);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--doc-block-sac) 8%, var(--doc-block-nen, var(--bg)));
+}
+
+/* Hai màu này CỐ ĐỊNH theo nghĩa (kết quả / lưu ý), không suy từ màu chủ đạo:
+   đổi chúng theo màu thương hiệu là mất chính cái nghĩa mà sắc thái mang. */
+.doc-callout[data-tone='ok'] {
+  --doc-block-sac: var(--status-ok);
+}
+.doc-callout[data-tone='warn'] {
+  --doc-block-sac: var(--status-warn);
+}
+
+/* `min-width: 0` là BẮT BUỘC trong flex, không phải làm đẹp: mặc định
+   `min-width: auto` không cho item co nhỏ hơn nội dung, nên một dòng dài không
+   ngắt được sẽ đẩy thanh nút sắc thái tràn ra ngoài viền phải. */
+.doc-callout-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.doc-callout-tones {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  /* Nhóm nút là công cụ soạn thảo, không phải nội dung: mờ đi khi không rê chuột
+     để nó không tranh chú ý với chính câu chữ trong callout. `focus-within` giữ
+     nó hiện đủ rõ cho người dùng bàn phím. */
+  opacity: 0.55;
+  transition: opacity var(--transition-fast);
+}
+.doc-callout:hover .doc-callout-tones,
+.doc-callout-tones:focus-within {
+  opacity: 1;
+}
+
+.doc-callout-tone {
+  font: inherit;
+  font-size: 0.78em;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 1px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.doc-callout-tone:hover {
+  background: var(--bg-hover);
+}
+.doc-callout-tone[aria-checked='true'] {
+  color: var(--accent-text);
+  border-color: currentColor;
+}
+
+/* KHÔNG có rule :focus-visible nào ở đây, và đó là CỐ Ý: `src/index.css` đã phủ
+   `button, input, select, textarea:focus-visible` bằng đúng token --focus-ring
+   với `outline-offset: 2px`. Một bản sao ở file này chỉ tạo ra chỗ DUY NHẤT
+   trong app có offset lệch — đúng lý lẽ đã ghi trong `templateBlocks.css`. */
+
+/* --- Hero ---------------------------------------------------------------- */
+
+.doc-hero {
+  width: 100%;
+  margin: 4px 0 10px;
+}
+
+/* `.doc-hero .doc-hero-desc` chứ không `.doc-hero-desc` trần, và đó là điều
+   kiện SỐNG CÒN của rule này chứ không phải văn phong.
+
+   BlockNote reset `.bn-default-styles p, … li, …` với `padding: 0` và
+   `font-size: inherit`. Selector đó là class KÈM TÊN THẺ — specificity (0,1,1),
+   cao hơn một class trần (0,1,0) — nên nó thắng bất kể thứ tự nguồn, và đổi chỗ
+   import sẽ không cứu được gì. Đo trên production: mô tả hero (`p`)
+   ra `font-size: 16px` thay vì `1.05em`, và mỗi viên badge (`li`) ra
+   `padding: 0px` thay vì `2px 10px` — các viên dính sát nhau, to bằng chữ thân
+   bài. `.doc-tag` thoát vì nó là `span`, không nằm trong danh sách reset.
+
+   Ở chế độ sửa trong app thì `.doc-hero-badge.is-editing` (0,2,0) vốn đã thắng,
+   nên lỗi chỉ lộ ra ở chế độ chỉ đọc — tức đúng trang gửi cho khách. */
+.doc-hero .doc-hero-desc,
+.doc-hero .doc-hero-desc-input {
+  color: var(--text-secondary);
+  font-size: 1.05em;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.doc-hero-desc-input {
+  font: inherit;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  width: 100%;
+  resize: vertical;
+}
+
+.doc-hero-badges {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+/* `.doc-hero-badges .doc-hero-badge` để thắng reset `.bn-default-styles li` —
+   xem ghi chú specificity ở rule mô tả hero bên trên. */
+.doc-hero-badges .doc-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.82em;
+  line-height: 1.5;
+  padding: 3px 12px;
+  border-radius: 999px;
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 12%, var(--doc-block-nen, var(--bg)));
+}
+
+/* Ở chế độ sửa, viên badge BỌC một ô nhập — bỏ padding ngang của viên để ô nhập
+   tự cấp, nếu không chữ bị thụt hai lần. */
+.doc-hero-badge.is-editing {
+  padding: 2px 6px 2px 2px;
+}
+
+.doc-hero-badge-input {
+  font: inherit;
+  font-size: 1em;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  padding: 0 8px;
+  /* `field-sizing: content` chưa đủ phổ cập (Chrome 123+, chưa có Safari/FF ổn
+     định), nên bề rộng cố định là cách chắc chắn giữ ô không chiếm hết hàng.
+     Hàng badge `flex-wrap` nên ô rộng chỉ xuống dòng chứ không tràn.
+
+     20 ký tự, KHÔNG phải 12: nhãn của chính các mẫu đã dài hơn thế — kiểm tay
+     bắt "Có hiệu lực 30 ngày" hiện ra thành "Có hiệu lực", cắt đúng phần mang
+     nghĩa trên một chứng từ giá. Con số này là hợp đồng với gate "nhãn hero
+     trong mẫu vừa với ô nhập của nó" (`registry.test.ts`) — gate ĐỌC thẳng số
+     ở đây, nên thu lại là mẫu đỏ ngay chứ không lặng lẽ cắt chữ. */
+  width: 20ch;
+  min-width: 0;
+}
+
+.doc-hero-badge-remove,
+.doc-hero-add {
+  font: inherit;
+  font-size: 0.82em;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 1px 8px;
+  cursor: pointer;
+}
+.doc-hero-badge-remove {
+  border: none;
+  padding: 0 4px;
+}
+.doc-hero-badge-remove:hover,
+.doc-hero-add:hover {
+  background: var(--bg-hover);
+}
+
+/* --- Nhãn mục ------------------------------------------------------------ */
+
+.doc-tag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.8em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+  padding: 2px 10px;
+  border-radius: 6px;
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 12%, var(--doc-block-nen, var(--bg)));
+}
+
+/* Ở chế độ sửa, viên nhãn BỌC một ô nhập — bỏ padding ngang của viên để ô nhập
+   tự cấp, cùng lý do với `.doc-hero-badge.is-editing`. */
+.doc-tag.is-editing {
+  padding: 2px 4px;
+}
+
+.doc-tag-input {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 0 6px;
+  width: 16ch;
+  min-width: 0;
+}

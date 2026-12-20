@@ -1,0 +1,14 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "rangeStrategy": "pin",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "schedule": ["before 7am on monday"],
+  "prConcurrentLimit": 3,
+  "labels": ["dependencies"],
+  "packageRules": [
+    { "groupName": "blocknote", "matchPackageNames": ["@blocknote/**"] },
+    { "groupName": "dnd-kit", "matchPackageNames": ["@dnd-kit/**"] },
+    { "groupName": "mantine", "matchPackageNames": ["@mantine/**"] }
+  ]
+}

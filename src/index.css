@@ -1,0 +1,570 @@
+/* Face fallback ép metric Arial khớp Inter. WHY: không preload được font tự
+   host (Vite băm tên asset), nên trang vẽ chữ bằng font hệ thống rồi mới swap
+   sang Inter — mỗi lần swap là một cú đẩy layout (CLS).
+   Bốn con số dưới đây suy từ metric Inter (unitsPerEm 2048, ascent 1984,
+   descent 494, lineGap 0) quy chiếu về Arial. Chúng CHỈ đúng với `local('Arial')`.
+   Đổi nguồn sang 'Segoe UI' hay bỏ local() là cả bốn số sai, phải đo lại.
+   Máy không có Arial thì face này không resolve, stack rơi xuống system-ui —
+   đúng bằng hiện trạng, không tệ hơn. */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial');
+  ascent-override: 90.20%;
+  descent-override: 22.48%;
+  line-gap-override: 0.00%;
+  size-adjust: 107.40%;
+}
+
+:root {
+  /* Palette trung tính kiểu Notion (light) */
+  --text: #37352f;
+  --text-h: #202020;
+  /* #73726e cho 4,82:1 trên #ffffff — đạt AA 4,5:1 cho text thường (áp rộng:
+     breadcrumb, snippet, meta thùng rác); #9b9a97 chỉ 2,81:1. */
+  --text-secondary: #73726e;
+  --bg: #ffffff;
+  --border: #e9e9e7;
+  /* Ring focus toàn app: xám mảnh 1px giống ô tiêu đề
+     trang, KHÔNG phải vàng --accent-bar. Trỏ theo var(--border) chứ không mã
+     màu để tự theo theme và theo layout doc của trang công khai (ở đó
+     --border đổi sang --doc-line). Khai MỘT lần ở :root là đủ — gate
+     focusIndicatorTokens.test.ts. */
+  --focus-ring: var(--border);
+  --code-bg: #f7f6f3;
+  /* Accent tông VÀNG (project không dùng tím). Vàng
+     nhạt trên nền trắng gần như vô hình, nên light dùng vàng đất sẫm:
+     #8a6d00 cho 4,92:1 trên #ffffff (AA text) và chữ trắng trên nó 4,92:1
+     (mục đang chọn trong menu BlockNote: selected-text = --bg). */
+  --accent: #8a6d00;
+  /* Dùng khi accent làm MÀU CHỮ trên nền nội dung (mark tìm kiếm, page-link):
+     đậm hơn --accent một bậc cho dễ đọc — #756000 cho ~6,1:1 trên #ffffff.
+     Dark: trùng --accent (#e6c34a đạt ~10,3:1 trên #191919). */
+  --accent-text: #756000;
+  /* Dùng cho chữ đặt trên nền tối CỐ ĐỊNH (toast, tooltip) — không đổi theo
+     prefers-color-scheme, vì nền đó cũng không đổi. Consumer CHỈ là chrome
+     tối cố định (toast/tooltip), KHÔNG phải sidebar — sidebar đổi theo theme,
+     xem --bg-sidebar bên dưới. */
+  --accent-on-dark: #e6c34a;
+
+  /* Chấm trạng thái sync — sidebar đổi theo theme nên thang này
+     cũng đổi theo, cân riêng trên nền sidebar của TỪNG theme (xem
+     syncStatusColors.test.ts). Chỉ dùng làm màu đồ hoạ (chấm 6px), không
+     làm chữ. #86181d cho ~9,0:1 trên #f7f6f3 và ~1,97:1 so với --accent
+     #8a6d00 (connecting) — vẫn phân biệt được dù cùng cân trên nền sáng. */
+  --status-ok: #1a7f37;
+  --status-warn: #b54708;
+  --status-err: #86181d;
+
+  /* Chrome sidebar — KHÔNG phải nền tối cố định: sidebar đổi theo theme như
+     phần còn lại của app;
+     khai đủ 4 khối, themeTokens.test.ts khoá 2 khối [data-theme] khớp
+     :root/@media. */
+  --bg-sidebar: #f7f6f3;
+  --text-sidebar: #37352f;
+  --text-sidebar-secondary: #6f6e6a;
+  --bg-sidebar-hover: rgba(0, 0, 0, 0.05);
+  --bg-sidebar-active: rgba(0, 0, 0, 0.09);
+  /* Nền TRANG đang chọn trong cây — tách khỏi --bg-sidebar-active vì token đó
+     còn làm viền .mobile-close-button (cần đậm mới tách khỏi nền); trang active
+     light cần nhẹ hơn (0.09 + hover 0.05 chồng nhau ra #d5d4d2, quá nặng).
+     0.03 nhạt hơn cả hover 0.05 — CHỦ Ý: active còn vạch + chữ đậm nên không
+     cần nền gánh; giá trị cân bằng bằng dev tools.
+     Dark giữ 0.09 vì vốn đã dịu. */
+  --bg-sidebar-selected: rgba(0, 0, 0, 0.03);
+  /* Vạch/gạch chân bằng vàng bão hoà — #ffe162 do NGƯỜI DÙNG chọn tay bằng dev
+     tools: ngoại lệ CÓ CHỦ Ý của quy tắc "light dùng vàng đất sẫm" —
+     tương phản danh nghĩa chỉ ~1,2:1 trên #f7f6f3 (1,30:1 trên #ffffff), vạch
+     nhận ra nhờ SẮC vàng bão hoà chứ không nhờ độ sáng; không phải chữ nên
+     không ràng AA. Đừng "sửa" lại về vàng sẫm. Dark trùng --accent #e6c34a.
+
+     Đây là token DUY NHẤT cho mọi CHỈ BÁO FOCUS và
+     vạch vàng — ring focus toàn cục, gạch chân ô tìm kiếm, ring checkbox, viền
+     ô tìm ngôn ngữ code block, vạch trang đang chọn ở sidebar.
+
+     RANH GIỚI với --accent (đừng gộp nốt). --accent phải giữ ở nơi nó làm NỀN
+     có chữ/núm TRẮNG đè lên (nền mục đang chọn của menu BlockNote,
+     .share-switch bật, accent-color của checkbox), ở chấm sync 'connecting'
+     (gate syncStatusColors.test.ts đòi ≥3:1 so với nền sidebar — #ffe162 chỉ
+     ~1,2:1 nên chấm biến mất), VÀ ở viền mốc thả .category-tab-wrap.drop-target
+     (nền của nó là --bg-sidebar-hover, #ffe162 trên đó chỉ 1,08:1 nên mốc thả
+     trông y hệt hover thường). Khoá hai chiều bởi focusIndicatorTokens.test.ts. */
+  --accent-bar: #ffe162;
+
+  /* Hover nền cho vùng nội dung (đổi theo light/dark) */
+  --bg-hover: rgba(55, 53, 47, 0.08);
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* Type scale */
+  /* Cả thang heading là bước đều
+     0.25rem (h1 1.75 > h2 1.5 > h3 1.25) — thứ bậc vẫn đọc được ngay nhưng h1
+     không còn chiếm chỗ như một tiêu đề trang thứ hai giữa nội dung. */
+  --text-h1-size: 1.75rem;
+  --text-h1-weight: 700;
+  /* Tiêu đề trang tách khỏi --text-h1-size: nó là nhãn của trang, với
+     tracking âm kiểu Linear. Vẫn to hơn h1 nội dung ĐÚNG
+     MỘT BẬC của thang (0.25rem) CÓ CHỦ Ý: title là điểm neo thị giác duy nhất
+     của trang, nhưng khoảng cách một bậc là đủ để nói điều đó. */
+  --text-page-title-size: 2rem;
+  --text-page-title-tracking: -0.02em;
+  --text-h2-size: 1.5rem;
+  --text-h2-weight: 600;
+  --text-h3-size: 1.25rem;
+  --text-h3-weight: 600;
+  --text-body-line-height: 1.6;
+  --text-caption-size: 0.75rem;
+  --text-small-size: 0.9rem;
+
+  /* Transition (cũ — motion tokens bên dưới là thang ưu tiên) */
+  --transition-fast: 150ms ease;
+
+  /* Motion tokens: 3 tốc độ theo ngữ cảnh —
+     fast: hover/press; base: popover/drawer; slow: modal/chuyển trang.
+     Easing: vào dùng --ease-out (nhanh rồi hãm — cảm giác phản hồi tức thì),
+     ra dùng --ease-in. Bất biến theo theme nên chỉ khai ở đây.
+     Các token --motion-* CHỈ là duration, không tự mang easing — dùng trong
+     shorthand transition PHẢI ghi kèm --ease-out/--ease-in, viết mỗi
+     var(--motion-base) mà thiếu easing thì trình duyệt rơi về 'ease' mặc định. */
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-slow: 260ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+
+  /* Radius (giữ cho chỗ đang dùng; thang bên dưới là thang ưu tiên) */
+  --radius: 4px;
+
+  /* Thang bo góc thống nhất: 1 = button/input, 2 = popover/card, 3 = modal. */
+  --radius-1: 6px;
+  --radius-2: 10px;
+  --radius-3: 14px;
+
+  /* Thang elevation 4 mức, mỗi mức 2 lớp bóng (ambient rộng + key sát).
+     Light dùng bóng nhạt kiểu Notion; dark cần alpha đậm hơn nhiều mới đọc
+     được trên nền #191919 → token ĐỔI THEO THEME, khai đủ 4 khối
+     (themeTokens.test.ts khóa đồng bộ). */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.05);
+  --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.08), 0 3px 10px rgba(0, 0, 0, 0.08);
+  --shadow-3: 0 4px 10px rgba(0, 0, 0, 0.1), 0 8px 24px rgba(0, 0, 0, 0.12);
+  --shadow-4: 0 8px 16px rgba(0, 0, 0, 0.12), 0 16px 48px rgba(0, 0, 0, 0.18);
+  /* Viền sáng cho bề mặt NỔI. Trên nền tối, bóng đen gần vô hình nên bề mặt
+     mất mép — vạch sáng 1px ở cạnh trên trả lại cảm giác nổi. Theme sáng
+     không cần: giữ giá trị no-op hợp lệ để chỗ tiêu thụ ghép layer
+     `var(--ring-elevated), var(--shadow-…)` không hỏng cú pháp. */
+  --ring-elevated: inset 0 0 0 0 transparent;
+  /* Alias theo thang bóng theo-theme: light là 2 lớp nhạt, dark đậm và loang
+     rộng hơn. Consumer (toast, search modal, share panel, icon picker,
+     drawer, popover sidebar, code block) đều là bề mặt theo theme (sidebar
+     đổi theo theme, xem --bg-sidebar); chỉ TOAST là bề mặt chrome tối cố định
+     (xem --shadow-overlay-on-dark bên dưới và --bg-chrome-dark). */
+  --shadow-raised: var(--shadow-2);
+  --shadow-overlay: var(--shadow-4);
+  --overlay-bg: rgba(0, 0, 0, 0.4);
+
+  /* Bóng cho BỀ MẶT TỐI CỐ ĐỊNH (toast, chrome sidebar) — nền không đổi theo
+     theme nên bóng cũng cố định. Thang theo-theme phía trên nhắm bề mặt theo
+     theme; alpha nhạt của nó gần vô hình trên nền tối, nên cần cặp đậm riêng. */
+  --shadow-raised-on-dark: 0 2px 4px rgba(0, 0, 0, 0.45), 0 3px 10px rgba(0, 0, 0, 0.4);
+  --shadow-overlay-on-dark: 0 8px 16px rgba(0, 0, 0, 0.55), 0 16px 48px rgba(0, 0, 0, 0.5);
+
+  /* Bề mặt "chrome tối CỐ ĐỊNH" (toast, tooltip): là thông báo/chú giải của
+     HỆ THỐNG, không phải một phần của trang, nên không đổi theo theme. Tách
+     riêng khỏi --bg-sidebar vì sidebar ĐỔI theo theme. */
+  --bg-chrome-dark: #202020;
+  --text-chrome-dark: #d4d4d4;
+  /* Màu tone của toast — cân trên nền #202020, KHÔNG dùng chung --status-*
+     (thang đó đổi theo theme cho chấm sync trong sidebar). error #e75d55
+     sáng hơn #e5534b: glyph icon (màu --bg-chrome-dark) trên đĩa tone #e5534b
+     chỉ đạt 4,40:1, dưới AA 4,5 — gate toastContrast.test.ts đo thật. */
+  --toast-tone-success: #3ecf8e;
+  --toast-tone-warn: #e3b341;
+  --toast-tone-error: #e75d55;
+
+  /* Skeleton loading — xám bán trong suốt trung tính, đọc được trên cả nền
+     sáng lẫn tối nên KHÔNG đổi theo theme (cùng lý lẽ với --scrollbar-thumb
+     bên dưới). --skeleton-shine là dải sáng quét ngang: trên nền tối nó làm
+     thanh sáng lên, trên nền sáng nó làm thanh bạc đi — cả hai đều đọc là
+     "đang chạy". */
+  --skeleton-bg: rgba(128, 128, 128, 0.16);
+  --skeleton-shine: rgba(255, 255, 255, 0.1);
+
+  /* Scrollbar — xám bán trong suốt trung tính, đọc được trên cả nền sáng lẫn
+     tối (kể cả sidebar, giờ theo theme — light #f7f6f3, dark #202020) nên
+     KHÔNG cần đổi theo theme. */
+  --scrollbar-thumb: rgba(128, 128, 128, 0.35);
+  --scrollbar-thumb-hover: rgba(128, 128, 128, 0.55);
+
+  /* Inter Variable self-host qua fontsource. Gói đóng ĐỦ 7 script (latin,
+     latin-ext, vietnamese, cyrillic, cyrillic-ext, greek, greek-ext) — KHÔNG
+     subset thủ công như pipeline PDF. Nhờ unicode-range trình duyệt chỉ TẢI
+     file latin+vietnamese cho nội dung hiện tại (~186 KB / 8 file), phần còn
+     lại chỉ phình dist. system-ui đứng sau làm fallback khi font chưa tải xong
+     (font-display: swap của fontsource).
+     Tên family là 'Inter Variable', KHÔNG phải 'Inter' — thư viện nào hardcode
+     "Inter" trong font stack riêng sẽ KHÔNG khớp và rơi về font hệ thống (đã
+     dính với BlockNote, xem blocknote-overrides.css). */
+  --sans: 'Inter Variable', 'Inter Fallback', system-ui, 'Segoe UI', Roboto, sans-serif;
+  /* JetBrains Mono — CÙNG HỌ font với PDF export nhưng KHÁC pipeline:
+     PDF tự nhúng TTF riêng (family 'JetBrainsMono' không dấu cách, xem
+     src/blocknote/pdfFonts.ts). Đổi bên này không tự đổi bên kia. */
+  --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+
+  /* Màu ngữ nghĩa cho banner/toast (light) */
+  --warn-bg: #fff3cd;
+  --warn-text: #664d03;
+  --warn-border: #ffe69c;
+  --error-bg: #f8d7da;
+  --error-text: #58151c;
+  --error-border: #f1aeb5;
+  /* Bổ khuyết bộ ngữ nghĩa cùng họ (Bootstrap 5.3) với warn/error phía trên. */
+  --success-bg: #d1e7dd;
+  --success-text: #0a3622;
+  --success-border: #a3cfbb;
+  --info-bg: #cff4fc;
+  --info-text: #055160;
+  --info-border: #9eeaf9;
+
+  /* 1.5 cho UI chrome; nội dung tài liệu dùng --text-body-line-height (1.6)
+     qua nhóm p/li/blockquote/span bên dưới — hai tầng CÓ CHỦ Ý. */
+  font: 16px/1.5 var(--sans);
+  color-scheme: light dark;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #d4d4d4;
+    --text-h: #f3f4f6;
+    /* #8f8f8f cho 5,44:1 trên #191919 — #6f6f6f chỉ 3,50:1. */
+    --text-secondary: #8f8f8f;
+    --bg: #191919;
+    --border: #2f2f2f;
+    --code-bg: #202020;
+    --accent: #e6c34a;
+    --accent-text: #e6c34a;
+    --bg-hover: rgba(255, 255, 255, 0.06);
+    --warn-bg: #332701;
+    --warn-text: #ffda6a;
+    --warn-border: #664d03;
+    --error-bg: #2c0b0e;
+    --error-text: #ea868f;
+    --error-border: #842029;
+    --success-bg: #051b11;
+    --success-text: #75b798;
+    --success-border: #0f5132;
+    --info-bg: #032830;
+    --info-text: #6edff6;
+    --info-border: #087990;
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 4px rgba(0, 0, 0, 0.3);
+    --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.45), 0 3px 10px rgba(0, 0, 0, 0.4);
+    --shadow-3: 0 4px 10px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.45);
+    --shadow-4: 0 8px 16px rgba(0, 0, 0, 0.55), 0 16px 48px rgba(0, 0, 0, 0.5);
+    --ring-elevated: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --status-ok: #3ecf8e;
+    --status-warn: #f79009;
+    --status-err: #e5534b;
+    --bg-sidebar: #202020;
+    --text-sidebar: #d4d4d4;
+    --text-sidebar-secondary: #9b9b9b;
+    --bg-sidebar-hover: rgba(255, 255, 255, 0.055);
+    --bg-sidebar-active: rgba(255, 255, 255, 0.09);
+    --bg-sidebar-selected: rgba(255, 255, 255, 0.09);
+    --accent-bar: #e6c34a;
+  }
+}
+
+/* Toggle theme (P4b): data-theme do ThemeProvider đặt trên <html>. Specificity
+   :root[data-theme] (0,2,0) thắng :root trong media query (0,1,0) ở CẢ hai
+   chiều — khối 'light' tồn tại để thắng media query khi OS dark mà người dùng
+   chọn light. Không có attribute (= 'system') thì hai khối trên quyết định.
+   src/themeTokens.test.ts khóa hai khối này không lệch khỏi khối gốc. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --text: #d4d4d4;
+  --text-h: #f3f4f6;
+  --text-secondary: #8f8f8f;
+  --bg: #191919;
+  --border: #2f2f2f;
+  --code-bg: #202020;
+  --accent: #e6c34a;
+  --accent-text: #e6c34a;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --warn-bg: #332701;
+  --warn-text: #ffda6a;
+  --warn-border: #664d03;
+  --error-bg: #2c0b0e;
+  --error-text: #ea868f;
+  --error-border: #842029;
+  --success-bg: #051b11;
+  --success-text: #75b798;
+  --success-border: #0f5132;
+  --info-bg: #032830;
+  --info-text: #6edff6;
+  --info-border: #087990;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 4px rgba(0, 0, 0, 0.3);
+  --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.45), 0 3px 10px rgba(0, 0, 0, 0.4);
+  --shadow-3: 0 4px 10px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-4: 0 8px 16px rgba(0, 0, 0, 0.55), 0 16px 48px rgba(0, 0, 0, 0.5);
+  --ring-elevated: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --status-ok: #3ecf8e;
+  --status-warn: #f79009;
+  --status-err: #e5534b;
+  --bg-sidebar: #202020;
+  --text-sidebar: #d4d4d4;
+  --text-sidebar-secondary: #9b9b9b;
+  --bg-sidebar-hover: rgba(255, 255, 255, 0.055);
+  --bg-sidebar-active: rgba(255, 255, 255, 0.09);
+  --bg-sidebar-selected: rgba(255, 255, 255, 0.09);
+  --accent-bar: #e6c34a;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --text: #37352f;
+  --text-h: #202020;
+  --text-secondary: #73726e;
+  --bg: #ffffff;
+  --border: #e9e9e7;
+  --code-bg: #f7f6f3;
+  --accent: #8a6d00;
+  --accent-text: #756000;
+  --bg-hover: rgba(55, 53, 47, 0.08);
+  --warn-bg: #fff3cd;
+  --warn-text: #664d03;
+  --warn-border: #ffe69c;
+  --error-bg: #f8d7da;
+  --error-text: #58151c;
+  --error-border: #f1aeb5;
+  --success-bg: #d1e7dd;
+  --success-text: #0a3622;
+  --success-border: #a3cfbb;
+  --info-bg: #cff4fc;
+  --info-text: #055160;
+  --info-border: #9eeaf9;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.05);
+  --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.08), 0 3px 10px rgba(0, 0, 0, 0.08);
+  --shadow-3: 0 4px 10px rgba(0, 0, 0, 0.1), 0 8px 24px rgba(0, 0, 0, 0.12);
+  --shadow-4: 0 8px 16px rgba(0, 0, 0, 0.12), 0 16px 48px rgba(0, 0, 0, 0.18);
+  --ring-elevated: inset 0 0 0 0 transparent;
+  --status-ok: #1a7f37;
+  --status-warn: #b54708;
+  --status-err: #86181d;
+  --bg-sidebar: #f7f6f3;
+  --text-sidebar: #37352f;
+  --text-sidebar-secondary: #6f6e6a;
+  --bg-sidebar-hover: rgba(0, 0, 0, 0.05);
+  --bg-sidebar-active: rgba(0, 0, 0, 0.09);
+  --bg-sidebar-selected: rgba(0, 0, 0, 0.03);
+  --accent-bar: #ffe162;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+/* Scrollbar mảnh toàn app — thanh mặc định của trình duyệt quá thô so với
+   ngôn ngữ calm (nhất là trong sidebar tối). Firefox qua scrollbar-*, còn
+   Chromium/WebKit vẫn cần ::-webkit-scrollbar khi có style tuỳ biến. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* Focus ring nhất quán toàn app — chỉ :focus-visible. Lưu ý: với ô nhập chữ
+   và <select> trình duyệt coi cả click chuột là :focus-visible (người dùng sắp
+   gõ), nên ring hiện cả khi click — đó là lý do ring là
+   xám mảnh 1px (--focus-ring) thay vì vàng 2px: nhẹ đủ để hiện ở mọi ô
+   mà không cần ngoại lệ riêng cho ô nào. Scope theo loại phần tử tương tác
+   thay vì `*` để không rơi vào contenteditable của BlockNote.
+   `:not([contenteditable])`: BlockNote gắn `tabindex="0"` lên chính div
+   ProseMirror (editorProps.attributes — BlockNoteEditor.ts:503-516), và phần
+   tử editable LUÔN match :focus-visible kể cả khi click chuột — thiếu guard
+   này thì cứ đặt con trỏ vào editor là toàn vùng soạn thảo bị đóng khung
+   accent (Notion không có khung nào ở đây; con trỏ nhấp nháy tự nó đã là chỉ
+   báo focus). */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:not([contenteditable]):focus-visible {
+  /* Mọi chỉ báo focus dùng CHUNG --focus-ring; rule :focus nào khai outline
+     riêng (a, li, panel) cũng phải đúng 1px token này — gate
+     focusIndicatorTokens.test.ts quét toàn bộ stylesheet. */
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--text-h);
+  font-family: var(--sans);
+  line-height: 1.3;
+}
+
+/* Trả lại quyền thừa kế màu cho nội dung của block ĐÃ ĐƯỢC người dùng tô màu.
+   BlockNote đặt màu người dùng chọn lên block cha (`[data-text-color]` trên
+   `.bn-block-content`) rồi để nó ăn xuống bằng THỪA KẾ. Nhưng thừa kế thua bất
+   kỳ rule nào đặt `color` thẳng lên phần tử con, bất kể specificity của rule
+   cha — và có hai nguồn làm đúng việc đó: rule `h1,h2,h3` ngay trên (heading
+   cấp 1–3 do BlockNote render ra <h1>/<h2>/<h3> thật) và CSS của chính BlockNote
+   cho <blockquote> của block quote. Hậu quả: chọn màu cho heading/quote thì
+   không thấy gì đổi, trong khi heading cấp ≥4 (render ra <div>) lại đổi đúng.
+   Specificity (0,3,0) ở đây thắng cả `h1,h2,h3` (0,0,1) lẫn rule quote của
+   BlockNote (0,2,1). `:not(default)` để block về màu mặc định không bị đổi
+   nguồn thừa kế. */
+.bn-block-content[data-text-color]:not([data-text-color='default']) > * {
+  color: inherit;
+}
+
+h1 {
+  font-size: var(--text-h1-size);
+  font-weight: var(--text-h1-weight);
+}
+
+h2 {
+  font-size: var(--text-h2-size);
+  font-weight: var(--text-h2-weight);
+}
+
+h3 {
+  font-size: var(--text-h3-size);
+  font-weight: var(--text-h3-weight);
+}
+
+p,
+li,
+blockquote,
+span {
+  line-height: var(--text-body-line-height);
+}
+
+code {
+  font-family: var(--mono);
+}
+
+pre {
+  background: var(--code-bg);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  overflow-x: auto;
+}
+
+/* ---------------------------------------------------------------------------
+   Keyframes dùng chung. Đặt ở index.css vì CẢ HAI entry (src/main.tsx
+   và src/public/main-public.tsx) đều import file này — trang public dùng lại
+   được mà không phải nhân bản.
+   Tên đều mang tiền tố riêng để không đụng keyframes nội bộ của
+   BlockNote/Mantine đang sống trong cùng document.
+   KHÔNG gate theo prefers-reduced-motion (quy tắc dự án).
+   --------------------------------------------------------------------------- */
+@keyframes skeleton-shimmer {
+  to { transform: translateX(100%); }
+}
+/* Hoãn hiện skeleton: chunk lazy tải nhanh thì skeleton chỉ kịp 1 frame và mắt
+   đọc là giật hình. Duration 1ms + delay --motion-fast = "chờ 120ms rồi mới
+   hiện", thuần CSS, không cần state. */
+@keyframes skeleton-appear {
+  to { opacity: 1; }
+}
+@keyframes overlay-fade-in {
+  from { opacity: 0; }
+}
+@keyframes modal-pop-in {
+  from { opacity: 0; transform: scale(0.98); }
+}
+@keyframes popover-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@keyframes toast-out {
+  to { opacity: 0; transform: translateY(14px); }
+}
+@keyframes toast-progress {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+@keyframes page-fade-in {
+  from { opacity: 0; }
+}
+@keyframes sync-pulse {
+  50% { opacity: 0.35; }
+}
+/* Hoạt ảnh RA — Radix giữ phần tử mounted khi data-state='closed' tới
+   animationend, nên keyframes ra mới chạy được. Chiều ra nhanh hơn chiều vào
+   (đóng là hành động đã quyết, không cần "trình diễn"). */
+@keyframes overlay-fade-out {
+  to { opacity: 0; }
+}
+@keyframes modal-pop-out {
+  to { opacity: 0; transform: scale(0.98); }
+}
+@keyframes popover-out {
+  to { opacity: 0; transform: translateY(-4px) scale(0.98); }
+}
+
+/* Văn bản chỉ dành cho trình đọc màn hình — primitive chuẩn, đặt ở index.css
+   vì cả hai entry cùng dùng (Skeleton nằm trong cả app lẫn trang public). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Tooltip — chrome tối cố định như toast, xem --bg-chrome-dark. */
+.tooltip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: var(--bg-chrome-dark);
+  color: var(--text-chrome-dark);
+  border-radius: var(--radius-1);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-caption-size);
+  box-shadow: var(--shadow-raised-on-dark);
+  z-index: 1100;
+  animation: popover-in var(--motion-fast) var(--ease-out) both;
+  transform-origin: var(--radix-tooltip-content-transform-origin);
+}
+.tooltip[data-state='closed'] {
+  animation: popover-out var(--motion-fast) var(--ease-in) both;
+}
+.tooltip-kbd {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  opacity: 0.8;
+}

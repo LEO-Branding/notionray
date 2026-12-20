@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:harness-spec:verification-report",
+  "$comment": "harness-spec v1.3 §3 + §5a + §9 — vendored từ harness-spec@37a515c (tag v1.3.0)",
+  "title": "VerificationReport",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "specVersion", "branch", "commit", "filesChanged", "riskLevel", "checks",
+    "protectedPathsTouched", "humanApprovalRequired", "passed", "generatedAt", "summary"
+  ],
+  "properties": {
+    "specVersion": { "type": "string", "pattern": "^1\\.[0-9]+$" },
+    "branch": { "type": "string", "minLength": 1 },
+    "commit": { "type": "string", "minLength": 1 },
+    "filesChanged": { "type": "integer", "minimum": 0 },
+    "riskLevel": { "enum": ["low", "medium", "high"] },
+    "checks": { "type": "array", "items": { "$ref": "#/$defs/sensorResult" } },
+    "protectedPathsTouched": { "type": "array", "items": { "type": "string" } },
+    "humanApprovalRequired": { "type": "boolean" },
+    "passed": { "type": "boolean" },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "task": { "type": "string" },
+    "previewUrl": { "type": "string" },
+    "summary": { "type": "string" },
+    "notApplicableCategories": { "$ref": "#/$defs/notApplicableList" },
+    "behaviour": { "$ref": "#/$defs/behaviour" }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "notApplicableCategories": { "type": "array" } },
+        "required": ["notApplicableCategories"]
+      },
+      "then": {
+        "$comment": "v1.2 §5: repo nào khai notApplicableCategories thì MỌI sensor phải điền category — thiếu category thì không thể kiểm chéo 'nhóm có sensor ∪ nhóm khai N/A = đủ 7 nhóm'.",
+        "properties": {
+          "checks": { "type": "array", "items": { "$ref": "#/$defs/categoryRequired" } }
+        }
+      }
+    },
+    {
+      "if": {
+        "$comment": "v1.3 §9: Level 4 suy từ dữ liệu — có sensor e2e CHẠY THẬT (pass/fail, không phải skipped) thì report phải mang khối behaviour. Không thêm field 'khai L4' nào.",
+        "properties": {
+          "checks": {
+            "type": "array",
+            "contains": {
+              "type": "object",
+              "required": ["category", "status"],
+              "properties": {
+                "category": { "const": "e2e" },
+                "status": { "enum": ["pass", "fail"] }
+              }
+            }
+          }
+        },
+        "required": ["checks"]
+      },
+      "then": {
+        "$comment": "ajv strict (strictRequired) đòi property trong required phải được khai ở CÙNG subschema — chỉ ghi required: [behaviour] là compile lỗi 'required property behaviour is not defined'. $ref ở đây trùng với properties.behaviour top-level, chủ đích.",
+        "properties": { "behaviour": { "$ref": "#/$defs/behaviour" } },
+        "required": ["behaviour"]
+      }
+    },
+    {
+      "if": {
+        "$comment": "v1.3 §9(a) chống false-green: e2e `pass` mà 0 kịch bản là stack có nhưng không chạy gì — phải `fail`. Chỉ áp nhánh `pass`; `fail` + scenarios rỗng là hình dạng hợp lệ của chính quy tắc đó.",
+        "properties": {
+          "checks": {
+            "type": "array",
+            "contains": {
+              "type": "object",
+              "required": ["category", "status"],
+              "properties": {
+                "category": { "const": "e2e" },
+                "status": { "const": "pass" }
+              }
+            }
+          }
+        },
+        "required": ["checks"]
+      },
+      "then": {
+        "properties": {
+          "behaviour": {
+            "type": "object",
+            "properties": { "scenarios": { "type": "array", "minItems": 1 } }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "categoryRequired": {
+      "$comment": "Chỉ thêm ràng buộc 'phải có category' — hình dạng còn lại vẫn do sensorResult quy định (hai subschema cùng áp lên một item).",
+      "type": "object",
+      "properties": { "category": { "type": "string" } },
+      "required": ["category"]
+    },
+    "notApplicableList": {
+      "$comment": "Chỉ 7 nhóm BẮT BUỘC mới khai N/A được — nhóm tùy chọn vốn không bắt buộc nên miễn trừ là vô nghĩa. reason phải nói repo KHÔNG CÓ bề mặt đó, không phải 'chưa viết sensor'; minLength chặn lý do rỗng nghĩa kiểu '-' hay 'n/a'. Lưu ý: uniqueItems chỉ chặn trùng nguyên object — hai entry cùng category khác reason phải do test của repo bắt.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["category", "reason"],
+        "properties": {
+          "category": {
+            "enum": [
+              "format-lint", "typecheck", "test", "build",
+              "secret-scan", "migration-check", "protected-paths"
+            ]
+          },
+          "reason": { "type": "string", "minLength": 10 }
+        }
+      }
+    },
+    "sensorResult": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["name", "status", "summary", "durationMs"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["pass", "fail", "skipped"] },
+        "summary": { "type": "string" },
+        "details": { "type": "string" },
+        "requiresApproval": { "type": "boolean" },
+        "durationMs": { "type": "number", "minimum": 0 },
+        "category": {
+          "enum": [
+            "format-lint", "typecheck", "test", "build", "secret-scan",
+            "migration-check", "protected-paths", "dependency-audit",
+            "docker-build", "preview-health", "deploy-health",
+            "release-smoke", "backup-verify", "restore-drill", "e2e", "custom"
+          ]
+        }
+      }
+    },
+    "scenario": {
+      "$comment": "v1.3 §9: một kịch bản hành vi. id là cầu nối sang docs/agent/review-scenarios.md và test e2e cùng id — repo tự test phép hợp (schema không diễn đạt được). evidence được rỗng khi skipped.",
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "title", "status", "durationMs", "evidence"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^S[0-9]{2,}$" },
+        "title": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["pass", "fail", "skipped"] },
+        "durationMs": { "type": "number", "minimum": 0 },
+        "evidence": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "behaviour": {
+      "$comment": "v1.3 §9: kết quả kiểm chứng hành vi trên stack thật. scenarios được rỗng ở $def này — allOf[2] top-level mới siết ≥ 1 khi sensor e2e `pass` (§9(a): stack có mà 0 kịch bản chạy thì PHẢI fail); uniqueItems theo id do test của repo bắt.",
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["seedVersion", "scenarios"],
+      "properties": {
+        "seedVersion": { "type": "string", "minLength": 1 },
+        "scenarios": { "type": "array", "items": { "$ref": "#/$defs/scenario" } }
+      }
+    }
+  }
+}

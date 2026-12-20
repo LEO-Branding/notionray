@@ -1,0 +1,455 @@
+/* Graph space. Panels float 14px from the edges. Text on glass uses the
+   MAU_NHAN tone (about 14:1 on #1c1a17). Focus rings stay on the global grey
+   --focus-ring: no panel overrides outline. */
+.do-thi-khong-gian {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #1c1a17 0%, #0f0e0c 55%, #0a0a0a 100%);
+  animation: do-thi-hien 600ms ease-out both;
+  /* Glass tokens (--do-thi-*) are declared on .do-thi-dialog in App.css. */
+}
+@keyframes do-thi-hien {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .do-thi-khong-gian { animation: none; }
+}
+.do-thi-khung-ve {
+  position: absolute;
+  inset: 0;
+}
+
+.do-thi-kinh {
+  position: absolute;
+  background: var(--do-thi-kinh-nen);
+  -webkit-backdrop-filter: var(--do-thi-kinh-mo);
+  backdrop-filter: var(--do-thi-kinh-mo);
+  border: 1px solid var(--do-thi-kinh-vien);
+  border-radius: var(--do-thi-kinh-bo-goc);
+  box-shadow: var(--do-thi-kinh-bong);
+  color: var(--do-thi-chu);
+}
+
+.do-thi-zoom {
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  gap: 2px;
+}
+.do-thi-zoom-nut {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  cursor: pointer;
+}
+.do-thi-zoom-nut:hover {
+  background: var(--do-thi-hover);
+}
+
+/* Sits under the top-right toolbar. */
+.do-thi-the {
+  right: 14px;
+  top: calc(var(--do-thi-thanh-day, 56px) + 10px);
+  /* Ends above the zoom column (14 bottom + 110 tall + 8 gap); a long card scrolls its body, not the action. */
+  max-height: calc(100% - var(--do-thi-thanh-day, 56px) - 10px - 132px);
+  overflow: hidden;
+  /* border-box so max-height bounds the whole card; 290 = the 260 content width plus padding and border. */
+  box-sizing: border-box;
+  width: 290px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.do-thi-the-than {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.do-thi-the-ten {
+  margin: 0;
+  /* The global h3 rule sets --text-h, which is dark in the light theme. */
+  color: var(--do-thi-chu);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.do-thi-the-cum {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  background: var(--do-thi-chip-nen);
+  border: 1px solid var(--do-thi-kinh-vien);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.do-thi-the-cham {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.do-thi-the-so {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+.do-thi-the-so > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.do-thi-the-so dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.do-thi-the-so dt {
+  font-size: 11px;
+  opacity: 0.75;
+}
+.do-thi-the-mo {
+  flex: none;
+  padding: 8px 12px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--do-thi-nhan-manh-chu);
+  background: var(--do-thi-nhan-manh);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* Top-left search, top-right toolbar, bottom-left legend. All use the shared glass. */
+.do-thi-tim {
+  --do-thi-tim-rong: clamp(150px, 26vw, 280px);
+  left: 14px;
+  top: 14px;
+  width: var(--do-thi-tim-rong);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  height: 40px;
+  z-index: 3;
+}
+.do-thi-tim-thu {
+  width: auto;
+  padding: 4px;
+  height: auto;
+}
+.do-thi-tim-icon {
+  display: flex;
+  opacity: 0.75;
+}
+.do-thi-tim-nhap {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+}
+.do-thi-tim-nhap::placeholder {
+  color: var(--do-thi-chu);
+  opacity: 0.6;
+}
+.do-thi-tim-phim {
+  font: inherit;
+  font-size: 11px;
+  padding: 1px 6px;
+  background: var(--do-thi-chip-nen);
+  border: 1px solid var(--do-thi-kinh-vien);
+  border-radius: 6px;
+}
+.do-thi-tim-ds {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--do-thi-kinh-nen);
+  -webkit-backdrop-filter: var(--do-thi-kinh-mo);
+  backdrop-filter: var(--do-thi-kinh-mo);
+  border: 1px solid var(--do-thi-kinh-vien);
+  border-radius: var(--do-thi-kinh-bo-goc);
+  box-shadow: var(--do-thi-kinh-bong);
+}
+.do-thi-tim-ds[hidden] {
+  display: none;
+}
+.do-thi-tim-trong {
+  padding: 11px 14px;
+  font-size: 14px;
+}
+.do-thi-tim-muc {
+  padding: 7px 10px;
+  font-size: 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.do-thi-tim-muc:hover {
+  background: var(--do-thi-hover);
+}
+.do-thi-tim-muc[aria-selected='true'] {
+  background: var(--do-thi-nhan-manh);
+  color: var(--do-thi-nhan-manh-chu);
+}
+
+/* right: 60px leaves room for the dialog shell's pinned close button (14 + 40 + 6). */
+.do-thi-thanh {
+  right: 60px;
+  top: 14px;
+  /* Leaves the search box its column; extra controls wrap instead of sliding under it. */
+  max-width: calc(100% - clamp(150px, 26vw, 280px) - 114px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+}
+.do-thi-nhom {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--do-thi-chip-nen);
+  border-radius: 9px;
+}
+.do-thi-chon {
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+/* Pressed buttons keep their accent on hover: the hover tint under the dark pressed
+   text would read dark-on-dark. */
+.do-thi-chon:hover:not([aria-disabled='true']):not([aria-pressed='true']) {
+  background: var(--do-thi-hover);
+}
+.do-thi-chon[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.do-thi-chon[aria-pressed='true'] {
+  background: var(--do-thi-nhan-manh);
+  color: var(--do-thi-nhan-manh-chu);
+}
+
+.do-thi-chu-giai {
+  left: 14px;
+  bottom: 14px;
+  width: 240px;
+  max-height: 50%;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 1;
+}
+.do-thi-cg-dau {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.do-thi-cg-ten {
+  margin: 0;
+  color: var(--do-thi-chu);
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+.do-thi-cg-thu[data-mo='false'] svg {
+  transform: rotate(180deg);
+}
+.do-thi-cg-ds {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.do-thi-cg-dong {
+  /* The non-button "Cụm nhỏ khác" row is a div: content-box would overflow the legend. */
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+}
+button.do-thi-cg-dong {
+  cursor: pointer;
+}
+button.do-thi-cg-dong:hover:not([aria-pressed='true']) {
+  background: var(--do-thi-hover);
+}
+/* Ring rather than a gold fill: a gold row would swallow the gold cluster swatch. */
+.do-thi-cg-dong[aria-pressed='true'] {
+  background: var(--do-thi-chip-nen);
+  box-shadow: inset 0 0 0 1px var(--do-thi-nhan-manh);
+}
+.do-thi-cg-ten-dong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.do-thi-cg-so {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+.do-thi-cg-moi {
+  border-top: 1px solid var(--do-thi-kinh-vien);
+  border-radius: 0 0 7px 7px;
+  margin-top: 2px;
+}
+
+.do-thi-trong-loc,
+.do-thi-goi-y {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--do-thi-chu);
+  text-align: center;
+}
+.do-thi-trong-loc {
+  top: 45%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.do-thi-trong-loc p {
+  margin: 0;
+}
+/* Left-aligned and capped so it ends before the preview card (260 + 14 right + 14 left + 8 gap). */
+.do-thi-goi-y {
+  top: calc(var(--do-thi-thanh-day, 56px) + 10px);
+  left: 14px;
+  transform: none;
+  text-align: left;
+  max-width: calc(100% - 296px);
+  margin: 0;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+/* Phones: search collapses to an icon and expands over the toolbar, the zoom pad drops
+   under the toolbar, and the card becomes a bottom sheet that covers the legend. */
+@media (max-width: 639px) {
+  .do-thi-thanh {
+    left: 62px;
+    max-width: none;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    /* Wrapping instead of a swipe row: the depth buttons are otherwise clipped. */
+    gap: 2px;
+    padding: 2px;
+  }
+  .do-thi-thanh .do-thi-chon {
+    padding: 6px;
+    font-size: 12px;
+    min-height: 32px;
+  }
+  .do-thi-tim:not(.do-thi-tim-thu) {
+    right: 60px;
+    width: auto;
+  }
+  /* The expanded search is 40px tall but the wrapped toolbar is taller and would peek out under
+     it. visibility keeps its box, so the measured bottom edge (and the zoom pad under it) holds. */
+  .do-thi-tim:not(.do-thi-tim-thu) ~ .do-thi-thanh {
+    visibility: hidden;
+  }
+  .do-thi-zoom {
+    bottom: auto;
+    top: calc(var(--do-thi-thanh-day, 56px) + 10px);
+  }
+  /* The card is a bottom sheet here, so the hint can sit centred again. */
+  .do-thi-goi-y {
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    max-width: calc(100% - 120px);
+  }
+  .do-thi-chu-giai {
+    width: 200px;
+  }
+  .do-thi-the {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: auto;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    z-index: 2;
+    /* The zoom pad hangs under the toolbar here (110 tall), not at the bottom: reserve that + 8 gap. */
+    max-height: calc(100% - var(--do-thi-thanh-day, 56px) - 10px - 118px);
+  }
+}
+
+/* Tablets: tighter buttons keep the toolbar on one row (local mode with depth buttons is the
+   widest state), so "Cha–con" never wraps alone. */
+@media (min-width: 640px) and (max-width: 860px) {
+  .do-thi-thanh {
+    gap: 4px;
+    padding: 3px;
+  }
+  .do-thi-thanh .do-thi-chon {
+    padding: 6px;
+  }
+}
+
+/* Short landscape screens: a column of zoom buttons would reach up into the card, so it lies
+   down (40 tall + 14 bottom + 14 gap) and the card's ceiling follows. */
+@media (max-height: 480px) {
+  .do-thi-zoom {
+    flex-direction: row;
+  }
+  .do-thi-the {
+    max-height: calc(100% - var(--do-thi-thanh-day, 56px) - 10px - 68px);
+  }
+}
+
+/* Landscape phone: the zoom pad lies down (40 tall) under the toolbar. Must follow the
+   short-screen rule above, which would otherwise win with the bottom-pad reserve. */
+@media (max-width: 639px) and (max-height: 480px) {
+  .do-thi-the {
+    max-height: calc(100% - var(--do-thi-thanh-day, 56px) - 10px - 48px);
+  }
+}

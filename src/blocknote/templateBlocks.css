@@ -1,0 +1,412 @@
+/* Style dùng chung cho bốn block của bộ template tài liệu.
+   Tách file riêng (không nhét vào App.css 2000+ dòng) vì đây là style của một
+   nhóm block cụ thể, cùng lý do với codeBlock.css.
+
+   Viền dùng thẳng --border sẵn có ở src/index.css (đã đồng bộ đủ 3 khối
+   theme); những chỗ không có token tương ứng (vd viền đậm báo quá hạn) mới
+   pha bằng color-mix trên --text. Không khai token mới nào, nên không phải
+   đồng bộ ba khối theme và không đụng tới hai gate token. */
+
+.form-question,
+.form-summary,
+.quote-table,
+.progress-table {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 8px 0;
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* --- Control dùng chung -------------------------------------------------- */
+
+/* Bốn block này là chỗ DUY NHẤT trong app dựng ô nhập/nút bấm ngay giữa dòng
+   chảy văn bản, và cho tới đây chúng không có rule nào — nghĩa là giao diện
+   mặc định của trình duyệt (font hệ thống, viền 3D, chiều cao khác hẳn) đặt
+   cạnh chữ của BlockNote. Phạm vi bó trong bốn khung block, không đụng control
+   nào khác của app.
+
+   Checkbox/radio CỐ Ý nằm ngoài: chúng đã có `accent-color` + ring focus riêng
+   ở App.css, và viền/nền dưới đây sẽ phá dấu tick do trình duyệt vẽ. */
+.form-question :is(input:not([type='checkbox']):not([type='radio']), select, textarea),
+.quote-table :is(input, select, textarea),
+.progress-table :is(input, select, textarea) {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  min-width: 0;
+}
+
+/* KHÔNG có rule :focus-visible nào ở đây, và đó là CỐ Ý: src/index.css đã phủ
+   `button, input, select, textarea:focus-visible` bằng đúng token --focus-ring
+   với `outline-offset: 2px`. Một bản sao ở file này chỉ tạo ra chỗ DUY NHẤT
+   trong app có offset lệch, và vì `.form-question :is(input, …)` có specificity
+   cao hơn selector trần nên nó còn đè cả ring riêng của checkbox/radio ở
+   App.css — thứ mà rule ngay bên trên cố ý tránh đụng vào.
+   Thêm focus riêng ở đây chỉ chính đáng khi bốn block cần khác phần còn lại
+   của app; khi đó ghi rõ lý do và loại trừ checkbox/radio như rule bên trên. */
+
+.form-question button,
+.form-summary button,
+.quote-table button,
+.progress-table button {
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 10px;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.form-question button:hover,
+.form-summary button:hover,
+.quote-table button:hover,
+.progress-table button:hover {
+  background: var(--bg-hover);
+}
+
+/* --- Câu hỏi ------------------------------------------------------------- */
+
+.form-question-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.form-question-prompt-input {
+  flex: 1 1 240px;
+  font-weight: 600;
+}
+
+.form-question-key-input {
+  flex: 0 1 140px;
+}
+
+.form-question-prompt {
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+.form-question-bat-buoc {
+  color: var(--status-warn);
+  margin-left: 2px;
+  font-weight: 600;
+}
+.form-question-bat-buoc-soan {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-caption-size);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.form-question-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.form-question-option {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.form-question-option label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.form-question-text {
+  width: 100%;
+  resize: vertical;
+}
+
+.form-question-empty {
+  opacity: 0.65;
+  font-style: italic;
+  margin: 0;
+}
+
+/* Container của bốn kiểu thêm ở đợt "trường nhập đa dụng". Cần khai tường minh
+   vì JSX xoá sạch whitespace chứa xuống dòng giữa hai element: không có `gap`
+   thì ô số dính sát ô đơn vị (viền chạm viền) và dãy nút thang điểm dính thành
+   một dải liền. Trần `scaleMax <= 10` (`formModel.ts`) được biện minh bằng lập
+   luận "một hàng nút tràn khỏi bề rộng block trên màn hình hẹp" — `flex-wrap`
+   dưới đây mới là thứ làm lập luận đó thành đúng. */
+
+.form-question-number-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.form-question-number {
+  flex: 0 1 160px;
+}
+
+.form-question-unit {
+  flex: 0 1 110px;
+}
+
+/* Ở chế độ điền, đơn vị chỉ hiện dạng chữ cạnh ô số (không sửa được) — dùng
+   token màu phụ có sẵn thay vì lặp lại viền/nền của ô nhập thật. */
+.form-question-unit-text {
+  color: var(--text-secondary);
+  font-size: 0.9em;
+}
+
+/* Chiều rộng tối thiểu cho ô chọn dùng chung giữa hai chế độ soạn/điền — mặc
+   định trình duyệt co theo mục dài nhất, trông lệch cạnh với các ô khác trong
+   cùng block. */
+.form-question-select {
+  min-width: 180px;
+}
+
+.form-question-scale-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.form-question-scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.form-question-scale button {
+  min-width: 34px;
+}
+
+.form-question-scalemax {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+/* Chữ "Mốc" mờ đi, KHÔNG phải cả cụm: `<input>` là con của `<label>` này, mà
+   `opacity` áp cho toàn bộ cây con kể cả `outline`. Đặt ở `<label>` thì vừa
+   làm mờ giá trị người dùng đang gõ — chỗ duy nhất trong app một ô nhập đang
+   hoạt động bị làm mờ — vừa làm mờ luôn vòng focus 2px mà `index.css` khai cho
+   mọi control, tức tạo ra đúng "chỗ DUY NHẤT trong app có chỉ báo focus lệch"
+   mà đầu file này tuyên bố tránh. */
+.form-question-scalemax span {
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
+.form-question-scalemax input {
+  flex: 0 0 56px;
+  text-align: center;
+}
+
+.form-question-check-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.form-question-option-static {
+  flex: 1 1 auto;
+}
+
+/* --- Khối tổng hợp ------------------------------------------------------- */
+
+.form-summary-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.form-summary-title,
+.form-summary-title-text {
+  font-weight: 700;
+  font-size: 1.05em;
+  margin: 0;
+}
+
+.form-summary-count {
+  opacity: 0.75;
+  margin: 0 0 8px;
+}
+
+.form-summary-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.form-summary-line {
+  display: flex;
+  gap: 8px;
+}
+
+.form-summary-label {
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+
+.form-summary-value.is-multiline {
+  white-space: pre-wrap;
+}
+
+.form-summary-unanswered {
+  margin: 10px 0 0;
+  opacity: 0.8;
+}
+
+.form-summary-empty {
+  opacity: 0.65;
+  font-style: italic;
+  margin: 0;
+}
+
+/* --- Bảng báo giá và bảng tiến độ ---------------------------------------- */
+
+.quote-milestone,
+.progress-milestone {
+  margin-bottom: 10px;
+}
+
+.quote-milestone-head,
+.progress-milestone-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 4px;
+}
+
+.quote-milestone-name,
+.progress-milestone-name {
+  flex: 1 1 auto;
+  font-weight: 600;
+}
+
+.quote-milestone-subtotal,
+.progress-milestone-percent {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-items,
+.progress-tasks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.quote-item,
+.progress-task {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.quote-item-name,
+.quote-item-name-text {
+  flex: 1 1 180px;
+}
+
+.quote-item-amount {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-empty,
+.progress-empty {
+  opacity: 0.65;
+  font-style: italic;
+  margin: 0 0 8px;
+}
+
+.quote-totals {
+  margin: 12px 0 0;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+.quote-totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0;
+}
+
+.quote-totals dt,
+.quote-totals dd {
+  margin: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.quote-totals dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-grand-total {
+  font-weight: 700;
+  font-size: 1.1em;
+  border-top: 1px solid var(--border);
+  margin-top: 6px;
+  padding-top: 6px;
+}
+
+/* --- Tiến độ ------------------------------------------------------------- */
+
+.progress-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.progress-overall {
+  font-weight: 700;
+}
+
+.progress-task-name {
+  flex: 1 1 180px;
+}
+
+.progress-task-percent {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Quá hạn: viền trái đậm thay vì đổi màu chữ — đổi màu chữ trên nền sáng/tối
+   khác nhau rất dễ tụt tương phản dưới ngưỡng, còn viền thì không. --border
+   là viền PHỤ rất nhạt (dùng ở trên cho khung/gạch chia thường) nên không đủ
+   đậm cho việc báo hiệu này — vẫn cần pha color-mix ở mức đậm hơn hẳn (55%). */
+.progress-task[data-overdue='true'] {
+  border-left: 3px solid color-mix(in srgb, var(--text) 55%, transparent);
+  padding-left: 6px;
+}
+
+.progress-task-due {
+  font-variant-numeric: tabular-nums;
+}

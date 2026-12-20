@@ -1,0 +1,212 @@
+/* Dub review overlay: layout, timeline and line list. Loaded from
+   `src/components/Editor.tsx`, never from the component files: a CSS import in
+   the schema closure fails `npm run typecheck` (see the header of youtube.css).
+   Every selector starts with `.duyet-` so it cannot meet `.bn-*` / `.youtube-*`.
+
+   Always dark, in either app theme, with the palette of motionkit's `mk watch`
+   page (motionkit/src/motionkit/watch/page.js): the owner reviews both tools
+   side by side and asked for the same look, purple included (an exception to the project's
+   no-purple rule). */
+.duyet {
+  color-scheme: dark;
+  /* Still the thin grey global ring, light enough to read on #111 in both app themes. */
+  --focus-ring: #777;
+  --duyet-nen: #111;
+  --duyet-chu: #ccc;
+  --duyet-chu-dam: #fff;
+  --duyet-chu-phu: #999;
+  --duyet-o: #1a1c24;
+  --duyet-nut: #2a2d3a;
+  --duyet-nut-toc: #1c1e27;
+  --duyet-nut-toc-chu: #aaa;
+  --duyet-chon: #4a5bd4;
+  --duyet-da-phat: #2b3256;
+  --duyet-vien: #222;
+  --duyet-vien-dong: #1d1d1d;
+  --duyet-dang-doc: #1f2a22;
+  --duyet-tang-toc: #c38bff;
+  --duyet-day-lui: #ffc857;
+  --duyet-cau: #3ddc97;
+  --duyet-khong-lt: #8d97b8;
+  --duyet-can-sua: #ff6b6b;
+}
+
+.duyet-thanh {
+  position: relative;
+  height: 44px;
+  background: var(--duyet-o);
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+}
+.duyet-da-phat {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--duyet-da-phat);
+  border-radius: 6px 0 0 6px;
+  pointer-events: none;
+}
+
+.duyet-vach-cau,
+.duyet-vach-canh-bao,
+.duyet-vach-can-sua {
+  position: absolute;
+  width: 2px;
+  margin-left: -1px;
+}
+.duyet-vach-canh-bao { top: 2px; height: 18px; }
+.duyet-vach-cau { bottom: 2px; height: 18px; background: var(--duyet-cau); }
+.duyet-vach-cau[data-loai='khong_long_tieng'] { background: var(--duyet-khong-lt); }
+.duyet-vach-canh-bao[data-loai='tang_toc'] { background: var(--duyet-tang-toc); }
+.duyet-vach-canh-bao[data-loai='day_lui'] { background: var(--duyet-day-lui); }
+/* Weak warnings are dimmed, strong ones stay at full strength. */
+.duyet-vach-canh-bao[data-manh='false'] { opacity: 0.55; }
+.duyet-vach-can-sua { top: 0; height: 100%; width: 3px; margin-left: -1.5px; background: var(--duyet-can-sua); opacity: 0.8; }
+
+.duyet-dau-doc {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--duyet-chu-dam);
+  pointer-events: none;
+}
+
+.duyet-ds { display: flex; flex-direction: column; min-height: 0; }
+.duyet-loc { display: flex; gap: 6px; padding-bottom: 8px; }
+.duyet-loc-nut {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--duyet-nut-toc);
+  color: var(--duyet-nut-toc-chu);
+  font: inherit;
+  font-size: var(--text-caption-size);
+  cursor: pointer;
+}
+.duyet-loc-nut[aria-pressed='true'] { background: var(--duyet-chon); color: var(--duyet-chu-dam); }
+.duyet-ds-cuon { flex: 1; overflow-y: auto; min-height: 0; border-top: 1px solid var(--duyet-vien); }
+
+.duyet-cau {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: start;
+  gap: 10px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--duyet-vien-dong);
+  cursor: pointer;
+}
+.duyet-cau:hover { background: var(--duyet-o); }
+.duyet-cau[data-dang-doc='true'] { background: var(--duyet-dang-doc); color: var(--duyet-chu-dam); }
+.duyet-cau-gio { font-family: var(--mono); font-size: var(--text-caption-size); color: var(--duyet-cau); }
+.duyet-cau-chu { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.duyet-cau-goc { font-size: var(--text-caption-size); color: var(--duyet-chu-phu); }
+.duyet-cau-viet { color: var(--duyet-chu-dam); }
+/* Beats the app-wide `input[type='checkbox']` gold in App.css on specificity. */
+input.duyet-o-can-sua { accent-color: var(--duyet-can-sua); }
+.duyet-cau-nhan { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.duyet-nhan {
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+  font-size: var(--text-caption-size);
+  white-space: nowrap;
+}
+.duyet-nhan[data-loai='tang_toc'] { color: var(--duyet-tang-toc); }
+.duyet-nhan[data-loai='day_lui'] { color: var(--duyet-day-lui); }
+.duyet-nhan[data-loai='khong_long_tieng'] { color: var(--duyet-khong-lt); }
+.duyet-nhan[data-manh='false'] { opacity: 0.7; }
+
+.duyet-chu-giai { display: flex; flex-wrap: wrap; gap: 12px; padding: 6px 0 10px; font-size: var(--text-caption-size); color: var(--duyet-chu-phu); }
+.duyet-mau { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.duyet-mau-tang-toc { background: var(--duyet-tang-toc); }
+.duyet-mau-day-lui { background: var(--duyet-day-lui); }
+.duyet-mau-long-tieng { background: var(--duyet-cau); }
+.duyet-mau-khong-lt { background: var(--duyet-khong-lt); }
+.duyet-mau-can-sua { background: var(--duyet-can-sua); }
+
+/* Overlay layout, top to bottom: video, subtitle, controls,
+   timeline + legend, then the line list taking whatever height is left. Above
+   the search overlay (110) because it is a full-screen modal over the editor.
+   The list never drops below a few rows: on a short screen the overlay scrolls
+   instead, or the lines below the fold could not be reached at all. */
+.duyet {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  overflow-y: auto;
+  background: var(--duyet-nen);
+  color: var(--duyet-chu);
+}
+.duyet > * { width: 100%; max-width: 1280px; margin: 0 auto; }
+.duyet > .duyet-ds { flex: 1 0 14rem; }
+
+/* Width follows the height cap so the 16:9 box never letterboxes. The cap
+   leaves ~30rem for the rows below on a short screen, never under 12rem. */
+.duyet > .duyet-video {
+  position: relative;
+  flex: none;
+  width: min(100%, calc(max(12rem, min(55vh, 100vh - 30rem)) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #000;
+}
+.duyet-video :is(iframe, .duyet-video-host) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.duyet-lop-bam { position: absolute; inset: 0; cursor: pointer; }
+
+.duyet-phu-de {
+  min-height: 3.2em;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--duyet-o);
+  text-align: center;
+}
+.duyet-phu-de-goc { font-size: var(--text-caption-size); color: var(--duyet-chu-phu); min-height: 1.3em; }
+.duyet-phu-de-viet { font-size: 18px; color: var(--duyet-chu-dam); min-height: 1.4em; }
+
+.duyet-dieu-khien { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.duyet-toc-do { display: flex; gap: 2px; }
+.duyet-nut,
+.duyet-cong-tac {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--duyet-nut);
+  color: var(--duyet-chu-dam);
+  font: inherit;
+  cursor: pointer;
+}
+.duyet-toc-do .duyet-nut { padding: 6px 10px; background: var(--duyet-nut-toc); color: var(--duyet-nut-toc-chu); }
+.duyet-nut:disabled,
+.duyet-cong-tac:disabled { opacity: 0.5; cursor: default; }
+.duyet-toc-do .duyet-nut[aria-pressed='true'],
+.duyet-cong-tac[aria-checked='true'] { background: var(--duyet-chon); color: var(--duyet-chu-dam); }
+.duyet-gio { font-family: var(--mono); color: var(--duyet-chu); }
+.duyet-dong { margin-left: auto; }
+
+.duyet-loi {
+  padding: 6px 10px;
+  border: 1px solid #5c2a2e;
+  border-radius: 6px;
+  background: #2a1517;
+  color: #ff9b9b;
+}
+
+.duyet-tai {
+  padding: 6px 10px;
+  color: var(--duyet-chu-phu);
+}

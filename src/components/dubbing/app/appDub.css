@@ -1,0 +1,380 @@
+.app-dub {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.app-dub-main {
+  flex: 1;
+}
+
+/* Video screen */
+/* `width: 100%`: in the guest shell this is a flex item of `.app-shell`, and its auto margins would
+   otherwise shrink it to its widest line, so the video resized with every subtitle. */
+.dub-xem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  box-sizing: border-box;
+  max-width: 960px;
+  margin: 0 auto;
+  padding-bottom: var(--space-4);
+}
+
+.dub-xem-video,
+.dub-xem-dang-tai {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--dub-card);
+}
+
+.dub-xem-dang-tai {
+  display: block;
+}
+
+/* Listen mode: the player is a 200px row (square video + listen panel); a 16:9 block left ~500px empty. */
+.dub-xem-video[data-nghe='true'] {
+  aspect-ratio: auto;
+}
+
+/* The block chrome (frame, margins) belongs to the editor; here the player fills the 16:9 box. */
+.dub-xem-video .youtube-block,
+.dub-xem-yt .youtube-block {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+}
+
+.dub-phu-de {
+  min-height: 3.5em;
+  padding: 0 var(--space-3);
+  text-align: center;
+}
+
+.dub-phu-de p {
+  margin: 0;
+}
+
+.dub-phu-de-viet {
+  font-size: 24px;
+  line-height: 1.3;
+}
+
+.dub-phu-de-goc {
+  font-size: var(--text-caption-size);
+  color: var(--dub-text-muted);
+}
+
+.dub-xem-tieu-de {
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding: 0 var(--space-3);
+  font-size: 1.125rem;
+}
+
+.dub-tien-do {
+  margin: 0;
+  padding: 0 var(--space-3);
+  font-size: var(--text-caption-size);
+  color: var(--dub-text-muted);
+}
+
+.dub-xem .dub-loi {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+}
+
+.dub-xem-loi-hanh-dong {
+  display: flex;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+}
+
+.dub-xem .dub-nut {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--dub-border-strong);
+  border-radius: var(--dub-radius-pill);
+  background: var(--dub-card);
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.dub-chip-giong {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+}
+
+.dub-chip {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--dub-border-strong);
+  border-radius: var(--dub-radius-pill);
+  background: var(--dub-card);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dub-chip[aria-pressed='true'] {
+  border-color: var(--dub-accent);
+  color: var(--dub-accent-light);
+}
+
+.dub-chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.dub-xem .dub-nut:focus-visible,
+.dub-chip:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.dub-them-giong,
+.dub-hanh-dong {
+  padding: 0 var(--space-3);
+}
+
+.dub-them-giong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.dub-giong-chon {
+  min-height: 44px;
+  max-width: 100%;
+  font-size: 16px;
+}
+
+.dub-hanh-dong {
+  margin: var(--space-3) 0;
+}
+
+.dub-hanh-dong-hang {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dub-che-do {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.dub-am-goc {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--dub-text-muted);
+}
+
+.dub-am-goc input {
+  min-height: 44px;
+}
+
+.dub-trang-thai {
+  margin: var(--space-2) 0 0;
+  color: var(--dub-text-muted);
+}
+
+.dub-menu {
+  position: relative;
+}
+
+.dub-menu-danh-sach {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  margin-top: var(--space-1);
+  border: 1px solid var(--dub-border-strong);
+  /* Opaque and not a pill: the list overlaps the cards below, and a pill radius on a three-row box
+     clips the row ends so a tap there lands on the card underneath. */
+  border-radius: var(--dub-radius-md);
+  background: var(--dub-bg-elevated);
+  box-shadow: var(--dub-shadow-card);
+  overflow: hidden;
+}
+
+.dub-menu-muc {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.dub-menu-muc:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.dub-video-khac {
+  padding: 0 var(--space-3);
+}
+
+.dub-xem-muc {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: 1rem;
+}
+
+/* Bookmark rows reuse the "Video khác" row look (.dub-the); only the trailing actions are new. */
+.dub-bookmark {
+  padding: 0 var(--space-3);
+}
+
+.dub-bookmark-hang {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.dub-bookmark-rong {
+  margin: 0;
+  color: var(--dub-text-muted);
+}
+
+.dub-bookmark-nut {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--dub-border-strong);
+  border-radius: var(--dub-radius-pill);
+  background: var(--dub-card);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dub-bookmark-nut:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.dub-bookmark-nut:focus-visible,
+.dub-bookmark .dub-video-mo:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.dub-xem .dub-nut:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 767px) {
+  /* .dub-video-mo is flex: 1 with min-width: 0, so its wrap basis is 0 and the row never wraps by
+     itself; a full-width basis pushes the chip and actions onto a second line. */
+  .dub-bookmark-hang .dub-video-mo {
+    flex: 1 1 100%;
+  }
+
+  /* The tab bar owns the safe-area inset; phatNen.css adds this offset to every bottom of the
+     background bar, tile and lifted layers, so the bar sits above the tab bar. */
+  :root[data-che-do='dub'] {
+    --phat-nen-day: calc(56px + env(safe-area-inset-bottom));
+  }
+
+  /* The bar's own inset padding is 0 here (the day offset already holds it); phatNen.css counts
+     that padding in the tile and lifted-layer offsets through --phat-nen-pad, so zero it there too. */
+  :root[data-che-do='dub'] {
+    --phat-nen-pad: 0px;
+  }
+
+  :root[data-che-do='dub'] .phat-nen {
+    padding-bottom: 0;
+  }
+
+  .app-dub .dub-tab {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    box-sizing: border-box;
+    min-height: 56px;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--dub-bg-elevated);
+    border-top: 1px solid var(--border);
+  }
+
+  .app-dub .dub-tab-muc {
+    min-height: 44px;
+  }
+
+  /* YouTube-app style: one 56px row, title ellipsised. */
+  .app-dub .dub-thanh-dt {
+    flex-wrap: nowrap;
+    height: 56px;
+    min-height: 56px;
+    padding: 0 var(--space-2);
+    gap: var(--space-1);
+  }
+
+  /* The page scrolls clear of the fixed tab bar (56px + safe area), plus the background bar while
+     it plays; the shell padding phatNen.css adds for the bar is replaced by this sum. */
+  .app-dub[data-tab='bat'] .app-dub-main {
+    padding-bottom: calc(56px + env(safe-area-inset-bottom));
+  }
+
+  :root[data-phat-nen='bat'] .app-dub[data-tab='bat'] {
+    padding-bottom: 0;
+  }
+
+  :root[data-phat-nen='bat'] .app-dub[data-tab='bat'] .app-dub-main {
+    padding-bottom: calc(56px + env(safe-area-inset-bottom) + var(--phat-nen-cao, 72px));
+  }
+
+  .dub-xem {
+    max-width: none;
+  }
+
+  .dub-phu-de-viet {
+    font-size: 20px;
+  }
+}
+
+/* Guest home: the sign-in block normally fills the viewport; with a demo grid below, it only needs its content. */
+.dub-dang-nhap:has(+ .dub-demo-luoi) {
+  min-height: auto;
+}
+
+.dub-demo-luoi {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

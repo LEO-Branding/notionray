@@ -1,0 +1,612 @@
+/* Styles for the `youtube` block. Its own file for the same reason as
+   codeBlock.css / templateBlocks.css: this is the style of ONE group of
+   blocks, not a shared colour mapping.
+
+   Loaded from `src/components/Editor.tsx`, like the five other block
+   stylesheets, and that is a CONSTRAINT rather than a habit — do not "move it
+   next to the component". `tsconfig.scripts.json` compiles
+   scripts/nhap-notion → src/blocknote/htmlImport.ts → schema.ts →
+   YoutubeBlock.tsx in one tsc program with `types: ["node"]` and without
+   `allowArbitraryExtensions`, so a CSS side-effect import anywhere in the
+   schema closure fails `npm run typecheck` with TS2882 (measured). Editor.tsx
+   sits outside that closure. The reason for the import order there is spelled
+   out at the import site.
+
+   Cascade position is not load-bearing either way: every selector below starts
+   with `.youtube-` and its intersection with `.bn-*` / `.code-*` / `.form-*` /
+   `.doc-*` is EMPTY. (blocknote-overrides.css and codeBlock.css are the
+   opposite — they collide at equal specificity, so their order is pinned by a
+   gate.)
+
+   There is deliberately NO :focus-visible rule here: src/index.css already
+   covers `button, input, select, textarea:focus-visible` with the --focus-ring
+   token. A copy in this file would only create the one place with a different
+   offset. */
+
+.youtube-block {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: var(--space-3);
+  margin: var(--space-2) 0;
+  color: var(--text);
+  background: var(--bg);
+  /* BlockNote lays a custom block's content out as a flex item that shrinks
+     to fit; without this the frame is only as wide as the toolbar row under
+     it (measured: ~340px in a 700px column). */
+  width: 100%;
+}
+
+/* Placeholder that stays in the text flow. While the player floats
+   (`.youtube-hop[data-noi]`) KhungVideo gives it the measured height, so the
+   column does not collapse and the page does not jump. */
+.youtube-cho {
+  position: relative;
+}
+
+/* User-resizable box around the frame: inline `width` from `NguonYoutube.rong`
+   (px), `max-width` so a value dragged in a wider window never overflows. */
+.youtube-hop {
+  position: relative;
+  max-width: 100%;
+}
+
+/* 16:9 frame: the YouTube iframe does not keep its ratio on its own when the
+   width shrinks with the column. */
+.youtube-khung {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--bg-hover);
+}
+
+/* Listen mode: square box, never below 200x200 (the inline width is CO_NGHE;
+   min-* also hold it when a narrow column would squeeze it). */
+.youtube-hop[data-nghe='true'] .youtube-khung {
+  aspect-ratio: 1 / 1;
+  min-width: 200px;
+  min-height: 200px;
+}
+
+/* Floating mini player. `position: fixed` on the SAME element that holds the
+   iframe — moving the iframe node would reload the video (see KhungVideo).
+   Width comes inline from `RONG_NOI` (KhungVideo) so the test can hold it
+   against `RONG_TOI_THIEU`. z-index below the mobile sidebar (backdrop 95 /
+   drawer 100 in App.css) so the drawer still covers it, above the sticky
+   topbar (30). */
+.youtube-hop[data-noi='true'] {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  max-width: calc(100vw - 2 * var(--space-4));
+  z-index: 85;
+  border-radius: var(--radius-2);
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-overlay);
+  animation: popover-in var(--motion-fast) var(--ease-out) both;
+}
+
+/* Bottom-left corner picked by the viewer (KhungVideo `gocNoi`). `left` alone is enough even where a
+   higher-specificity rule moves `right` (/p/ rail, background bar): the inline width over-constrains
+   the box and `right` is then ignored. */
+.youtube-hop[data-noi='true'][data-goc='duoi-trai'] {
+  left: var(--space-4);
+  right: auto;
+}
+
+/* While the footer bar drags the float, the inline `transform` must win over the entry animation's
+   fill; the animation replays on drop, which reads as the frame landing in its corner. */
+.youtube-hop[data-noi='true'][data-doi='true'] {
+  animation: none;
+}
+
+.youtube-hop[data-noi='true'] .youtube-khung {
+  border-radius: 0;
+}
+
+/* Small round close button over the video corner. Three classes deep on
+   purpose: `.youtube-block button:hover:not(:disabled)` below is 0,3,1 and
+   would otherwise win the hover state, turning the dark disc into the almost
+   transparent `--bg-hover` under light grey glyph. */
+.youtube-block .youtube-hop .youtube-noi-ghim {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  line-height: 1;
+  font-size: 18px;
+  border-radius: 999px;
+  border: 0;
+  color: var(--text-chrome-dark);
+  background: var(--bg-chrome-dark);
+  opacity: 0.85;
+}
+
+.youtube-block .youtube-hop .youtube-noi-ghim:hover {
+  opacity: 1;
+  background: var(--bg-chrome-dark);
+}
+
+/* Anchored left, the resize corner moves to the top-right, so × takes the top-left. */
+.youtube-block .youtube-hop[data-goc='duoi-trai'] .youtube-noi-ghim {
+  right: auto;
+  left: var(--space-1);
+}
+
+.youtube-noi-phu-de {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-small-size);
+  line-height: 1.4;
+  border-top: 1px solid var(--border);
+}
+
+/* Fixed line boxes: the float is anchored to the bottom, so a strip whose height followed the
+   sentence length pushed the video up and down with every line. */
+.youtube-noi-goc,
+.youtube-noi-viet {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+}
+
+.youtube-noi-goc {
+  color: var(--text-secondary);
+  -webkit-line-clamp: 1;
+  height: 1lh;
+  overflow: hidden;
+}
+
+.youtube-noi-viet {
+  color: var(--text);
+  font-weight: 500;
+  -webkit-line-clamp: 2;
+  height: 2lh;
+  overflow: hidden;
+}
+
+/* Footer of the floating frame: grip, corner switch and the Gốc/Việt toggles.
+   Always there while floating: it is also the handle that drags the frame to
+   the other corner. Three classes deep (buttons) for the same reason as
+   `.youtube-noi-ghim` above. */
+.youtube-noi-chan {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-top: 1px solid var(--border);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.youtube-hop[data-doi='true'] .youtube-noi-chan {
+  cursor: grabbing;
+}
+
+.youtube-noi-cam {
+  margin-right: auto;
+  color: var(--text-secondary);
+  line-height: 1;
+}
+
+.youtube-block .youtube-hop .youtube-noi-bat {
+  padding: 0 var(--space-2);
+  height: 22px;
+  font-size: var(--text-small-size);
+  line-height: 1;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  background: transparent;
+}
+
+.youtube-block .youtube-hop .youtube-noi-bat[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--bg-hover);
+  border-color: var(--text-secondary);
+}
+
+/* Resize corner of the floating frame: the top corner opposite the anchor
+   (top-left when anchored bottom-right); 16px square straddling the corner.
+   Pointer-only like `.youtube-tay-keo`. */
+.youtube-tay-keo-noi {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 20px;
+  height: 20px;
+  z-index: 1;
+  cursor: nwse-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.youtube-tay-keo-noi::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 10px;
+  height: 10px;
+  border-top: 2px solid var(--text-chrome-dark);
+  border-left: 2px solid var(--text-chrome-dark);
+  border-top-left-radius: 3px;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.youtube-hop[data-noi='true']:hover .youtube-tay-keo-noi::after {
+  opacity: 0.85;
+}
+
+.youtube-hop[data-goc='duoi-trai'] .youtube-tay-keo-noi {
+  left: auto;
+  right: -4px;
+  cursor: nesw-resize;
+}
+
+.youtube-hop[data-goc='duoi-trai'] .youtube-tay-keo-noi::after {
+  left: auto;
+  right: 6px;
+  border-left: 0;
+  border-right: 2px solid var(--text-chrome-dark);
+  border-top-left-radius: 0;
+  border-top-right-radius: 3px;
+}
+
+/* While dragging the handle the pointer travels over the iframe, and a
+   cross-origin iframe swallows pointer events even under pointer capture (see
+   KhungVideo docblock). */
+.youtube-hop[data-keo='true'] iframe {
+  pointer-events: none;
+}
+
+/* Drag handle on the right edge. 12px hit area straddling the edge, the visible
+   pill only on hover so the frame stays clean while reading. Pointer-only by
+   design (no tabIndex), so no focus state. */
+.youtube-tay-keo {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -6px;
+  width: 12px;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.youtube-tay-keo::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 40px;
+  border-radius: 2px;
+  background: var(--text-secondary);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.youtube-hop:hover .youtube-tay-keo::after {
+  opacity: 0.7;
+}
+
+/* Hai selector chứ không một: `Player` giao cho YT IFrame API một <div>, và API
+   THAY THẾ div đó bằng <iframe> của nó — cùng một ô phải giữ nguyên khung ở cả
+   trước và sau lúc API nạp xong. */
+.youtube-khung :is(iframe, .youtube-player-host) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.youtube-am {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-top: var(--space-2);
+}
+
+.youtube-nghe {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  font-size: var(--text-small-size);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+/* Checkbox KHÔNG dính luật `.youtube-block :is(input, select)` bên dưới (nền,
+   viền, padding của một ô nhập chữ) — luật đó đứng sau trong file nên phải
+   loại trừ ngay tại đó, không phải ghi đè ở đây. */
+.youtube-nghe input {
+  cursor: pointer;
+}
+
+.youtube-am-goc input[type='range'] {
+  width: 6rem;
+  accent-color: var(--text-secondary);
+}
+
+/* Xem | Nghe segmented control; the pressed state comes from aria-pressed. The button rules are
+   scoped under `.youtube-block` because the generic `.youtube-block button` rule further down
+   (border, padding, colour, 0,1,1) would otherwise override them. */
+.youtube-che-do {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+/* No overflow:hidden on the group: it would clip the outset focus ring of the buttons. */
+.youtube-block .youtube-che-do button:first-child {
+  border-radius: 5px 0 0 5px;
+}
+
+.youtube-block .youtube-che-do button:last-child {
+  border-radius: 0 5px 5px 0;
+}
+
+.youtube-block .youtube-che-do button {
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-small-size);
+  cursor: pointer;
+}
+
+.youtube-block .youtube-che-do button[aria-pressed='true'] {
+  background: var(--bg-hover);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* The generic hover (0,3,1) would paint the unpressed button like the pressed one. */
+.youtube-block .youtube-che-do button:not([aria-pressed='true']):hover:not(:disabled) {
+  background: transparent;
+  color: var(--text);
+}
+
+/* Listen mode: the 200px video sits beside the subtitle panel; every other child
+   (API error, controls) spans the full row. The row never changes DOM order, so
+   the iframe is not remounted when the mode flips. */
+.youtube-player[data-che-do='nghe'] {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.youtube-player[data-che-do='nghe'] > :not(.youtube-cho, .youtube-bang-nghe) {
+  grid-column: 1 / -1;
+}
+
+.youtube-bang-nghe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 200px;
+}
+
+.youtube-nghe-giong {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: var(--text-small-size);
+  color: var(--text-secondary);
+}
+
+.youtube-nghe-viet,
+.youtube-nghe-goc,
+.youtube-nghe-ke {
+  margin: 0;
+  min-height: 1lh;
+}
+
+.youtube-nghe-viet {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.youtube-nghe-goc {
+  font-size: var(--text-small-size);
+  color: var(--text-secondary);
+}
+
+.youtube-nghe-ke {
+  color: var(--text-secondary);
+  opacity: 0.6;
+}
+
+/* Equalizer: shape copied from .dub-eq (dubbing.css loads only with the /dubbing
+   chunks). Bar heights are set by height, not transform, so the bars stay uneven
+   when the animation is off. */
+.youtube-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10px;
+}
+
+.youtube-eq i {
+  display: block;
+  width: 2px;
+  height: 60%;
+  background: currentColor;
+  border-radius: 1px;
+  transform-origin: bottom;
+}
+
+.youtube-eq i:nth-child(2) {
+  height: 100%;
+}
+
+.youtube-eq i:nth-child(3) {
+  height: 40%;
+}
+
+.youtube-eq[data-chay='true'] i {
+  animation: youtube-eq 900ms ease-in-out infinite alternate;
+}
+
+.youtube-eq[data-chay='true'] i:nth-child(2) {
+  animation-delay: -300ms;
+}
+
+.youtube-eq[data-chay='true'] i:nth-child(3) {
+  animation-delay: -600ms;
+}
+
+@keyframes youtube-eq {
+  from {
+    transform: scaleY(0.4);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .youtube-eq[data-chay='true'] i {
+    animation: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .youtube-player[data-che-do='nghe'] {
+    grid-template-columns: 1fr;
+  }
+
+  .youtube-player[data-che-do='nghe'] .youtube-cho {
+    justify-self: center;
+  }
+
+  .youtube-bang-nghe {
+    min-height: 0;
+  }
+
+  .youtube-block .youtube-che-do button {
+    min-height: 44px;
+    padding-inline: var(--space-4);
+  }
+}
+
+.youtube-thanh {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-top: var(--space-2);
+}
+
+.youtube-link-input {
+  flex: 1 1 260px;
+}
+
+/* Same reason as the "Control dùng chung" block in templateBlocks.css: these
+   are inputs and buttons sitting inside BlockNote's text flow, and with no rule
+   at all the browser draws its system font and 3D border next to editor text. */
+.youtube-block :is(input:not([type='checkbox']), select) {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  min-width: 0;
+}
+
+.youtube-block button {
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 10px;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.youtube-block button:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.youtube-block button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.youtube-chip {
+  font-size: var(--text-caption-size);
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  background: var(--bg-hover);
+}
+
+.youtube-trong {
+  font-size: var(--text-small-size);
+  color: var(--text-secondary);
+}
+
+.youtube-loi {
+  margin-top: var(--space-1);
+  font-size: var(--text-small-size);
+  color: var(--status-err);
+}
+
+/* Hàng phụ đề đang được đọc. Class do `youtubeSyncExtension.ts` gắn bằng
+   `Decoration.node` lên chính node `tableRow` — KHÔNG phải class nội bộ nào của
+   BlockNote (xem cùng cảnh báo ở formula.css: `.bn-table-cell` không tồn tại).
+
+   Tô ở `td`/`th` chứ không ở `<tr>`: ô bảng của BlockNote tự vẽ nền của nó và
+   nền đó phủ lên nền của hàng.
+
+   DẤU HIỆU CHÍNH là hai vạch `box-shadow` trên/dưới, KHÔNG phải nền — và đó là
+   yêu cầu đúng đắn chứ không phải thẩm mỹ: ô bảng ở trang này thường xuyên mang
+   style INLINE (`cellBackgroundColor` bật trong `Editor.tsx`, và decoration tô
+   màu theo luật cột của `cotExtension` ghi thẳng `background-color` lên node ô).
+   Style inline thắng mọi rule của file này, nên một dấu hiệu chỉ bằng nền sẽ
+   biến mất im lặng đúng trên những bảng đã tô màu. Inset shadow vẽ ĐÈ lên nền
+   ấy (vẫn dưới chữ) nên sống sót ở cả hai ca; nền dưới đây chỉ là lớp phụ cho
+   bảng chưa tô gì.
+
+   `--accent` là #8a6d00 ở light và #e6c34a ở dark nên cùng một khai báo đọc
+   được trên cả hai nền. Đây là vạch TRẠNG THÁI, không phải ring focus (focus là vạch
+   xám 1px). */
+.dong-dang-phat :is(td, th) {
+  box-shadow:
+    inset 0 2px 0 0 var(--accent),
+    inset 0 -2px 0 0 var(--accent);
+  background-color: color-mix(in srgb, var(--accent) 16%, transparent);
+  transition:
+    box-shadow var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+/* Card that stands in for the player while the app-level bar plays this video. */
+.youtube-dang-nen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3);
+  border-radius: 6px;
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  font-size: var(--text-small-size);
+}

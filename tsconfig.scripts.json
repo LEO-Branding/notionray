@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.scripts.tsbuildinfo",
+    "target": "es2023",
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"],
+    "skipLibCheck": true,
+    "strict": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    // `htmlSangMarkdown.ts` import xuyên sang `src/blocknote/htmlImport.ts`,
+    // kéo theo cả cây `.tsx` của schema (ChartBlockSpec, Callout,...) vào
+    // CÙNG chương trình tsc — một lần `tsc -p` chỉ có MỘT bộ compilerOptions
+    // cho mọi file trong closure, nên jsx phải bật ở đây dù bản thân
+    // scripts/nhap-notion không có file .tsx nào. Không sửa jsx trong
+    // tsconfig.app.json vì nó không phủ scripts/.
+    "jsx": "react-jsx",
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["scripts/nhap-*/**/*"]
+}

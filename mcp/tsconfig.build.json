@@ -1,0 +1,12 @@
+{
+  // Bản EMIT: `dist/` chỉ chứa code chạy thật, không có `*.test.js`.
+  //
+  // `exclude` ở đây thay cho `exclude` từng nằm trong `tsconfig.json`. Nó cũng
+  // là thứ giữ cho code của server (`../../server/src/**` mà `server.test.ts`
+  // import xuyên package) không bị kéo vào chương trình build: không có file
+  // test thì không có cạnh import nào dẫn sang đó.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": false },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"]
+}

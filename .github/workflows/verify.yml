@@ -1,0 +1,244 @@
+name: verify
+
+on:
+  # Chạy tay trên một nhánh khi chưa có PR (vd repo mới sau khi xuất); bước
+  # `Harness verify` rơi về origin/main khi github.base_ref rỗng.
+  workflow_dispatch:
+  pull_request:
+    # Không có labeled/unlabeled: gate label nằm ở approval.yml (harness-spec §7) —
+    # gắn/gỡ label ở đây từng chạy lại cả job 40 phút và huỷ run đang chạy.
+    types: [opened, synchronize, reopened]
+
+# Push liên tiếp lên cùng PR: hủy run cũ, chỉ chạy run mới nhất.
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: notion_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL_TEST: postgres://postgres:test@localhost:5432/notion_test
+      # Cấp job, không phải từng bước: sensor `build` của harness build lại dist/
+      # trước e2e, và vitest nạp vite.config.ts ở bước test.
+      VITE_NOTIONRAY_DUBBING: "1"
+    steps:
+      # fetch-depth: 0 — harness verify cần đủ lịch sử để diff với base ref;
+      # checkout shallow làm `git diff origin/main...HEAD` fail-loud → verify crash.
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      # Repo hạ nguồn có plugin riêng móc CI của nó vào đây (env cho các bước sau,
+      # kiểm tra thêm, dịch vụ kịch bản e2e của nó cần); repo công khai không có file đó.
+      - name: Downstream CI hook
+        run: if [ -f .github/ci-rieng.sh ]; then bash .github/ci-rieng.sh; fi
+      - run: npm ci
+      # Sensor `test` của harness chạy vitest TOÀN BỘ project, gồm project
+      # 'server' (server/src/**/*.test.ts import hono/openid-client). Thiếu
+      # bước này thì server/node_modules trống và sensor test fail.
+      - run: npm ci --prefix server
+      - run: npm ci --prefix mcp
+      # ---- Checks the sensors do not cover (moved here from the former ci.yml
+      # so a PR push costs ONE runner, not two — the 3,000 included Actions
+      # minutes ran out in 2026-09). Kept before the gate so a failure here
+      # still turns the single required check red.
+      - run: npm run typecheck --prefix server
+      - run: npm run typecheck --prefix mcp
+      # `mcp/src/cli.smoke.test.ts` spawns the built `mcp/dist/index.js`; the
+      # test fails (not skips) on CI when dist is missing.
+      - run: npm run build --prefix mcp
+      # shellcheck ships on the ubuntu runner. -x follows `source` through
+      # `# shellcheck source=...` directives. git's pathspec `*` crosses `/`, so
+      # scripts/*.sh covers every subdirectory.
+      - name: shellcheck scripts
+        run: git ls-files -z 'scripts/*.sh' '.github/*.sh' | xargs -0 -r shellcheck -x
+      # ---- Level 4 stack (harness-spec §9, design §5.3) ------------------------
+      # Everything below only feeds the `e2e` sensor; the other 10 sensors are
+      # unchanged. Order matters: seed runs BEFORE the server starts (see
+      # server/src/seed/chaySeed.ts), and the frontend is the built dist/ served by
+      # `vite preview` with the same /api, /p, /sync routing as Caddy.
+      # Job-local API-key secret for the seed user: random per run, never a repo secret.
+      - name: Job-local seed key secret + e2e database
+        run: |
+          # Assigned first so `set -e` catches a failing openssl (a substitution
+          # inside echo's arguments is not checked). Masked: GITHUB_ENV values are
+          # not redacted automatically and the key rides in every Bearer header
+          # of the uploaded Playwright traces.
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          echo "SEED_KEY_SECRET=$secret" >> "$GITHUB_ENV"
+          # Own database: the `test` sensor truncates notion_test in beforeEach.
+          psql postgres://postgres:test@localhost:5432/postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE notion_e2e'
+      - name: Build frontend, agent bundle and server
+        run: |
+          GIT_SHA="$(git rev-parse HEAD)" npm run build
+          npm run build:agent
+          npm run build --prefix server
+      # The agent conversion bundle has its OWN build path (vite.agent.config.ts)
+      # and vitest imports TypeScript sources, not the bundle — a change in
+      # src/blocknote/* or src/collab/* that breaks the lib build stays green in
+      # tests and only explodes at deploy (or at runtime on the VPS, where
+      # /api/agent/* then answers 503). The smoke checks the full BoChuyenDoi contract.
+      - run: node scripts/smoke-agent-conversion.mjs
+      - name: Install Playwright chromium
+        run: npx playwright install --with-deps chromium
+      - name: Seed the database (server stopped)
+        env:
+          DATABASE_URL: postgres://postgres:test@localhost:5432/notion_e2e
+          HARNESS_SEED_ALLOW: "1"
+          HARNESS_SEED_USER_ID: notion-review
+          HARNESS_SEED_KEY_SECRET: ${{ env.SEED_KEY_SECRET }}
+          # Dedicated channel instead of `tail -n 1` on stdout: a stray log
+          # line after the version (from seed.js itself or a dependency)
+          # would silently corrupt E2E_SEED_VERSION with nothing red.
+          HARNESS_SEED_VERSION_FILE: /tmp/seed-version.txt
+        run: |
+          node server/dist/seed.js
+          echo "E2E_SEED_VERSION=$(cat /tmp/seed-version.txt)" >> "$GITHUB_ENV"
+      - name: Start server and frontend
+        env:
+          DATABASE_URL: postgres://postgres:test@localhost:5432/notion_e2e
+          PORT: "8787"
+          COLLAB_PORT: "8788"
+          BASE_URL: http://127.0.0.1:4173
+          PUBLIC_SHELL_PATH: ./dist/public.html
+          DATA_DIR: /tmp/notion-data
+          TRAN_PHAN_HOI_MOI_FORM: "4"
+          DUBBING_MO_CHO_USER: "1"
+          NOTIONRAY_DUBBING: "1"
+        run: |
+          if [ -f "$RUNNER_TEMP/server-extra.env" ]; then set -a; . "$RUNNER_TEMP/server-extra.env"; set +a; fi
+          mkdir -p /tmp/notion-data
+          (node server/dist/index.js > /tmp/server.log 2>&1 &)
+          (npx vite preview --host 127.0.0.1 > /tmp/preview.log 2>&1 &)
+          for i in $(seq 1 40); do curl -fsS http://127.0.0.1:4173/api/health | grep -q '"ok"' && break; sleep 1; done
+          curl -fsS http://127.0.0.1:4173/api/health
+      # ---- gate -----------------------------------------------------------------
+      - name: Harness verify
+        env:
+          # E2E_REQUIRED turns a missing E2E_BASE_URL into a red sensor instead of
+          # `skipped` (which buildReport counts as passed) — this job MUST run L4.
+          E2E_REQUIRED: "1"
+          E2E_BASE_URL: http://127.0.0.1:4173
+          E2E_DATABASE_URL: postgres://postgres:test@localhost:5432/notion_e2e
+          HARNESS_SEED_USER_ID: notion-review
+          HARNESS_SEED_KEY_SECRET: ${{ env.SEED_KEY_SECRET }}
+        # push lên main: base_ref rỗng → fallback origin/main (diff rỗng — các
+        # sensor diff-based pass trivially, nhưng lint/typecheck/test/build vẫn
+        # chạy đầy đủ). pull_request: base_ref = nhánh đích của PR.
+        # Dấu `--` bắt buộc để npm chuyển flags cho CLI (khác pnpm).
+        run: npm run verify -- --base "origin/${{ github.base_ref || 'main' }}" --report verification-report.json
+      - name: Server and preview logs (on failure)
+        if: failure()
+        run: |
+          for f in /tmp/*.log; do echo "--- $f"; tail -n 200 "$f"; done || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-report
+          # Fail trước bước verify (npm ci) thì chưa có report — bỏ qua, đừng warn.
+          if-no-files-found: ignore
+          path: |
+            verification-report.json
+            verification-report.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-artifacts
+          if-no-files-found: ignore
+          path: e2e-artifacts/
+      # Enforce harness-spec v1.3 §3 trên FILE report thật (unit test chỉ validate
+      # in-memory). if: always() — validate cả khi verify fail (report vẫn được sinh).
+      - name: Validate report theo harness-spec schema
+        if: always()
+        run: node tools/harness/scripts/validate-report.mjs verification-report.json
+
+  # Lõi không có plugin riêng: xoá thư mục "rieng": true rồi chứng minh lõi tự đứng
+  # được (typecheck, build, test, boot + API key). KHÔNG đặt VITE_NOTIONRAY_PLUGINS /
+  # NOTIONRAY_PLUGINS ở đây — id được bật mà thiếu thư mục làm build và vitest lỗi.
+  core-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: notion_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL_TEST: postgres://postgres:test@localhost:5432/notion_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm ci --prefix server
+      - run: npm ci --prefix mcp
+      - name: Remove private plugins
+        run: npx tsx tools/build/xoaPluginRieng.ts
+      - run: npm run typecheck
+      - run: npm run typecheck --prefix server
+      - run: npm run build
+      - run: npm run build --prefix server
+      - run: npx vitest run --project app --project server --project harness
+      - name: Smoke - boot without plugins, mint key, call /api/me
+        env:
+          DATABASE_URL: postgres://postgres:test@localhost:5432/notion_core
+          PORT: "8787"
+          COLLAB_PORT: "8788"
+          BASE_URL: http://127.0.0.1:8787
+          PUBLIC_SHELL_PATH: ./dist/public.html
+          DATA_DIR: /tmp/notion-core-data
+        run: |
+          mkdir -p "$DATA_DIR"
+          psql postgres://postgres:test@localhost:5432/postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE notion_core'
+          node server/dist/index.js > /tmp/core-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do curl -fsS "http://127.0.0.1:$PORT/api/health" | grep -q '"ok"' && break; sleep 1; done
+          curl -fsS "http://127.0.0.1:$PORT/api/health"
+          # Server đã dựng schema lúc boot nên CLI mint key được ngay.
+          key="$(node server/dist/cli/taoKey.js --user smoke --admin)"
+          echo "::add-mask::$key"
+          code="$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $key" "http://127.0.0.1:$PORT/api/me")"
+          echo "GET /api/me -> $code"
+          test "$code" = 200
+          # Lõi không plugin đăng nhập: route đổi token không được đăng ký, và server phải nói vậy lúc boot.
+          code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:$PORT/api/sso/exchange")"
+          echo "POST /api/sso/exchange -> $code"
+          test "$code" = 404
+          grep -q 'NOTIONRAY_PLUGINS' /tmp/core-server.log
+          kill "$server_pid"
+          wait "$server_pid" 2>/dev/null || true
+          # Id được bật mà thiếu thư mục plugin: server phải tự chết, không treo (124 = hết giờ).
+          rc=0
+          NOTIONRAY_PLUGINS=khong-ton-tai timeout 20 node server/dist/index.js > /tmp/core-bad.log 2>&1 || rc=$?
+          echo "exit code với plugin thiếu: $rc"
+          test "$rc" -ne 0
+          test "$rc" -ne 124
+          # Chặn lỗi không liên quan (cổng bận, DB) làm check xanh oan.
+          grep -q 'khong-ton-tai' /tmp/core-bad.log
+      - name: Server logs (on failure)
+        if: failure()
+        run: |
+          tail -n 100 /tmp/core-server.log || true
+          tail -n 50 /tmp/core-bad.log || true

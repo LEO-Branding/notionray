@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Trang công khai không nên vào chỉ mục cho tới khi có công tắc riêng. -->
+    <meta name="robots" content="noindex" />
+    <title>NotionRay</title>
+    <script>
+      // FOUC guard — PHẢI giống hệt index.html (cùng ngữ nghĩa themePreference.ts).
+      try {
+        var themePref = localStorage.getItem('notion-test:theme')
+        if (themePref === 'light' || themePref === 'dark') {
+          document.documentElement.setAttribute('data-theme', themePref)
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/public/main-public.tsx"></script>
+  </body>
+</html>

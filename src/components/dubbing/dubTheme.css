@@ -1,0 +1,53 @@
+/* Palette music-cli cho /dubbing. Chỉ đè token trên <html data-che-do="dub">;
+   main.tsx nạp index.css trước các component nên rule này (cùng độ đặc hiệu với
+   :root[data-theme='dark']) đứng sau và thắng. Token trạng thái (warn/error/success/
+   status-*) giữ giá trị dark của app. */
+:root[data-che-do='dub'] {
+  color-scheme: dark;
+  --bg: #09090d;
+  --text: #f4f4f5;
+  --text-h: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --border: rgba(255,255,255,.08);
+  --focus-ring: #7c7c88;
+  --code-bg: rgba(255,255,255,.05);
+  --accent: #e6c34a;
+  --accent-text: #e6c34a;
+  --accent-bar: #e6c34a;
+  --bg-hover: rgba(255,255,255,.07);
+  --bg-sidebar: #10101a;
+  --text-sidebar: #f4f4f5;
+  --text-sidebar-secondary: #a1a1aa;
+  --bg-sidebar-hover: rgba(255,255,255,.07);
+  --bg-sidebar-active: rgba(255,255,255,.1);
+  --bg-sidebar-selected: rgba(255,255,255,.1);
+  --shadow-1: 0 1px 2px rgba(0,0,0,.5);
+  --shadow-2: 0 2px 8px rgba(0,0,0,.5);
+  --shadow-3: 0 4px 16px rgba(0,0,0,.55);
+  --shadow-4: 0 8px 32px rgba(0,0,0,.6);
+
+  --dub-bg-elevated: #10101a;
+  --dub-card: rgba(255,255,255,.03);
+  --dub-glass: rgba(255,255,255,.05);
+  --dub-border-strong: rgba(255,255,255,.16);
+  --dub-text-muted: #7c7c88;
+  --dub-accent: #e6c34a;
+  --dub-accent-ink: #2a2000;
+  --dub-accent-light: #e6c34a;
+  --dub-radius-sm: 8px;
+  --dub-radius-md: 12px;
+  --dub-radius-lg: 16px;
+  --dub-radius-xl: 20px;
+  --dub-radius-pill: 999px;
+  --dub-shadow-card: 0 1px 0 rgba(255,255,255,.04) inset, 0 8px 32px rgba(0,0,0,.45);
+  --dub-ease: cubic-bezier(.22,1,.36,1);
+  --dub-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+/* The header voice select is transparent with inherited light text, and Windows draws the
+   native popup white regardless of color-scheme, so options carry their own colours. */
+:root[data-che-do='dub'] option,
+:root[data-che-do='dub'] optgroup {
+  background-color: var(--dub-bg-elevated);
+  color: var(--text);
+}

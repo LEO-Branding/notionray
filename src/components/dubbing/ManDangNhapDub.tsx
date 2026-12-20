@@ -1,0 +1,22 @@
+import { layDangNhap } from '../../plugins/dangKy'
+import { t } from '../../i18n/dich'
+import DangNhapBangKey from '../DangNhapBangKey'
+import './dubbing.css'
+
+/** Cổng của chế độ lồng tiếng khi máy chưa có khoá: một màn, một nút đăng nhập của plugin (quay về `returnTo`) hoặc ô dán key. */
+export default function ManDangNhapDub({ returnTo }: { returnTo: string }) {
+  const dangNhap = layDangNhap()
+  return (
+    <main className="dub-dang-nhap" data-testid="dub-dang-nhap">
+      <h1 className="dub-dang-nhap-tieu-de">{t('khung.dub.dangNhapTieuDe')}</h1>
+      <p className="dub-dang-nhap-mo-ta">{t('khung.dub.dangNhapMoTa')}</p>
+      {dangNhap !== null ? (
+        <a href={dangNhap.url()} className="dub-dang-nhap-nut" onClick={() => dangNhap.truocKhiDi?.(returnTo)}>
+          {t('khung.dub.dangNhap')}
+        </a>
+      ) : (
+        <DangNhapBangKey returnTo={returnTo} />
+      )}
+    </main>
+  )
+}

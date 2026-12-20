@@ -1,0 +1,64 @@
+node_modules/
+dist/
+coverage/
+server/agent-bundle/
+*.local
+.claude/settings.json.backup
+# Report của harness verify — verification-report.*, và từ P2 thêm
+# release-smoke-report.*, preview-health-report.* (bước probe). Một pattern
+# chung phủ hết, gồm cả tên do --report tự đặt khi chạy tay ở local.
+*-report.json
+*-report.md
+# Vùng làm việc tạm của subagent-driven-development (ledger, brief, report,
+# review package). Chỉ tồn tại trong lúc thực thi plan, không phải sản phẩm.
+.superpowers/
+# Artifact chạy Playwright (screenshot/video/trace khi fail) — không phải sản
+# phẩm, tái tạo được mỗi lần chạy `npm run e2e`.
+e2e/test-results/
+# Artifact session của Playwright MCP (page snapshot, console log) — không phải
+# sản phẩm, tái tạo được khi MCP chạy, không commit.
+.playwright-mcp/
+# Vùng làm việc cục bộ của Claude Code: bản nháp câu trả lời, backup file rule,
+# skill đang thử, và worktree của subagent. Riêng `.claude/worktrees/` KHÔNG
+# phải chỉ để cho gọn: sensor dependency-audit quét mọi package-lock.json trong
+# repo, nên một worktree nằm ở đó làm gate đỏ vì lý do không liên quan gì tới
+# thay đổi đang xét.
+response.md
+.claude/rules/*.backup
+.claude/skills/
+.claude/worktrees/
+
+# Claude Code — cấu hình cá nhân, không commit
+.claude/settings.local.json
+
+# File env THẬT (có secret) — chỉ `*.env.example` được commit. Không có dòng
+# này thì một bản `notion-sync.env` kéo về từ VPS để sửa sẽ nằm ngay trong
+# working tree và rất dễ bị `git add -A` nuốt gọn cùng SESSION_SECRET,
+# GOOGLE_CLIENT_SECRET và mật khẩu Postgres.
+*.env
+!*.env.example
+
+# Cấu hình MCP ở gốc repo — hướng dẫn dùng MCP bảo
+# đặt NOTION_AGENT_KEY (key admin, mở toàn bộ /api/agent/*) vào đây, nên file
+# này rơi vào đúng vết xe của `*.env` ở trên: nằm sẵn trong working tree và bị
+# `git add -A` nuốt gọn. Sensor secret-scan có mẫu `agent-key` cho định dạng
+# `nk:<id>:<64 hex>` (từ 09/2026), nhưng sensor chỉ chạy ở repo này — dòng
+# ignore vẫn là lớp chặn đầu tiên.
+.mcp.json
+
+# Rác do lệnh /copy của Claude Code sinh ra trong thư mục làm việc.
+copy.powershell
+copy.bash
+
+# Prompt bàn giao viết cho MỘT repo khác (vd daemon Flywheel). Để untracked
+# thì sensor secret-scan của `npm run verify` quét phải file lạ và đỏ oan; mà
+# commit vào đây cũng sai chỗ — nội dung nó thuộc về repo kia.
+/prompt.md
+
+# Vùng làm việc của script nhập Notion — ledger tiến trình và bundle trang.
+scripts/nhap-notion/.ledger/
+scripts/nhap-notion/.bundle/
+
+# Level 4: evidence copied by the e2e sensor and the job-local fake SSO keypair.
+e2e-artifacts/
+e2e/.sso/

@@ -1,0 +1,50 @@
+name: approval
+
+on:
+  pull_request:
+    # Gate label harness-spec §7 — tách khỏi verify.yml để gắn/gỡ label không chạy lại
+    # job verify đầy đủ (Postgres, seed, stack e2e, 11 sensor — tới 40 phút).
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+# §7(c): group riêng — chung group với verify.yml thì gắn label huỷ run verify đang chạy.
+concurrency:
+  group: approval-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  approval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # fetch-depth: 0 — harness verify cần đủ lịch sử để diff với base ref.
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      # Chỉ gốc: CLI harness chạy bằng tsx, protected-paths không cần server/ hay mcp/.
+      - run: npm ci
+      # §7(b): protected-paths + MỌI sensor có mayRequireApproval (hiện không có) —
+      # sensor-registry.test.ts khẳng định danh sách này khớp registry. Sensor đỏ không
+      # phải việc của gate (verify.yml đã chặn); crash trước khi ghi report thì step dưới
+      # fail vì thiếu file. Không đặt E2E_REQUIRED: e2e không nằm trong --sensors.
+      - name: Tính humanApprovalRequired
+        run: npm run verify -- --base "origin/${{ github.base_ref }}" --sensors protected-paths --report verification-report.json || true
+      - name: Approval gate (label harness-approved)
+        env:
+          HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'harness-approved') }}
+        run: |
+          if [ ! -f verification-report.json ]; then
+            echo "::error::verify không sinh verification-report.json — không tính được humanApprovalRequired."
+            exit 1
+          fi
+          required="$(jq -r '.humanApprovalRequired' verification-report.json)"
+          echo "humanApprovalRequired=$required · label harness-approved=$HAS_LABEL"
+          if [ "$required" = "true" ] && [ "$HAS_LABEL" != "true" ]; then
+            echo "::error::PR đụng protected paths / cần human approval. Review rồi gắn label 'harness-approved' vào PR — CI sẽ tự chạy lại gate."
+            jq -r '.protectedPathsTouched[]' verification-report.json
+            exit 1
+          fi
+          echo "Gate OK - không cần approval, hoặc PR đã có label harness-approved."

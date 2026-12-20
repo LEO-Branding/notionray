@@ -1,0 +1,37 @@
+{
+	auto_https off
+	admin off
+}
+
+:80 {
+	root * /srv
+	encode gzip
+
+	# The server rate-limits anonymous routes by the LAST X-Forwarded-For entry: overwrite it with the client address.
+	handle /sync* {
+		reverse_proxy server:8788 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+	handle /api/* {
+		reverse_proxy server:8787 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+	# Public page shells carry per-page <title> and Open Graph tags, so the server renders them.
+	handle /p/* {
+		reverse_proxy server:8787 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+
+	handle {
+		# Two mutually exclusive matchers: Caddy orders header routes itself, so overlapping ones could overwrite "immutable".
+		@assets path /assets/*
+		@notassets not path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		header @notassets Cache-Control "no-store"
+		try_files {path} /index.html
+		file_server
+	}
+}

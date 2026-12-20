@@ -1,0 +1,609 @@
+@import './dubTheme.css';
+
+/* Chế độ lồng tiếng (/dubbing): thanh trên cùng thay sidebar, chứa ô link để
+   bắt đầu bản lồng từ mọi màn. */
+.dub-thanh {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 64px;
+  box-sizing: border-box;
+  padding: 0 var(--space-4);
+  background: var(--dub-bg-elevated);
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+
+.dub-thanh-nhan {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.dub-thanh-chu {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.dub-thanh-ten {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dub-thanh-khau-hieu {
+  font-family: var(--dub-font-mono);
+  font-size: 11px;
+  color: var(--dub-text-muted);
+  white-space: nowrap;
+}
+
+.dub-thanh-form {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.dub-thanh-o {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 4px 4px 4px var(--space-3);
+  background: var(--dub-glass);
+  border: 1px solid var(--border);
+  border-radius: var(--dub-radius-pill);
+}
+
+/* Ô nhập tự bỏ outline; vòng focus vẽ quanh cả viên thuốc. */
+.dub-thanh-o:focus-within {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.dub-thanh-url {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.dub-thanh-gui {
+  flex-shrink: 0;
+  padding: var(--space-1) var(--space-3);
+  background: var(--dub-accent);
+  color: var(--dub-accent-ink);
+  border: none;
+  border-radius: var(--dub-radius-pill);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dub-thanh-gui:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.dub-thanh-luu {
+  flex-shrink: 0;
+  padding: var(--space-1) var(--space-3);
+  background: transparent;
+  color: inherit;
+  border: none;
+  border-radius: var(--dub-radius-pill);
+  cursor: pointer;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.dub-thanh-loi {
+  position: absolute;
+  top: 100%;
+  left: var(--space-3);
+  margin: 2px 0 0;
+  font-size: var(--text-caption-size);
+  color: var(--error-text);
+}
+
+.dub-thanh-nut {
+  display: flex;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+.dub-thanh-nut button {
+  background: transparent;
+  border: none;
+  border-radius: var(--dub-radius-pill);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: var(--space-1) var(--space-3);
+  transition: background var(--transition-fast);
+}
+.dub-thanh-nut button:hover {
+  background: var(--bg-hover);
+}
+.dub-thanh-nut button[aria-pressed='true'] {
+  background: #f4f4f5;
+  color: #0a0a0f;
+}
+
+@media (max-width: 767px) {
+  .dub-thanh {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 64px;
+    padding: var(--space-2) var(--space-3);
+    gap: var(--space-2);
+  }
+  .dub-thanh-khau-hieu {
+    display: none;
+  }
+  .dub-thanh-form {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+    margin-bottom: var(--space-3);
+  }
+}
+
+/* <a> không nằm trong ring toàn cục của index.css. */
+.dub-dang-nhap .dub-dang-nhap-nut:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-1);
+}
+
+/* Nút duy nhất của cổng đăng nhập: cùng dáng CTA với .dub-gui. */
+.dub-dang-nhap .dub-dang-nhap-nut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  padding: var(--space-2) var(--space-5);
+  background: var(--dub-accent);
+  color: var(--dub-accent-ink);
+  border-radius: var(--dub-radius-pill);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.dub-dang-nhap .dub-dang-nhap-nut:focus-visible {
+  border-radius: var(--dub-radius-pill);
+}
+
+.dub-dang-nhap,
+.dub-them-video,
+.dub-video-cua-toi {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+}
+
+.dub-dang-nhap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 100vh;
+  justify-content: center;
+  text-align: center;
+}
+
+.dub-dang-nhap-tieu-de,
+.dub-them-video-tieu-de {
+  font-size: var(--text-h2-size);
+  font-weight: var(--text-h2-weight);
+  color: var(--text-h);
+  margin: 0;
+}
+
+.dub-dang-nhap-mo-ta,
+.dub-ghi-chu {
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.dub-them-video {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.dub-truong {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-caption-size);
+  color: var(--text-secondary);
+}
+.dub-truong input,
+.dub-truong select {
+  font: inherit;
+  font-size: var(--text-small-size);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-1);
+  padding: var(--space-2);
+}
+
+.dub-loi {
+  color: var(--error-text);
+  font-size: var(--text-caption-size);
+  margin: 0;
+}
+
+.dub-gui {
+  align-self: flex-start;
+  padding: var(--space-2) var(--space-5);
+  background: var(--dub-accent);
+  color: var(--dub-accent-ink);
+  border: none;
+  border-radius: var(--dub-radius-pill);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dub-gui:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.dub-gui:focus-visible,
+.dub-gui-phu:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+/* Secondary variant of .dub-gui: outlined, same size. */
+.dub-gui-phu {
+  align-self: flex-start;
+  padding: var(--space-2) var(--space-5);
+  background: transparent;
+  color: inherit;
+  border: 1px solid currentColor;
+  border-radius: var(--dub-radius-pill);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dub-video-cua-toi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 1200px;
+}
+.dub-luoi {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.dub-danh-sach {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.dub-video-mo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: transparent;
+  border: none;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  padding: var(--space-2) 0;
+  text-align: left;
+}
+.dub-video-mo:hover .dub-video-ten {
+  text-decoration: underline;
+}
+.dub-video-ten {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dub-video-chip {
+  flex: none;
+  font-size: var(--text-caption-size);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2);
+  padding: 0 var(--space-2);
+  white-space: nowrap;
+}
+.dub-video-chip[data-trang-thai='dang_chay'] {
+  color: var(--warn-text);
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+}
+.dub-video-chip[data-trang-thai='co_long_tieng'] {
+  color: var(--success-text);
+  background: var(--success-bg);
+  border-color: var(--success-border);
+}
+.dub-video-chip[data-trang-thai='long_loi'] {
+  color: var(--error-text);
+  background: var(--error-bg);
+  border-color: var(--error-border);
+}
+
+/* Thẻ video (TheVideo) — token --dub-* chỉ có dưới data-che-do='dub'. */
+.dub-the {
+  display: flex;
+  gap: var(--space-2);
+  background: var(--dub-glass);
+  border: 1px solid var(--dub-border-strong);
+  border-radius: var(--dub-radius-md);
+  box-shadow: var(--dub-shadow-card);
+  padding: var(--space-2);
+}
+.dub-the[data-kieu='the'] {
+  flex-direction: column;
+  background: var(--dub-card);
+}
+.dub-the .dub-video-mo {
+  padding: 0;
+  gap: var(--space-2);
+}
+.dub-the[data-kieu='the'] .dub-video-mo {
+  flex-direction: column;
+  align-items: stretch;
+}
+.dub-the-anh {
+  flex: none;
+  width: 96px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--dub-radius-sm);
+  background: var(--dub-card);
+}
+.dub-the[data-kieu='the'] .dub-the-anh {
+  width: 100%;
+}
+.dub-the-o-nen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+}
+.dub-the-chu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.dub-the-giong {
+  font-size: var(--text-caption-size);
+  color: var(--text-secondary);
+}
+.dub-the-ngay {
+  font-family: var(--dub-font-mono);
+  font-size: var(--text-caption-size);
+  color: var(--text-secondary);
+}
+.dub-the .dub-video-chip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--dub-radius-pill);
+}
+.dub-the .dub-video-chip[data-trang-thai='dang_chay'] {
+  color: var(--dub-accent-light);
+  background: transparent;
+  border-color: var(--dub-accent);
+}
+
+/* Giữ chiều cao từng vạch bằng height (không phải transform) để khi animation
+   tắt dưới reduced motion vẫn thấy 3 vạch lệch nhau, không xẹp. */
+.dub-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10px;
+}
+.dub-eq i {
+  display: block;
+  width: 2px;
+  height: 60%;
+  background: currentColor;
+  border-radius: 1px;
+  transform-origin: bottom;
+  animation: dub-eq 900ms var(--dub-ease) infinite alternate;
+}
+.dub-eq i:nth-child(2) {
+  animation-delay: -300ms;
+  height: 100%;
+}
+.dub-eq i:nth-child(3) {
+  animation-delay: -600ms;
+  height: 40%;
+}
+@keyframes dub-eq {
+  from {
+    transform: scaleY(0.4);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dub-eq i,
+  .dub-thanh-nut button {
+    animation: none;
+    transition: none;
+  }
+}
+
+.dub-eyebrow {
+  margin: 0;
+  font-size: var(--text-caption-size);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: var(--dub-accent-light);
+}
+
+.dub-lien-ket {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: var(--text-caption-size);
+  color: var(--dub-accent-light);
+  cursor: pointer;
+}
+.dub-lien-ket:hover {
+  text-decoration: underline;
+}
+.dub-lien-ket:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Mobile: hàng 1 logo + nav, hàng 2 ô link; 16px chặn iOS tự phóng to
+   khi focus; vùng chạm ≥ 44px. Đặt cuối file để thắng các luật desktop cùng độ đặc hiệu. */
+@media (max-width: 767px) {
+  .dub-thanh-url,
+  .dub-truong input,
+  .dub-truong select {
+    font-size: 16px;
+  }
+  .dub-thanh-url,
+  .dub-truong select {
+    min-height: 44px;
+  }
+  .dub-thanh-gui,
+  .dub-thanh-luu,
+  .dub-thanh-nut button,
+  .dub-gui,
+  .dub-gui-phu,
+  .dub-lien-ket {
+    min-height: 44px;
+  }
+  .dub-lien-ket {
+    min-width: 44px;
+  }
+  .dub-thanh-nut {
+    margin-left: auto;
+  }
+  .dub-thanh-nut button {
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .dub-video-cua-toi {
+    padding: var(--space-3);
+    padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+  }
+
+  .dub-luoi {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  /* Thẻ lưới gập về bố cục hàng: ảnh 120px bên trái, chữ bên phải. */
+  .dub-the[data-kieu='the'] {
+    flex-direction: row;
+  }
+  .dub-the[data-kieu='the'] .dub-video-mo {
+    flex-direction: row;
+    align-items: center;
+  }
+  .dub-the .dub-the-anh,
+  .dub-the[data-kieu='the'] .dub-the-anh {
+    width: 120px;
+  }
+}
+
+/* Header pill voice select, mobile header row and sign-in link. */
+.dub-thanh-giong {
+  max-width: 160px;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+.dub-thanh-giong:focus-visible,
+.dub-thanh-luu:focus-visible,
+.dub-thanh-lui:focus-visible,
+.dub-thanh-dang-nhap:focus-visible,
+.dub-tab-muc:focus-visible,
+.dub-them-video-url:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.dub-thanh-lui,
+.dub-thanh-dang-nhap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-decoration: none;
+}
+.dub-thanh-dt .dub-thanh-tieu-de {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dub-them-video-url {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  background: var(--dub-bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--dub-radius-pill);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+.dub-tab {
+  display: flex;
+}
+.dub-tab-muc {
+  flex: 1;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.dub-tab-muc[aria-current='page'] {
+  font-weight: 600;
+}

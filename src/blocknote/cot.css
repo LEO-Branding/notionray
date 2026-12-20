@@ -1,0 +1,56 @@
+/* Màu thật do decoration đặt bằng `style` nội tuyến (hex tự do, không đặt trước
+   được bằng CSS). Class này chỉ để CSS khác nhắm tới được và để test nhận diện. */
+.cot-cell {
+  transition: background-color 120ms ease;
+}
+
+/* Ô thuộc cột có khai lựa chọn. CỐ Ý KHÔNG vẽ gì vào trong ô — không nút,
+   không mũi tên, không nền riêng: đo bằng tay thấy mọi thứ đặt ở mép
+   phải ô đều che ký tự cuối dòng khi cột hẹp (`elementFromPoint` tại tâm chữ trả
+   về chính cái nút), và người dùng gặp đúng lúc đang gõ. Dấu hiệu duy nhất là
+   hành vi: bấm vào ô thì danh sách bung ra. Class này chỉ để CSS khác nhắm tới
+   được, để test nhận diện, và để mang `aria-haspopup`. */
+
+.cot-chon-popover {
+  position: fixed;
+  z-index: 60; /* cùng bậc .code-lang-popover; dưới modal (1000) */
+  max-height: 15rem;
+  overflow-y: auto;
+  min-width: 10rem;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 2);
+  background: var(--bg);
+  box-shadow: var(--ring-elevated), var(--shadow-overlay);
+}
+
+.cot-chon-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cot-chon-muc {
+  padding: 3px var(--space-2);
+  border-radius: var(--radius);
+  color: var(--text);
+  font: var(--text-caption-size) / 1.5 var(--sans);
+  cursor: pointer;
+}
+
+/* Mục đang là giá trị của ô: đậm + đổi màu chữ, KHÔNG chỉ đổi màu — WCAG 1.4.1
+   cấm màu làm kênh thông tin duy nhất. Cùng cách `.code-lang-option` đã chọn. */
+.cot-chon-muc[aria-selected='true'] {
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+/* Một chỉ báo DUY NHẤT, dùng chung cho cả chuột lẫn bàn phím.
+   KHÔNG khai `:hover` riêng: gộp `:hover` và `.is-active` vào cùng một khai báo
+   KHÔNG hợp nhất chúng — rê chuột lên mục 3 trong khi bàn phím đang ở mục 1 vẫn
+   cho hai dòng cùng sáng, đúng cái bẫy comment cũ định tránh. Thay vào đó
+   `chonMenu.ts` nghe `mouseenter` và dời `.is-active` theo con trỏ chuột, nên
+   chỉ có một con trỏ chọn duy nhất trong menu. */
+.cot-chon-muc.is-active {
+  background: var(--bg-hover);
+}

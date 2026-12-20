@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#191919" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NotionRay</title>
+    <script>
+      // FOUC guard: đặt data-theme TRƯỚC khi CSS/React chạy, nếu không người
+      // chọn theme khác OS sẽ thấy chớp sai màu mỗi lần load. Phải khớp đúng
+      // ngữ nghĩa src/theme/themePreference.ts: key 'notion-test:theme', chỉ
+      // nhận 'light'/'dark', mọi giá trị khác = 'system' = KHÔNG đặt attribute
+      // (ThemeProvider mount sau sẽ tiếp quản, cùng logic nên không giật lại).
+      try {
+        var themePref = localStorage.getItem('notion-test:theme')
+        if (themePref === 'light' || themePref === 'dark') {
+          document.documentElement.setAttribute('data-theme', themePref)
+        }
+      } catch (e) {}
+      // /dubbing luôn tối (D1): ép dark + data-che-do ngay từ đầu, không ghi
+      // theme đã lưu. Phải khớp laCheDoDub (src/components/dubbing/cheDoDub.ts).
+      // Vite substitutes the %…% placeholder; unset keeps the literal text, so only '1' passes.
+      if ('%VITE_NOTIONRAY_DUBBING%' === '1' && (location.pathname === '/dubbing' || location.pathname === '/dubbing/')) {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        document.documentElement.setAttribute('data-che-do', 'dub')
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,393 @@
+/* Always dark, also over the light notes app, so the dub palette is declared here instead of
+   inherited from `:root[data-che-do='dub']`. z-index 80: below the block mini player (85) and the
+   mobile sidebar (95/100). */
+.phat-nen {
+  --bg: #10101a;
+  --text: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --border: rgba(255,255,255,.08);
+  --focus-ring: #7c7c88;
+  --dub-border-strong: rgba(255,255,255,.16);
+  --dub-text-muted: #7c7c88;
+  --dub-accent: #e6c34a;
+  --dub-accent-ink: #2a2000;
+  --dub-radius-md: 12px;
+  --dub-radius-pill: 999px;
+  --dub-shadow-card: 0 1px 0 rgba(255,255,255,.04) inset, 0 8px 32px rgba(0,0,0,.45);
+  --dub-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--phat-nen-day, 0px);
+  z-index: 80;
+  box-sizing: content-box;
+  height: var(--phat-nen-cao, 72px);
+  padding-bottom: env(safe-area-inset-bottom);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-inline: 16px;
+  background: var(--bg);
+  color: var(--text);
+  border-top: 1px solid var(--border);
+}
+
+/* Fixed to the viewport (not the bar) so it sits above the bar's right edge. */
+.phat-nen-o {
+  position: fixed;
+  right: 16px;
+  bottom: calc(var(--phat-nen-cao, 72px) + 12px + var(--phat-nen-sheet-extra, 0px) + var(--phat-nen-day, 0px) + var(--phat-nen-pad, env(safe-area-inset-bottom)));
+  width: var(--phat-nen-o-rong);
+  max-width: calc(100vw - 32px);
+  min-width: 200px;
+  min-height: 200px;
+  background: var(--bg);
+  border: 1px solid var(--dub-border-strong);
+  border-radius: var(--dub-radius-md);
+  box-shadow: var(--dub-shadow-card);
+  overflow: hidden;
+}
+
+.phat-nen-video {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  min-height: 200px;
+  background: #000;
+}
+
+/* `Player` hands the IFrame API a <div> that the API replaces with an <iframe>. */
+.phat-nen-video :is(.youtube-player-nen, .youtube-player-host, iframe) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Subtitle and collapse button share one strip under the video: the button never covers the player (D6). */
+.phat-nen-chan {
+  display: flex;
+  align-items: center;
+}
+
+.phat-nen-phu-de {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 12px;
+  min-height: 2.6em;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.phat-nen-thongtin {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 0 1 220px;
+}
+
+.phat-nen-tieu-de {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.phat-nen-giong {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.phat-nen-dieu-khien {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.phat-nen-tien-do {
+  flex: 1 1 auto;
+  min-width: 80px;
+  accent-color: var(--dub-accent);
+}
+
+.phat-nen-thoi-gian {
+  font-family: var(--dub-font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.phat-nen-am-luong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.phat-nen-am-luong input {
+  width: 96px;
+  accent-color: var(--dub-accent);
+}
+
+.phat-nen-hanh-dong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The Xem | Nghe group makes the action row ~120px wider; on tablets (768-1023px, desktop layout)
+   the time text then overlaps "Tiếng gốc". The text stays in the DOM so the slider keeps its name. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .phat-nen-am-luong-ten {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* Hiding the label is not enough at 768-820px: let the seek slider give up its 80px floor so the
+     time text and the volume slider never overlap. */
+  .phat-nen-tien-do {
+    min-width: 24px;
+  }
+}
+
+.phat-nen-nut {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--dub-border-strong);
+  border-radius: var(--dub-radius-pill);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.phat-nen-nut:hover:not(:disabled) {
+  background: rgba(255, 255, 255, .07);
+}
+
+.phat-nen-nut:disabled {
+  color: var(--dub-text-muted);
+  cursor: not-allowed;
+}
+
+.phat-nen-bam-nghe {
+  background: var(--dub-accent);
+  border-color: var(--dub-accent);
+  color: var(--dub-accent-ink);
+  font-weight: 600;
+}
+
+.phat-nen :is(button, input):focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+:root[data-phat-nen='bat'] .app-shell {
+  padding-bottom: calc(var(--phat-nen-cao, 72px) + env(safe-area-inset-bottom));
+}
+
+/* The sidebar is `100vh` and sticky, so the shell padding never reaches its last items ("Thùng rác"):
+   the scroll area gets its own clearance. The mobile drawer sits above the bar (z 100), so it is harmless there. */
+:root[data-phat-nen='bat'] .sidebar-scroll {
+  padding-bottom: calc(var(--phat-nen-cao, 72px) + env(safe-area-inset-bottom) + var(--space-2));
+}
+
+/* Single source for the tile size: the tile and the clearance below derive from it, so a narrower
+   viewport only overrides `--phat-nen-o-rong`. 56px = subtitle (2 clamped lines + padding) + border;
+   the video box never drops under 200px tall, so the height uses the larger of the two. */
+:root[data-phat-nen='bat'] {
+  --phat-nen-cao: 72px;
+  --phat-nen-sheet-extra: 0px;
+  --phat-nen-o-rong: 360px;
+  --phat-nen-o-cao: calc(max(200px, var(--phat-nen-o-rong) * 9 / 16) + 56px);
+}
+
+/* Lift the floating layers that sit at the bottom-right ABOVE the tile (stacking alone would not
+   help: the mini player is z 85 and the toast 1000, both over the bar's z 80), so the tile is
+   never covered while playing. */
+:root[data-phat-nen='bat'] .toast-host,
+:root[data-phat-nen='bat'] .youtube-hop[data-noi='true'] {
+  bottom: calc(var(--phat-nen-cao) + 12px + var(--phat-nen-sheet-extra) + var(--phat-nen-o-cao) + var(--space-4) + var(--phat-nen-day, 0px) + var(--phat-nen-pad, env(safe-area-inset-bottom)));
+}
+
+/* Nghe, desktop: the tile shrinks to the 200px square; the height clearance is unchanged
+   (max(200, 200 * 9 / 16) + 56 = 256). */
+:root[data-phat-nen='bat'][data-phat-nen-che-do='nghe'] {
+  --phat-nen-o-rong: 200px;
+}
+
+.phat-nen[data-che-do='nghe'] .phat-nen-video {
+  aspect-ratio: 1 / 1;
+  width: 200px;
+  min-height: 200px;
+}
+
+.phat-nen-phu-de-thanh {
+  padding: 0;
+  min-height: 0;
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+
+.phat-nen-che-do {
+  display: inline-flex;
+  border: 1px solid var(--dub-border-strong);
+  border-radius: var(--dub-radius-pill);
+}
+
+/* No overflow:hidden on the group: it would clip the outset focus ring of the buttons. */
+.phat-nen-che-do button:first-child {
+  border-radius: 999px 0 0 999px;
+}
+
+.phat-nen-che-do button:last-child {
+  border-radius: 0 999px 999px 0;
+}
+
+.phat-nen-che-do button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.phat-nen-che-do button[aria-pressed='true'] {
+  background: rgba(255, 255, 255, .12);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.phat-nen-che-do button:not([aria-pressed='true']):hover {
+  background: rgba(255, 255, 255, .07);
+  color: var(--text);
+}
+
+.phat-nen-thu-gon {
+  flex: 0 0 auto;
+  margin-right: 8px;
+}
+
+.phat-nen-loi-am {
+  color: #fca5a5;
+}
+
+.phat-nen-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  box-sizing: content-box;
+  height: 148px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 767px) {
+  /* Sheet (3 rows of 44px + 2 gaps + padding) pushes the tile and the lifted layers up while open. */
+  :root[data-phat-nen='bat'] {
+    --phat-nen-cao: 64px;
+    --phat-nen-o-rong: min(360px, calc(100vw - 16px));
+  }
+
+  :root[data-phat-nen-sheet='mo'] {
+    --phat-nen-sheet-extra: calc(172px + env(safe-area-inset-bottom));
+  }
+
+  .phat-nen {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .phat-nen-o {
+    right: 8px;
+    max-width: none;
+  }
+
+  .phat-nen-thongtin {
+    flex: 1 1 auto;
+  }
+
+  .phat-nen-nut {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* Nghe, phone: must repeat the desktop Nghe selector (0,3,0) and come after it, or its 200px wins.
+     98px = 96px (the `.phat-nen-chan` height below; 3 lines of 18px x 1.35 + 16px padding need ~89px)
+     + 2px tile border. Keep in sync with that height. */
+  :root[data-phat-nen='bat'][data-phat-nen-che-do='nghe'] {
+    --phat-nen-o-rong: min(360px, calc(100vw - 16px));
+    --phat-nen-o-cao: calc(200px + 98px);
+  }
+
+  .phat-nen[data-che-do='nghe'] .phat-nen-o {
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+  }
+
+  .phat-nen[data-che-do='nghe'] .phat-nen-video {
+    margin-inline: auto;
+  }
+
+  .phat-nen[data-che-do='nghe'] .phat-nen-chan {
+    height: 96px;
+  }
+
+  .phat-nen[data-che-do='nghe'] .phat-nen-phu-de {
+    font-size: 18px;
+    line-height: 1.35;
+    -webkit-line-clamp: 3;
+  }
+
+  /* An inset outline instead of a border keeps the group at exactly 44px (the sheet row height)
+     while each button keeps a 44px hit area. */
+  .phat-nen-che-do {
+    border: 0;
+    outline: 1px solid var(--dub-border-strong);
+    outline-offset: -1px;
+  }
+
+  .phat-nen-che-do button {
+    min-height: 44px;
+  }
+
+  .phat-nen-sheet input[type='range'] {
+    min-height: 44px;
+  }
+
+  .phat-nen-sheet .phat-nen-dieu-khien,
+  .phat-nen-sheet .phat-nen-am-luong,
+  .phat-nen-sheet .phat-nen-hanh-dong {
+    height: 44px;
+  }
+
+  .phat-nen-sheet .phat-nen-am-luong input {
+    flex: 1 1 auto;
+    width: auto;
+  }
+}

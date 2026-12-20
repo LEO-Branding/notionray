@@ -1,0 +1,388 @@
+/* Style of the `prompt` block — the display/edit card for one prompt in
+   Kho prompt. Own file for the same reason as youtube.css: style of ONE
+   group of blocks, not a shared colour mapping.
+
+   Loaded from src/components/Editor.tsx like the other block stylesheets —
+   a CONSTRAINT, not a habit: see the docblock on youtube.css and at the
+   import site itself in Editor.tsx (schema.ts sits in the tsc program
+   compiled by tsconfig.scripts.json; a CSS import there breaks
+   `npm run typecheck` with TS2882).
+
+   No :focus-visible rule for input/select/textarea/button below: they all
+   already get the global 1px --focus-ring ring from index.css
+   (`button/input/select/textarea:focus-visible`) — a copy here would only
+   create another offset that can drift, exactly the warning in youtube.css's
+   docblock. `.prompt-anh-khung` is the one exception: it is a plain <a>, and
+   that global rule does not cover anchors (same gap `.page-public-badge` in
+   App.css fills), so it needs its own rule below. */
+
+.prompt-the {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2);
+  background: var(--bg);
+  color: var(--text);
+  margin: var(--space-2) 0;
+}
+
+/* No `aspect-ratio`: the thumbnail keeps the ratio of the real image. A
+   fixed 16/9 frame with `object-fit: cover` would crop every 1:1 and 9:16
+   template of the leo-studio library in half.
+   `max-height` is what stops a very tall image from pushing the card apart. */
+.prompt-anh-khung {
+  flex: 0 0 160px;
+  align-self: flex-start;
+  border-radius: var(--radius-1);
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+}
+
+/* Global ring (index.css) does not cover <a> — declared here, same token. */
+.prompt-anh-khung:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.prompt-anh {
+  width: 100%;
+  height: auto;
+  max-height: 320px;
+  object-fit: contain;
+  display: block;
+}
+
+/* Card drawn by a `promptluoi` grid instead of by itself (see `anTheoLuoi` in
+   PromptBlockUI.tsx). The block's own row has to collapse too, otherwise 528
+   hidden cards leave 528 empty lines; `:has` is the only selector that can
+   reach the BlockNote wrapper from the card. */
+.prompt-the-an {
+  display: none;
+}
+
+/* `.react-renderer` is the layer tiptap inserts for every block built with
+   `createReactBlockSpec` (same as publicPage.css's docTag rules); the gate in
+   luoiCss.test.tsx checks this chain against the real BlockNote DOM. */
+.bn-block-outer:has(> .bn-block > .react-renderer > .bn-block-content > .prompt-the-an) {
+  display: none;
+}
+
+.prompt-than {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.prompt-dau {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.prompt-tieu-de {
+  font-weight: 600;
+}
+
+.prompt-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.prompt-chip {
+  font-size: 11px;
+  line-height: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--code-bg);
+  color: var(--text-secondary);
+}
+
+/* Type chip (Ảnh/Video/Chat): light yellow on the card background, the same
+   STATUS role as --accent-bar in the sidebar (the global focus ring is a
+   separate role). Mixed light via color-mix instead
+   of a new token since this is the ONLY place that needs this shade. */
+.prompt-chip-loai {
+  background: color-mix(in srgb, var(--accent-bar) 35%, var(--bg));
+  color: var(--accent-text);
+}
+
+/* Sits on top of arbitrary thumbnails in the grid, so it needs an opaque,
+   high-contrast background rather than the translucent default chip. */
+.prompt-chip-mo-hinh {
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.prompt-noi-dung {
+  white-space: pre-wrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.prompt-noi-dung[data-bung] {
+  display: block;
+  -webkit-line-clamp: unset;
+}
+
+.prompt-xem-them {
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: var(--text-small-size);
+}
+
+.prompt-sua-tieu-de,
+.prompt-sua-prompt,
+.prompt-sua-anh-url {
+  width: 100%;
+  font: inherit;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: inherit;
+}
+
+.prompt-sua-tieu-de {
+  flex: 1 1 200px;
+  font-weight: 600;
+}
+
+/* Locked fields of a card whose `source` did not parse (see `khoa` in
+   PromptBlockUI.tsx); the a11y gate is blind to opacity, so the cursor and
+   the notice above carry the state too. */
+.prompt-sua-tieu-de:disabled,
+.prompt-sua-prompt:disabled,
+.prompt-sua-anh-url:disabled,
+.prompt-chip-loai:disabled,
+.prompt-sua-anh-file:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.prompt-sua-anh {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+/* Hint for the Ctrl+V path; the paste handler sits on the whole row. */
+.prompt-dan-goi-y {
+  font-size: var(--text-small-size);
+  color: var(--text-secondary);
+}
+
+.prompt-sua-anh-file {
+  font: inherit;
+  font-size: var(--text-small-size);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* Card whose `source` did not parse: the raw text stays visible so the person
+   can copy it out, and the note says the edit fields are inert (see
+   `nguonHong` in PromptBlockUI.tsx). */
+.prompt-nguon-hong {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-small-size);
+  color: var(--status-err);
+}
+
+.prompt-nguon-hong pre {
+  margin: 0;
+  padding: var(--space-1);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  border-radius: var(--radius-1);
+  background: var(--code-bg);
+  color: var(--text-secondary);
+}
+
+/* Same role as `.youtube-loi`: a transient upload-failure message, scoped to
+   the image row instead of stealing the "Gửi tới" button's label slot. */
+.prompt-loi-anh {
+  width: 100%;
+  font-size: var(--text-small-size);
+  color: var(--status-err);
+}
+
+.prompt-hanh-dong {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.prompt-nut {
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-1);
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.prompt-nut:hover {
+  background: var(--bg-hover);
+}
+
+.prompt-gui-cum {
+  position: relative;
+  display: inline-flex;
+}
+
+.prompt-nut-chinh {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.prompt-nut-mui-ten {
+  border-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  padding: 4px 6px;
+}
+
+/* Send-target popover — same floating layer as `.youtube-hop[data-noi='true']`,
+   sharing the --shadow-overlay token. */
+.prompt-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 5;
+  margin: 2px 0 0;
+  padding: 4px;
+  list-style: none;
+  min-width: 140px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-1);
+  background: var(--bg);
+  box-shadow: var(--shadow-overlay);
+}
+
+.prompt-menu[data-huong='len'] {
+  top: auto;
+  bottom: 100%;
+  margin: 0 0 2px;
+}
+
+.prompt-menu button {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.prompt-menu button:hover {
+  background: var(--bg-hover);
+}
+
+@media (max-width: 600px) {
+  .prompt-the {
+    flex-direction: column;
+  }
+  .prompt-anh-khung {
+    flex-basis: auto;
+    width: 100%;
+  }
+  .prompt-anh {
+    max-height: 60vh;
+  }
+}
+
+/* Paste hint (HuongDanDan.tsx). Above the detail dialog (z 60), which it can
+   be opened from. */
+.prompt-huong-dan-nen {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3);
+  background: rgb(0 0 0 / 35%);
+}
+
+.prompt-huong-dan {
+  width: min(380px, 100%);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2);
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: var(--shadow-overlay);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.prompt-huong-dan-tieu-de {
+  margin: 0 0 var(--space-1);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.prompt-huong-dan p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.prompt-huong-dan kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--code-bg);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.prompt-huong-dan-nut {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+}
+
+.prompt-nut-mo {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+/* `.prompt-nut:hover` outranks the rule above and would paint the hover
+   background under --bg-coloured text, blanking the label. */
+.prompt-nut-mo:hover {
+  background: color-mix(in srgb, var(--text) 85%, var(--bg));
+}
