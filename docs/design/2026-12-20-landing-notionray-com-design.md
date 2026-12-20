@@ -57,7 +57,7 @@ Both languages share this outline. Section `id`s are the same in both files, so 
 4. **Why NotionRay** (`#why`): the four README points (your data stays with you, self-host in one command, built for AI agents, open source).
 5. **Features** (`#features`): the eight README feature cards, as a responsive grid.
 6. **How it compares** (`#compare`): the README comparison table, with one row reworded (section 5), followed by the non-affiliation sentence (section 5).
-7. **Get started** (`#self-host`): three short blocks — try it in the browser (a link to the app; the README's clone-and-`npm run dev` steps are for contributors and stay in the README), self-host with Docker (the two commands from the README, then a link to the full guide), connect an AI agent (link to `mcp/README.md` and `docs/agent-api.md`).
+7. **Get started** (`#self-host`): three short blocks — try it in the browser (a link to the app, saying that pages stay in the browser and that only sync and sharing need sign-in; the README's clone-and-`npm run dev` steps are for contributors and stay in the README), self-host with Docker (the two commands from the README, then a link to the full guide), connect an AI agent (link to `mcp/README.md` and `docs/agent-api.md`).
 8. **Roadmap** (`#roadmap`): the README roadmap list.
 9. **Footer**: licences (AGPL-3.0-only for the app and server, MIT for the MCP server, both linked), links to Issues, `CONTRIBUTING.md`, `SECURITY.md`, the copyright line from the README, and the non-affiliation sentence again. The `/vi/` page links the Vietnamese variants wherever the repository has one: `docs/self-hosting.vi.md`, `mcp/README.vi.md`, `docs/agent-api.vi.md`, `CONTRIBUTING.vi.md`, `SECURITY.vi.md`.
 
@@ -168,7 +168,7 @@ None of these is done by the pull request. Each needs the owner's go-ahead.
 6. Set the repository's "Website" field to `https://notionray.com`.
 7. Once the domain serves the site: a small follow-up pull request ticks "Project website" on the roadmap in `README.md` and `README.vi.md` and links `https://notionray.com`. Ticking it earlier would make the README claim something that is not live yet.
 
-Order with the app move: the site goes live on the custom domain only once `https://app.notionray.com` serves the app, otherwise the primary button leads nowhere. The preview URL can be reviewed before that.
+Order with the app move: the site goes live on the custom domain only while `https://app.notionray.com` serves the app, otherwise the primary button leads nowhere. That condition is met: the app is live there.
 
 ## 10. Implementation outline
 
@@ -186,7 +186,6 @@ One pull request, `feat(site):`:
 | Risk | Mitigation |
 | --- | --- |
 | The name contains "Notion", a trademark of Notion Labs, Inc. | The site uses "Notion" only to describe what NotionRay is an alternative to, carries the non-affiliation sentence twice, and borrows no Notion trade dress (section 5). Whether the product name itself is a risk is outside this spec. |
-| What an anonymous visitor sees at `app.notionray.com` depends on how that instance is configured (local-only use, or a sign-in wall). | The button label stays "Open the app" only if a first-time visitor can use the app without an account. If the instance requires sign-in, the label becomes "Sign in to the app" and the "Try it in the browser" block points at self-hosting instead. The owner confirms which before launch. |
 | Site copy drifts from the README. | Sync rule in section 5, stated in `CONTRIBUTING.md`; reviewers see both in one diff because they live in one repository. |
 | Pages behaviour changes or is retired in favour of Workers. | The output is a plain static folder with a `_headers` file, which Workers static assets also reads; moving is a hosting change (D3). |
 | `demo.gif` (about 450 KB) slows the page. | It is below the fold and lazy-loaded; the first screen uses the 1600×1000 PNG. Converting it to a muted looping video is a possible later improvement, not part of this work. |
