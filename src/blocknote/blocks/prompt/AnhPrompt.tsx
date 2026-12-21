@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { t } from '../../../i18n/dich'
+import { giaiUrlTep } from '../../../lib/giaiUrlTep'
 
 /**
  * Thumbnail at its TRUE ratio, the leo-studio trick (`OptimizedImage.tsx`):
@@ -27,7 +28,7 @@ export function AnhPrompt({ anh, anhMo, alt }: { anh: string; anhMo: string; alt
       <img
         className="prompt-anh-don"
         data-testid="prompt-anh"
-        src={anh}
+        src={giaiUrlTep(anh)}
         alt={alt}
         loading="lazy"
         decoding="async"
@@ -37,12 +38,12 @@ export function AnhPrompt({ anh, anhMo, alt }: { anh: string; anhMo: string; alt
   }
   return (
     <span className="prompt-anh-lop">
-      <img className="prompt-anh-mo" src={anhMo} alt="" aria-hidden="true" />
+      <img className="prompt-anh-mo" src={giaiUrlTep(anhMo)} alt="" aria-hidden="true" />
       <img
         className="prompt-anh-that"
         data-testid="prompt-anh"
         data-tai={daTai ? '1' : undefined}
-        src={anh}
+        src={giaiUrlTep(anh)}
         alt={alt}
         loading="lazy"
         decoding="async"

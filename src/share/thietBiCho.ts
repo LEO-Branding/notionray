@@ -1,4 +1,6 @@
 export const THAM_SO_THIET_BI = 'thietBi'
+/** Set by the mobile app when it opens the approval page, so the page words itself for the app and links back to it. */
+export const THAM_SO_TU_APP = 'tuApp'
 export const KHOA_THIET_BI_CHO = 'notion-test:thiet-bi-cho'
 /** Mirrors server/src/thietBi.ts USER_CODE_RE (unambiguous alphabet, XXXX-XXXX). */
 export const USER_CODE_RE = /^[A-HJ-KM-NP-Z2-9]{4}-[A-HJ-KM-NP-Z2-9]{4}$/
@@ -7,6 +9,10 @@ export const TUOI_MA_MS = 10 * 60 * 1000
 export function docMaThietBiTuUrl(search: string): string | null {
   const code = new URLSearchParams(search).get(THAM_SO_THIET_BI)
   return code !== null && USER_CODE_RE.test(code) ? code : null
+}
+
+export function docTuAppTuUrl(search: string): boolean {
+  return new URLSearchParams(search).get(THAM_SO_TU_APP) === '1'
 }
 
 /**
@@ -21,8 +27,9 @@ export function thamSoThietBiSai(search: string): boolean {
 
 export function goThamSoThietBi(): void {
   const url = new URL(window.location.href)
-  if (!url.searchParams.has(THAM_SO_THIET_BI)) return
+  if (!url.searchParams.has(THAM_SO_THIET_BI) && !url.searchParams.has(THAM_SO_TU_APP)) return
   url.searchParams.delete(THAM_SO_THIET_BI)
+  url.searchParams.delete(THAM_SO_TU_APP)
   history.replaceState(null, '', url)
 }
 
@@ -31,9 +38,9 @@ export function goThamSoThietBi(): void {
 // `false` when `setItem` throws (Safari private mode): the caller must warn
 // NOW, while the code is still in memory — after the SSO round-trip there is
 // nothing left to warn about.
-export function ghiMaThietBiCho(code: string, luc = Date.now()): boolean {
+export function ghiMaThietBiCho(code: string, luc = Date.now(), tuApp = false): boolean {
   try {
-    sessionStorage.setItem(KHOA_THIET_BI_CHO, JSON.stringify({ code, luc }))
+    sessionStorage.setItem(KHOA_THIET_BI_CHO, JSON.stringify({ code, luc, tuApp }))
     return true
   } catch {
     return false
@@ -41,7 +48,7 @@ export function ghiMaThietBiCho(code: string, luc = Date.now()): boolean {
 }
 
 export type KetQuaBanGhiThietBiCho =
-  | { trangThai: 'co'; code: string }
+  | { trangThai: 'co'; code: string; tuApp: boolean }
   | { trangThai: 'khong-co' }
   | { trangThai: 'het-han-hoac-hong' }
 
@@ -60,9 +67,9 @@ export function docBanGhiThietBiCho(now = Date.now()): KetQuaBanGhiThietBiCho {
   }
   if (raw === null) return { trangThai: 'khong-co' }
   try {
-    const p = JSON.parse(raw) as { code?: unknown; luc?: unknown }
+    const p = JSON.parse(raw) as { code?: unknown; luc?: unknown; tuApp?: unknown }
     if (typeof p.code === 'string' && USER_CODE_RE.test(p.code) && typeof p.luc === 'number' && now - p.luc <= TUOI_MA_MS) {
-      return { trangThai: 'co', code: p.code }
+      return { trangThai: 'co', code: p.code, tuApp: p.tuApp === true }
     }
   } catch { /* corrupt → same branch as expired */ }
   xoaMaThietBiCho()

@@ -12,11 +12,11 @@ import SyncSection from './SyncSection'
 // file đó) CHÍNH ĐỂ mock được ở đây — jsdom ném nếu gọi navigate thật.
 vi.mock('../sync/reloadApp', () => ({ reloadApp: vi.fn() }))
 
-function setup(laAdmin?: boolean) {
+function setup() {
   return render(
     <Tooltip.Provider delayDuration={0}>
       <AppStoreProvider>
-        <SyncSection onMoQuanLyKey={() => {}} onMoQuanLyAudio={() => {}} laAdmin={laAdmin} />
+        <SyncSection onMoQuanLyKey={() => {}} onMoQuanLyAudio={() => {}} />
         <ToastHost onUndoDelete={() => {}} />
       </AppStoreProvider>
     </Tooltip.Provider>,
@@ -77,18 +77,51 @@ describe('SyncSection', () => {
     expect(screen.queryByTestId('sync-login-link')).toBeNull()
   })
 
-  // SSO — server đã chặn `/api/keys*` cho user thường (403), đây là
-  // lớp UI: không cho user thường thấy một nút dẫn tới màn sẽ toàn lỗi 403.
-  it('b2. laAdmin=false (mặc định, kể cả khi App chưa tải xong /api/me) → KHÔNG có nút "Quản lý key"', () => {
+  // Server chỉ đòi bearer hợp lệ ở `/api/keys*` và gói mọi thao tác trong key của chính
+  // người gọi: người dùng thường cũng cần thu hồi key của điện thoại/máy khác.
+  it('b2. mọi người dùng đã đăng nhập (không cần admin) đều có nút "Quản lý key"', async () => {
     updateSyncSettings({ apiKey: 'nk:leo:x' })
+    const onMoQuanLyKey = vi.fn()
+    render(
+      <Tooltip.Provider delayDuration={0}>
+        <AppStoreProvider>
+          <SyncSection onMoQuanLyKey={onMoQuanLyKey} onMoQuanLyAudio={() => {}} />
+        </AppStoreProvider>
+      </Tooltip.Provider>,
+    )
+    await userEvent.click(screen.getByTestId('sync-manage-keys-button'))
+    expect(onMoQuanLyKey).toHaveBeenCalledTimes(1)
+  })
+
+  it('b3. chưa đăng nhập → không có nút "Quản lý key"', () => {
+    vi.stubEnv('VITE_NOTIONRAY_PLUGINS', '')
     setup()
     expect(screen.queryByTestId('sync-manage-keys-button')).toBeNull()
   })
+})
 
-  it('b3. laAdmin=true → CÓ nút "Quản lý key"', () => {
-    updateSyncSettings({ apiKey: 'nk:leo:x' })
-    setup(true)
-    expect(screen.getByTestId('sync-manage-keys-button')).not.toBeNull()
+describe('SyncSection — vỏ app native', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    history.replaceState(null, '', '/')
+    vi.stubEnv('VITE_NOTIONRAY_PLUGINS', '')
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  it('native, chưa có key → ô gốc server và ô dán key', async () => {
+    vi.stubGlobal('Capacitor', { isNativePlatform: () => true, getPlatform: () => 'android' })
+    setup()
+    expect(await screen.findByTestId('goc-server')).toBeInTheDocument()
+    expect(screen.getByTestId('dan-key')).toBeInTheDocument()
+  })
+
+  it('không native → đúng nhánh cũ, không có ô gốc server', () => {
+    setup()
+    expect(screen.getByTestId('dan-key')).toBeInTheDocument()
+    expect(screen.queryByTestId('goc-server')).toBeNull()
   })
 })
 
@@ -152,7 +185,7 @@ describe('SyncSection — quản lý audio lồng tiếng', () => {
     render(
       <Tooltip.Provider delayDuration={0}>
         <AppStoreProvider>
-          <SyncSection onMoQuanLyKey={() => {}} onMoQuanLyAudio={onMoQuanLyAudio} laAdmin={false} />
+          <SyncSection onMoQuanLyKey={() => {}} onMoQuanLyAudio={onMoQuanLyAudio} />
           <ToastHost onUndoDelete={() => {}} />
         </AppStoreProvider>
       </Tooltip.Provider>,

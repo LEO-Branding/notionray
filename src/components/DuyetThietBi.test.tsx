@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Tooltip from '@radix-ui/react-tooltip'
 import { AppStoreProvider } from '../store/AppStoreProvider'
 import { updateSyncSettings } from '../sync/syncStore'
+import { t } from '../i18n'
 import { KHOA_THIET_BI_CHO } from '../share/thietBiCho'
 import ToastHost from './ToastHost'
 import DuyetThietBi from './DuyetThietBi'
@@ -103,7 +104,7 @@ describe('DuyetThietBi', () => {
   })
   it.each([
     [401, 'không còn hiệu lực'],
-    [403, 'quản trị viên'],
+    [403, 'Không duyệt được'],
     [404, 'hết hạn'],
     [409, 'đã được duyệt'],
     [500, 'Không duyệt được'],
@@ -117,9 +118,9 @@ describe('DuyetThietBi', () => {
     await waitFor(() => expect(screen.getByText(new RegExp(doan))).toBeInTheDocument())
     expect(screen.getByTestId('thiet-bi-dialog')).toBeInTheDocument()
   })
-  // 401 = the admin's OWN key (the Bearer on this call) was revoked: the toast
+  // 401 = the signed-in user's OWN key (the Bearer on this call) was revoked: the toast
   // must say "log in again", not the generic "Không duyệt được (HTTP 401)" —
-  // unlike 403/404/409 in the it.each above.
+  // unlike 404/409 in the it.each above.
   it('mất mạng (fetch reject) → toast "kiểm tra mạng", dialog vẫn mở', async () => {
     updateSyncSettings({ apiKey: 'nk:leo:abc' })
     history.replaceState(null, '', '/?thietBi=ABCD-2345')
@@ -142,6 +143,49 @@ describe('DuyetThietBi', () => {
     await waitFor(() => expect(screen.getByText(/Đã cấp key cho máy/)).toBeInTheDocument())
     expect(screen.queryByTestId('thiet-bi-dialog')).toBeNull()
     expect(sessionStorage.getItem(KHOA_THIET_BI_CHO)).toBeNull()
+  })
+  describe('mở từ app điện thoại (tuApp=1)', () => {
+    beforeEach(() => updateSyncSettings({ apiKey: 'nk:leo:abc' }))
+    it('URL tuApp=1 → lời văn của app, không nhắc notionray-mcp login', () => {
+      history.replaceState(null, '', '/?thietBi=ABCD-2345&tuApp=1')
+      setup()
+      expect(screen.getByRole('heading')).toHaveTextContent(t('dongBo.duyet.app.tieuDe'))
+      expect(screen.getByText(t('dongBo.duyet.app.mayNhanKey'))).toBeInTheDocument()
+      expect(screen.queryByText(t('dongBo.duyet.mayNhanKey'))).toBeNull()
+      expect(screen.getByTestId('thiet-bi-dialog')).not.toHaveTextContent('notionray-mcp login')
+      expect(window.location.search).toBe('')
+    })
+    it('duyệt xong (200) thì dialog mở, có link thiet-bi-mo-app về notionray://login', async () => {
+      history.replaceState(null, '', '/?thietBi=ABCD-2345&tuApp=1')
+      vi.stubGlobal('fetch', fetchGia({ 'POST /api/device/approve': () => jsonRes(200, { ok: true, label: 'NotionRay-Android' }) }))
+      setup()
+      await userEvent.type(screen.getByTestId('thiet-bi-xac-nhan'), '2345')
+      await userEvent.click(screen.getByTestId('thiet-bi-cho-phep'))
+      const link = await screen.findByTestId('thiet-bi-mo-app')
+      expect(link).toHaveAttribute('href', 'notionray://login')
+      expect(screen.getByTestId('thiet-bi-dialog')).toBeInTheDocument()
+      // Câu "đã duyệt" hiện đúng một lần: trong dialog, không lặp lại thành toast.
+      await new Promise((r) => setTimeout(r, 0))
+      expect(screen.getAllByText(t('dongBo.duyet.app.daCapKey'))).toHaveLength(1)
+      await userEvent.click(screen.getByTestId('thiet-bi-dong'))
+      expect(screen.queryByTestId('thiet-bi-dialog')).toBeNull()
+      expect(sessionStorage.getItem(KHOA_THIET_BI_CHO)).toBeNull()
+    })
+    it('bản ghi sessionStorage có tuApp: true (sau SSO) → cùng lời văn của app', () => {
+      sessionStorage.setItem(KHOA_THIET_BI_CHO, JSON.stringify({ code: 'ABCD-2345', luc: Date.now(), tuApp: true }))
+      setup()
+      expect(screen.getByRole('heading')).toHaveTextContent(t('dongBo.duyet.app.tieuDe'))
+    })
+    it('không có tuApp → lời văn cũ và dialog đóng sau khi duyệt', async () => {
+      history.replaceState(null, '', '/?thietBi=ABCD-2345')
+      vi.stubGlobal('fetch', fetchGia({ 'POST /api/device/approve': () => jsonRes(200, { ok: true, label: 'MCP' }) }))
+      setup()
+      expect(screen.getByRole('heading')).toHaveTextContent(t('dongBo.duyet.tieuDe'))
+      await userEvent.type(screen.getByTestId('thiet-bi-xac-nhan'), '2345')
+      await userEvent.click(screen.getByTestId('thiet-bi-cho-phep'))
+      await waitFor(() => expect(screen.queryByTestId('thiet-bi-dialog')).toBeNull())
+      expect(screen.queryByTestId('thiet-bi-mo-app')).toBeNull()
+    })
   })
   describe('gõ lại 4 ký tự cuối trước khi Cho phép', () => {
     beforeEach(() => {

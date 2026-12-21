@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, ty
 import type { ReactCustomBlockRenderProps } from '@blocknote/react'
 import type { PromptBlockConfig } from '../../schema'
 import { isSafeBlockUrl } from '../../../lib/safeUrl'
+import { giaiUrlTep } from '../../../lib/giaiUrlTep'
 import { t } from '../../../i18n/dich'
 import { CAC_LOAI, docPrompt, docPromptAnToan, ghiPrompt, NHAN_LOAI, type LoaiPrompt, type PromptModel } from './promptModel'
 import { ChepGui } from './ChepGui'
@@ -160,12 +161,12 @@ export default function PromptBlockUI({
       {coAnh && (
         <a
           className="prompt-anh-khung"
-          href={model.anh}
+          href={giaiUrlTep(model.anh)}
           target="_blank"
           rel="noopener noreferrer"
-          style={model.anhMo ? { backgroundImage: nenAnhMo(model.anhMo) } : undefined}
+          style={model.anhMo ? { backgroundImage: nenAnhMo(giaiUrlTep(model.anhMo)) } : undefined}
         >
-          <img className="prompt-anh" data-testid="prompt-anh" src={model.anh} alt={model.tieuDe} loading="lazy" decoding="async" />
+          <img className="prompt-anh" data-testid="prompt-anh" src={giaiUrlTep(model.anh)} alt={model.tieuDe} loading="lazy" decoding="async" />
         </a>
       )}
       <div className="prompt-than">

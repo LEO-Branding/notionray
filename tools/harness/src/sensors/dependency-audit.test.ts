@@ -108,12 +108,13 @@ describe('dependencyAuditSensor', () => {
     expect(out.summary).toContain('high=1')
   })
 
-  it('gốc pass + server offline NGOÀI CI → skipped, KHÔNG pass (pass nghĩa là đã quét đủ cả ba)', async () => {
+  it('gốc pass + server offline NGOÀI CI → skipped, KHÔNG pass (pass nghĩa là đã quét đủ cả bốn)', async () => {
     const out = await dependencyAuditSensor({ ciMode: false }).run(
       ctxTheoCwd({
         '.': { stdout: FIXTURE_SACH },
         server: { stdout: '', stderr: 'getaddrinfo ENOTFOUND registry.npmjs.org', exitCode: 1 },
         mcp: { stdout: FIXTURE_SACH },
+        mobile: { stdout: FIXTURE_SACH },
       }),
     )
     expect(out.status).toBe('skipped')
@@ -125,13 +126,14 @@ describe('dependencyAuditSensor', () => {
         '.': { stdout: FIXTURE_SACH },
         server: { stdout: '', stderr: 'getaddrinfo ENOTFOUND registry.npmjs.org', exitCode: 1 },
         mcp: { stdout: FIXTURE_SACH },
+        mobile: { stdout: FIXTURE_SACH },
       }),
     )
     expect(out.status).toBe('fail')
   })
 
-  it('ba lượt chạy đúng: gốc, server/ và mcp/ với --omit=dev (chống "phủ giả": nhiều lượt cùng quét gốc)', async () => {
-    // Không có ca này thì một lần refactor vô ý biến ba lượt thành nhiều lần quét
+  it('bốn lượt chạy đúng: gốc, server/, mcp/ và mobile/ với --omit=dev (chống "phủ giả": nhiều lượt cùng quét gốc)', async () => {
+    // Không có ca này thì một lần refactor vô ý biến các lượt thành nhiều lần quét
     // gốc và mọi thứ vẫn xanh — đúng kiểu mù mà PR này sinh ra để chữa.
     const goi: { args: string[]; cwd: string | undefined }[] = []
     const ctx: SensorContext = {
@@ -147,15 +149,15 @@ describe('dependencyAuditSensor', () => {
       { args: ['audit', '--json'], cwd: undefined },
       { args: ['audit', '--json', '--omit=dev'], cwd: 'server' },
       { args: ['audit', '--json', '--omit=dev'], cwd: 'mcp' },
+      { args: ['audit', '--json', '--omit=dev'], cwd: 'mobile' },
     ])
   })
 })
 
-// Tài liệu verify khẳng định "ba workspace này [gốc + server +
-// mcp] là toàn bộ lockfile của repo" — nhưng trước test này không gì giữ
-// khẳng định đó đúng theo thời gian. Nếu ai đó thêm một package con mới
-// (lockfile thứ tư) mà quên khai vào WORKSPACES trong dependency-audit.ts,
-// gate sẽ âm thầm không quét nó — test này glob toàn repo để bắt đúng ca đó.
+// WORKSPACES phải là toàn bộ lockfile của repo (gốc, server, mcp, mobile).
+// Nếu ai đó thêm một package con mới (lockfile mới) mà quên khai vào
+// WORKSPACES trong dependency-audit.ts, gate sẽ âm thầm không quét nó — test
+// này glob toàn repo để bắt đúng ca đó.
 describe('WORKSPACES khớp với danh sách lockfile thật của repo (chống drift)', () => {
   it('mọi package-lock.json trong repo (trừ node_modules) đều được WORKSPACES khai báo', () => {
     const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')

@@ -9,7 +9,8 @@ import { thongDiepHetPhien } from '../sync/loiHttp'
 import { t, type KhoaDich } from '../i18n'
 import { layDangNhap } from '../plugins/dangKy'
 import DangNhapBangKey from './DangNhapBangKey'
-import { docBanGhiThietBiCho, docMaThietBiTuUrl, ghiMaThietBiCho, goThamSoThietBi, thamSoThietBiSai, xoaMaThietBiCho } from '../share/thietBiCho'
+import { LINK_VE_APP } from '../mobile/dangNhapThietBi'
+import { docBanGhiThietBiCho, docMaThietBiTuUrl, docTuAppTuUrl, ghiMaThietBiCho, goThamSoThietBi, thamSoThietBiSai, xoaMaThietBiCho } from '../share/thietBiCho'
 
 /**
  * The three "no code to show" paths each get their own toast: without one the
@@ -46,29 +47,32 @@ type LyDoLoiMoDau = keyof typeof KHOA_LOI_MO_DAU
 export default function DuyetThietBi() {
   const dangNhap = layDangNhap()
   const dispatch = useAppDispatch()
-  const [{ code: codeMoDau, loiMoDau }] = useState<{ code: string | null; loiMoDau: LyDoLoiMoDau | null }>(() => {
+  const [{ code: codeMoDau, tuApp, loiMoDau }] = useState<{ code: string | null; tuApp: boolean; loiMoDau: LyDoLoiMoDau | null }>(() => {
     // Read + strip synchronously in the initializer so StrictMode's double
     // effect cannot see the param twice.
     const tuUrl = docMaThietBiTuUrl(window.location.search)
+    const tuApp = docTuAppTuUrl(window.location.search)
     const thamSoSai = tuUrl === null && thamSoThietBiSai(window.location.search)
     goThamSoThietBi()
     if (tuUrl !== null) {
       // Safari private mode: `setItem` throws, so the record will not survive
       // the SSO round-trip — warn NOW while the code is still in memory (the
       // dialog still opens this time); there is no later chance to say it.
-      const ghiDuoc = ghiMaThietBiCho(tuUrl)
-      return { code: tuUrl, loiMoDau: ghiDuoc ? null : 'khong-ghi-duoc' }
+      const ghiDuoc = ghiMaThietBiCho(tuUrl, undefined, tuApp)
+      return { code: tuUrl, tuApp, loiMoDau: ghiDuoc ? null : 'khong-ghi-duoc' }
     }
-    if (thamSoSai) return { code: null, loiMoDau: 'sai-dinh-dang' }
+    if (thamSoSai) return { code: null, tuApp: false, loiMoDau: 'sai-dinh-dang' }
     const banGhi = docBanGhiThietBiCho()
-    if (banGhi.trangThai === 'co') return { code: banGhi.code, loiMoDau: null }
-    return { code: null, loiMoDau: banGhi.trangThai === 'het-han-hoac-hong' ? 'het-han-hoac-hong' : null }
+    if (banGhi.trangThai === 'co') return { code: banGhi.code, tuApp: banGhi.tuApp, loiMoDau: null }
+    return { code: null, tuApp: false, loiMoDau: banGhi.trangThai === 'het-han-hoac-hong' ? 'het-han-hoac-hong' : null }
   })
   const [code, setCode] = useState(codeMoDau)
   const [dangGui, setDangGui] = useState(false)
+  // In the app flow the dialog outlives the approval: it is where the link back to the app lives.
+  const [daDuyet, setDaDuyet] = useState(false)
   // An attacker can run `login` on their own machine and send
-  // the code link to an admin — retyping the last 4 chars is the guard that a
-  // reflex click on "Cho phép" doesn't hand out a key for a code the admin
+  // the code link to any signed-in user — retyping the last 4 chars is the guard that a
+  // reflex click on "Cho phép" doesn't hand out a key for a code the user
   // never actually saw on their own terminal.
   const [xacNhan, setXacNhan] = useState('')
   const daDangNhap = readSyncSettings().apiKey !== null
@@ -106,15 +110,20 @@ export default function DuyetThietBi() {
           const b = (await res.json()) as { label?: unknown }
           if (typeof b.label === 'string') nhan = b.label
         } catch { /* 2xx with a bad body — the server already wrote, still a success */ }
+        if (tuApp) {
+          // No toast: the dialog itself says it, next to the link back to the app.
+          xoaMaThietBiCho()
+          setDaDuyet(true)
+          return
+        }
         toast(t('dongBo.duyet.daCapKey', { nhan }), 'success')
         dong()
         return
       }
-      // 401 means the ADMIN'S OWN key (the Bearer on this call) was revoked,
+      // 401 means the signed-in user's OWN key (the Bearer on this call) was revoked,
       // not that the device code is wrong — same wording as every other 401
       // from fetchCoKey (sync/loiHttp.ts): re-login with the SSO provider.
       if (res.status === 401) toast(thongDiepHetPhien(), 'error')
-      else if (res.status === 403) toast(t('dongBo.duyet.loi403'), 'error')
       else if (res.status === 404) toast(t('dongBo.duyet.loi404'), 'error')
       else if (res.status === 409) toast(t('dongBo.duyet.loi409'), 'error')
       else toast(t('dongBo.duyet.loiKhac', { status: res.status }), 'error')
@@ -123,7 +132,7 @@ export default function DuyetThietBi() {
     } finally {
       setDangGui(false)
     }
-  }, [code, dong, toast])
+  }, [code, dong, toast, tuApp])
 
   if (code === null) return null
   const khopXacNhan = xacNhan.trim().toUpperCase() === code.slice(-4)
@@ -144,16 +153,28 @@ export default function DuyetThietBi() {
         >
           <div className="trash-header">
             <Dialog.Title asChild>
-              <h3 className="trash-title">{t('dongBo.duyet.tieuDe')}</h3>
+              <h3 className="trash-title">{t(tuApp ? 'dongBo.duyet.app.tieuDe' : 'dongBo.duyet.tieuDe')}</h3>
             </Dialog.Title>
           </div>
-          <p className="trash-hint">{t('dongBo.duyet.maTrungKhop')} <strong data-testid="thiet-bi-ma">{code}</strong></p>
-          <p className="trash-hint">{t('dongBo.duyet.chiBamKhi')} <code>notionray-mcp login</code> {t('dongBo.duyet.sauLenh')}</p>
-          {daDangNhap ? (
+          <p className="trash-hint">{t(tuApp ? 'dongBo.duyet.app.maTrungKhop' : 'dongBo.duyet.maTrungKhop')} <strong data-testid="thiet-bi-ma">{code}</strong></p>
+          {tuApp ? (
+            <p className="trash-hint">{t('dongBo.duyet.app.chiBamKhi')}</p>
+          ) : (
+            <p className="trash-hint">{t('dongBo.duyet.chiBamKhi')} <code>notionray-mcp login</code> {t('dongBo.duyet.sauLenh')}</p>
+          )}
+          {daDuyet ? (
             <>
-              <p className="trash-hint">{t('dongBo.duyet.mayNhanKey')}</p>
+              <p className="trash-hint">{t('dongBo.duyet.app.daCapKey')}</p>
+              <div className="api-key-create">
+                <a href={LINK_VE_APP} className="data-button" data-testid="thiet-bi-mo-app">{t('dongBo.duyet.app.moApp')}</a>
+                <button type="button" data-testid="thiet-bi-dong" onClick={dong}>{t('dongBo.duyet.app.dong')}</button>
+              </div>
+            </>
+          ) : daDangNhap ? (
+            <>
+              <p className="trash-hint">{t(tuApp ? 'dongBo.duyet.app.mayNhanKey' : 'dongBo.duyet.mayNhanKey')}</p>
               <p className="trash-hint">
-                {t('dongBo.duyet.goLai')}
+                {t(tuApp ? 'dongBo.duyet.app.goLai' : 'dongBo.duyet.goLai')}
               </p>
               <label className="sr-only" htmlFor="thiet-bi-xac-nhan-input">{t('dongBo.duyet.nhanGoLai')}</label>
               <div className="api-key-create">

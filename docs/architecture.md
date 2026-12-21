@@ -14,7 +14,7 @@ A map of how NotionRay fits together, for people who self-host it or build again
                                                                     PostgreSQL
 ```
 
-- **Client**: Vite, React 18, TypeScript and the BlockNote editor. Every REST/WebSocket call builds its URL through `src/lib/gocServer.ts` (same origin by default; `VITE_SERVER_URL` for an app served from a different origin). URLs already stored in documents, such as `/api/files/<id>`, stay relative to the page origin.
+- **Client**: Vite, React 18, TypeScript and the BlockNote editor. Every REST/WebSocket call builds its URL through `src/lib/gocServer.ts` (same origin by default; `VITE_SERVER_URL` for an app served from a different origin). URLs already stored in documents, such as `/api/files/<id>`, stay relative to the page origin. The Android/iOS shell (Capacitor) is in `mobile/`, with its web-side code in `src/mobile/`; see [Mobile app](mobile.md).
 - **Server**: one Node 22 process with two listeners, both bound to `BIND_HOST` (default `127.0.0.1`). You put a reverse proxy in front that sends `/api/*` and `/p/*` to the REST port and `/sync` (WebSocket) to the collaboration port.
 - **Database**: PostgreSQL 16 holds documents, API keys, uploaded files, snapshots, shared links and tasks.
 

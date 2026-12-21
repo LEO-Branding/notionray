@@ -4,6 +4,7 @@ import {
   USER_CODE_RE,
   docBanGhiThietBiCho,
   docMaThietBiTuUrl,
+  docTuAppTuUrl,
   ghiMaThietBiCho,
   goThamSoThietBi,
   thamSoThietBiSai,
@@ -35,6 +36,19 @@ describe('goThamSoThietBi', () => {
     history.replaceState(null, '', '/?page=p1&thietBi=ABCD-2345')
     goThamSoThietBi()
     expect(window.location.search).toBe('?page=p1')
+  })
+  it('strips tuApp together with thietBi', () => {
+    history.replaceState(null, '', '/?page=p1&thietBi=ABCD-2345&tuApp=1')
+    goThamSoThietBi()
+    expect(window.location.search).toBe('?page=p1')
+  })
+})
+
+describe('docTuAppTuUrl', () => {
+  it('true only for tuApp=1', () => {
+    expect(docTuAppTuUrl('?thietBi=ABCD-2345&tuApp=1')).toBe(true)
+    expect(docTuAppTuUrl('?tuApp=0')).toBe(false)
+    expect(docTuAppTuUrl('?thietBi=ABCD-2345')).toBe(false)
   })
 })
 
@@ -68,6 +82,14 @@ describe('docBanGhiThietBiCho', () => {
   it('no record at all → khong-co, nothing to clear', () => {
     expect(docBanGhiThietBiCho()).toEqual({ trangThai: 'khong-co' })
   })
+  it('tuApp round-trips through the record; an older record without it reads false', () => {
+    ghiMaThietBiCho('ABCD-2345', 1_000, true)
+    expect(docBanGhiThietBiCho(2_000)).toEqual({ trangThai: 'co', code: 'ABCD-2345', tuApp: true })
+    ghiMaThietBiCho('ABCD-2345', 1_000)
+    expect(docBanGhiThietBiCho(2_000)).toEqual({ trangThai: 'co', code: 'ABCD-2345', tuApp: false })
+    sessionStorage.setItem(KHOA_THIET_BI_CHO, JSON.stringify({ code: 'ABCD-2345', luc: 1_000 }))
+    expect(docBanGhiThietBiCho(2_000)).toEqual({ trangThai: 'co', code: 'ABCD-2345', tuApp: false })
+  })
   it('xoaMaThietBiCho clears a valid record → khong-co', () => {
     ghiMaThietBiCho('ABCD-2345')
     xoaMaThietBiCho()
@@ -75,7 +97,7 @@ describe('docBanGhiThietBiCho', () => {
   })
   it('valid record within TTL → co + code', () => {
     ghiMaThietBiCho('ABCD-2345', 1_000)
-    expect(docBanGhiThietBiCho(1_000 + 9 * 60 * 1000)).toEqual({ trangThai: 'co', code: 'ABCD-2345' })
+    expect(docBanGhiThietBiCho(1_000 + 9 * 60 * 1000)).toEqual({ trangThai: 'co', code: 'ABCD-2345', tuApp: false })
   })
   // Distinct from "khong-co": DuyetThietBi toasts "expired" for this one
   // instead of staying silent as if no code had ever existed.

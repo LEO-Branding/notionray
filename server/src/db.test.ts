@@ -643,7 +643,7 @@ describe.skipIf(!url)('db (Postgres thật)', () => {
       expect(await db.duyetThietBiCho('ABCD-EFGH', 'nk:leo:abc', 'k1', 'leo', 'MCP pc1 2026-09-19', t0)).toBe(true)
       expect(await db.duyetThietBiCho('ABCD-EFGH', 'nk:leo:xyz', 'k2', 'leo', 'MCP pc1 2026-09-19', t0)).toBe(false)
       expect(await db.docThietBiCho('ABCD-EFGH', t0)).toMatchObject({ daDuyet: true })
-      expect(await db.layKeyThietBiCho('h1', t0)).toEqual({ trangThai: 'san_sang', key: 'nk:leo:abc', label: 'MCP pc1 2026-09-19' })
+      expect(await db.layKeyThietBiCho('h1', t0)).toEqual({ trangThai: 'san_sang', key: 'nk:leo:abc', label: 'MCP pc1 2026-09-19', id: 'k1' })
       // Second poll: the row is still there (not deleted) but the key is gone —
       // the caller can tell the user WHICH key to revoke.
       expect(await db.layKeyThietBiCho('h1', t0)).toEqual({ trangThai: 'da-giao', label: 'MCP pc1 2026-09-19' })
@@ -667,7 +667,7 @@ describe.skipIf(!url)('db (Postgres thật)', () => {
       const truocHetHan = new Date(hetHan.getTime() - 1000)
       expect(await db.duyetThietBiCho('ABCD-EFGH', 'nk:leo:abc', 'k1', 'leo', 'l', truocHetHan)).toBe(true)
       const sauHetHan = new Date(hetHan.getTime() + 30_000)
-      expect(await db.layKeyThietBiCho('h1', sauHetHan)).toEqual({ trangThai: 'san_sang', key: 'nk:leo:abc', label: 'l' })
+      expect(await db.layKeyThietBiCho('h1', sauHetHan)).toEqual({ trangThai: 'san_sang', key: 'nk:leo:abc', label: 'l', id: 'k1' })
       // ... but not beyond the grace: the sweep still reclaims the row.
       const sauGiaHan = new Date(truocHetHan.getTime() + GIA_HAN_DUYET_MS + 1)
       expect(await db.layKeyThietBiCho('h1', sauGiaHan)).toEqual({ trangThai: 'khong-thay' })

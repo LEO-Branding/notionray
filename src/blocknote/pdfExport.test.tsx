@@ -1,5 +1,5 @@
 import { inflateSync } from 'node:zlib'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   codeBlockElement,
   codeFenceElement,
@@ -353,6 +353,17 @@ describe('resolvePdfAssetUrl', () => {
     await expect(resolvePdfAssetUrl('/api/files/abc')).resolves.toBe(
       new URL('/api/files/abc', window.location.origin).href,
     )
+  })
+
+  it('khác origin: /api/files/... giải ra gốc server', async () => {
+    vi.stubEnv('VITE_SERVER_URL', 'https://api.example.com')
+    try {
+      await expect(resolvePdfAssetUrl('/api/files/abc')).resolves.toBe(
+        'https://api.example.com/api/files/abc',
+      )
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 
   it('URL protocol-relative (//host/x) KHÔNG được coi là nội bộ — đi qua corsproxy như URL ngoài', async () => {

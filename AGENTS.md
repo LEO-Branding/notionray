@@ -45,6 +45,7 @@ NotionRay is a Notion-style notes app (Vite + React 18 + TypeScript). User data 
 - [Agent API](docs/agent-api.md) — read when creating/reading/editing pages from an AI agent over HTTP/MCP.
 - [Plugins](docs/plugins.md) — read when adding or changing a login plugin.
 - [Dubbing worker](docs/dubbing-worker.md) — read when working on the optional dubbing feature or its external worker.
+- [Mobile app](docs/mobile.md) — read before touching `mobile/` or `src/mobile/`.
 - [Contributing](CONTRIBUTING.md) — read before opening a pull request.
 - [Design docs](docs/design/README.md) — read before changing an area that has a design doc; add one for larger changes.
 - [Behaviour scenarios](docs/agent/review-scenarios.md) — read when adding or changing an end-to-end scenario.

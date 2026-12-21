@@ -4,7 +4,13 @@ import { gocCongKhaiTheoCay, hrefCongKhaiTheoCay } from '../utils/pageTree'
 import { listPublicLinks } from '../share/publicLinksApi'
 import type { PhamVi } from '../share/phamVi'
 import { duongDanCongKhai } from '../public/publicSlug'
+import { hrefCongKhai } from '../lib/gocServer'
 import { readSyncSettings } from '../sync/syncStore'
+
+// Href ra `<a>` ở sidebar: server khác origin thì cần đủ gốc server.
+function mapHref(m: Map<string, string>): Map<string, string> {
+  return new Map([...m].map(([id, h]) => [id, hrefCongKhai(h)]))
+}
 
 export function useLinkCongKhai(pages: PageMeta[]) {
   // pageId → slug của link công khai. Nạp MỘT lần lúc mount: SharePopover cần
@@ -134,7 +140,7 @@ export function useLinkCongKhai(pages: PageMeta[]) {
       const slug = publicSlugs.get(id)
       if (slug !== undefined) out.set(id, duongDanCongKhai(slug))
     }
-    return out
+    return mapHref(out)
   }, [pages, publicSlugs, formIds, riengIds])
   // Đường dẫn cho badge riêng — cùng công thức, đổi vai hai tập; form riêng chỉ
   // phủ chính nó như form công khai.
@@ -146,7 +152,7 @@ export function useLinkCongKhai(pages: PageMeta[]) {
       const slug = publicSlugs.get(id)
       if (slug !== undefined) out.set(id, duongDanCongKhai(slug))
     }
-    return out
+    return mapHref(out)
   }, [pages, publicSlugs, formIds, riengIds, idCongKhaiThat])
   return {
     publicSlugs,

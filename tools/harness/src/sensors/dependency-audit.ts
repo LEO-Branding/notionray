@@ -50,10 +50,13 @@ interface Workspace {
 }
 
 /**
- * The repo has exactly THREE lockfiles: root, `server/` and `mcp/`
+ * The repo has exactly FOUR lockfiles: root, `server/`, `mcp/` and `mobile/`
  * (tools/harness shares the root one). `dependency-audit.test.ts` globs the
- * whole repo to pin this — a fourth lockfile not listed here turns that test
- * red.
+ * whole repo to pin this — a lockfile not listed here turns that test red.
+ *
+ * `mobile/` holds the Capacitor shell; its `dependencies` (core, plugins,
+ * native platforms, CLI) are what ship in the app, so `--omit=dev` loses
+ * nothing there.
  *
  * `--omit=dev` applies to `server/` AND `mcp/`: the trade-off is that the dev
  * deps of those two workspaces only ever run on the CI runner (`npm ci
@@ -71,6 +74,7 @@ export const WORKSPACES: Workspace[] = [
   { ten: "gốc", cwd: undefined, args: ["audit", "--json"] },
   { ten: "server", cwd: "server", args: ["audit", "--json", "--omit=dev"] },
   { ten: "mcp", cwd: "mcp", args: ["audit", "--json", "--omit=dev"] },
+  { ten: "mobile", cwd: "mobile", args: ["audit", "--json", "--omit=dev"] },
 ];
 
 interface KetQuaLuot {

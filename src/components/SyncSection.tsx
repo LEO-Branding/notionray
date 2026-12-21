@@ -1,5 +1,5 @@
 import { urlServer } from '../lib/gocServer'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useAppDispatch } from '../store/AppStoreProvider'
 import { createId } from '../utils/id'
 import { clearApiKey, readSyncSettings } from '../sync/syncStore'
@@ -10,6 +10,7 @@ import { xoaCacheNguoiDung } from '../sync/nguoiDungStore'
 import { t } from '../i18n'
 import { layDangNhap } from '../plugins/dangKy'
 import DangNhapBangKey from './DangNhapBangKey'
+import { laVoNative } from '../lib/voNative'
 import { dubbingBat } from './dubbing/cheDoDub'
 
 interface SyncSectionProps {
@@ -17,25 +18,19 @@ interface SyncSectionProps {
    *  modal mount ở cấp App (cùng nếp SearchModal/TrashModal). */
   onMoQuanLyKey: () => void
   /** Mở `QuanLyAudioModal` — liệt kê/xoá audio lồng tiếng của CHÍNH người
-   *  dùng đang đăng nhập (khác `onMoQuanLyKey`, vốn chỉ admin thấy). Cùng lý
-   *  do mount ở cấp App: modal sống ở đó, giống ApiKeyModal. */
+   *  dùng đang đăng nhập. Cùng lý do mount ở cấp App: modal sống ở đó, giống
+   *  ApiKeyModal. */
   onMoQuanLyAudio: () => void
-  /**
-   * SSO — user thường không được quản lý key (server đã chặn, đây là lớp UI
-   * ẩn nút). Optional + mặc định ẩn (không phải `false`
-   * tường minh): App chưa tải xong `/api/me` (hoặc caller không truyền)
-   * thì coi như chưa chắc là admin — ẩn khi chưa chắc, giống `laAdmin` ở
-   * Main.tsx.
-   */
-  laAdmin?: boolean
 }
+
+const DangNhapApp = lazy(() => import('../mobile/DangNhapApp'))
 
 /**
  * Khu "Sync" trong popover sidebar — đăng nhập qua nhà cung cấp SSO và tạo API
  * key cho máy này. CHỈ UI: lượt quay về `?sso=` xử lý ở `SsoExchange.tsx`
  * (mount cố định ở App) vì popover này thường ĐÓNG lúc quay về.
  */
-function SyncSection({ onMoQuanLyKey, onMoQuanLyAudio, laAdmin = false }: SyncSectionProps) {
+function SyncSection({ onMoQuanLyKey, onMoQuanLyAudio }: SyncSectionProps) {
   const dangNhap = layDangNhap()
   const dispatch = useAppDispatch()
   const [daCoKey, setDaCoKey] = useState(() => readSyncSettings().apiKey !== null)
@@ -122,16 +117,15 @@ function SyncSection({ onMoQuanLyKey, onMoQuanLyAudio, laAdmin = false }: SyncSe
               {t('dongBo.quanLyAudio')}
             </button>
           )}
-          {laAdmin && (
-            <button
-              type="button"
-              data-testid="sync-manage-keys-button"
-              className="data-button"
-              onClick={onMoQuanLyKey}
-            >
-              {t('dongBo.quanLyKey')}
-            </button>
-          )}
+          {/* Mọi người dùng đã đăng nhập: /api/keys* chỉ đòi bearer và chỉ chạm key của chính họ. */}
+          <button
+            type="button"
+            data-testid="sync-manage-keys-button"
+            className="data-button"
+            onClick={onMoQuanLyKey}
+          >
+            {t('dongBo.quanLyKey')}
+          </button>
           <button
             type="button"
             data-testid="sync-disable-button"
@@ -150,6 +144,10 @@ function SyncSection({ onMoQuanLyKey, onMoQuanLyAudio, laAdmin = false }: SyncSe
         >
           {t('dongBo.dangNhapLeo', { ten: dangNhap.ten })}
         </a>
+      ) : laVoNative() ? (
+        <Suspense fallback={null}>
+          <DangNhapApp />
+        </Suspense>
       ) : (
         <DangNhapBangKey />
       )}

@@ -25,7 +25,7 @@ export const HUONG_DAN_LAY_KEY = [
   'There is no key for NotionRay MCP yet.',
   'Fast way: run `notionray-mcp login --url <your NotionRay server URL>` — it opens the browser, click "Allow"; the key is saved to ~/.notionray/agent-key. The MCP also needs NOTION_AGENT_URL (the same URL).',
   'Manual way: sign in to your NotionRay server → sidebar "Sync" → "Manage keys"',
-  '→ enter a name, then "Create new key" (the key is shown only once, copy it right away). Only admin accounts have this button.',
+  '→ enter a name, then "Create new key" (the key is shown only once, copy it right away).',
   'Or: sidebar "Sync" → "Copy this device\'s key".',
   'Only accounts with the admin role can call /api/agent/* — regular accounts get 403 forbidden on every tool.',
   'Put it in the MCP config (env NOTION_AGENT_KEY), do NOT commit it to the repo.',
@@ -43,7 +43,7 @@ const loi503BundleLech = (lyDo: string): string =>
 /** Gắn vào thân lỗi 401. `HUONG_DAN_LAY_KEY` chỉ in khi THIẾU key; key sai
  *  hoặc đã bị thu hồi thì mọi tool trả `{status:401,error:"unauthorized"}` trần
  *  — bất đối xứng với 403 (`CHUNG_403_ADMIN`). Cùng một chỗ chữa. */
-export const HUONG_DAN_401 = 'NOTION_AGENT_KEY is wrong or has been revoked — every tool will fail the same way, do not try other tools. Fastest fix: run `notionray-mcp login --url <your NotionRay server URL>` again (it overwrites the key in ~/.notionray/agent-key). Manual fix: ask the user to create a new key under Sync → Manage keys in the sidebar (admin account), then set the NOTION_AGENT_KEY env again and restart the MCP.'
+export const HUONG_DAN_401 = 'NOTION_AGENT_KEY is wrong or has been revoked — every tool will fail the same way, do not try other tools. Fastest fix: run `notionray-mcp login --url <your NotionRay server URL>` again (it overwrites the key in ~/.notionray/agent-key). Manual fix: ask the user to create a new key under Sync → Manage keys in the sidebar (signed in as an admin account, since /api/agent/* is admin-only), then set the NOTION_AGENT_KEY env again and restart the MCP.'
 
 /** Hạn chờ một lượt gọi HTTP. Thấp hơn hạn mặc định của client MCP (60s) để
  *  lượt treo kịp trả lỗi ĐÚNG HÌNH DẠNG trước khi client tự huỷ. */

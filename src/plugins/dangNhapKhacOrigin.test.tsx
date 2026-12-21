@@ -20,6 +20,7 @@ vi.mock('../sync/reloadApp', () => ({ reloadApp: vi.fn() }))
 
 afterEach(() => {
   vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
   localStorage.clear()
   sessionStorage.clear()
   history.replaceState(null, '', '/')
@@ -65,6 +66,15 @@ describe('đăng nhập chuyển hướng khi server khác origin', () => {
     expect(layTenDangNhap()).toBe('id.example.com')
     render(<Tooltip.Provider><AppStoreProvider><SyncSection onMoQuanLyKey={() => {}} onMoQuanLyAudio={() => {}} /></AppStoreProvider></Tooltip.Provider>)
     expect(screen.getByTestId('dan-key')).toBeInTheDocument()
+    expect(screen.queryByTestId('sync-login-link')).toBeNull()
+  })
+
+  it('vỏ app native, chưa đặt gốc server: không link chuyển hướng, SyncSection hiện ô gốc server', async () => {
+    cungOrigin()
+    vi.stubGlobal('Capacitor', { isNativePlatform: () => true, getPlatform: () => 'android' })
+    expect(layDangNhap()).toBeNull()
+    render(<Tooltip.Provider><AppStoreProvider><SyncSection onMoQuanLyKey={() => {}} onMoQuanLyAudio={() => {}} /></AppStoreProvider></Tooltip.Provider>)
+    expect(await screen.findByTestId('goc-server')).toBeInTheDocument()
     expect(screen.queryByTestId('sync-login-link')).toBeNull()
   })
 

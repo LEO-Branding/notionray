@@ -56,7 +56,7 @@ describe('khu Sync ở tiếng Anh', () => {
 
   it('đã bật sync: nút bằng tiếng Anh', () => {
     updateSyncSettings({ apiKey: 'nk:leo:abc', apiKeyId: 'id1' })
-    const { container } = dung(<SyncSection onMoQuanLyKey={() => {}} onMoQuanLyAudio={() => {}} laAdmin />)
+    const { container } = dung(<SyncSection onMoQuanLyKey={() => {}} onMoQuanLyAudio={() => {}} />)
     expect(screen.getByText('Sync: on')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Turn off sync on this device' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Manage keys' })).toBeInTheDocument()

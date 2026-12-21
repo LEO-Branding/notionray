@@ -887,7 +887,6 @@ function AppContent() {
                 <SyncSection
                   onMoQuanLyKey={() => setApiKeyOpen(true)}
                   onMoQuanLyAudio={() => setAudioOpen(true)}
-                  laAdmin={nguoiDung?.role === 'admin'}
                 />
                 <ConnectionIndicator />
               </SidebarTool>
