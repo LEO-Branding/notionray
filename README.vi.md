@@ -184,9 +184,11 @@ Các module tuỳ chọn bật bằng biến môi trường, theo cặp server v
 - [x] API HTTP cho agent và MCP server
 - [x] Giao diện tiếng Anh và tiếng Việt
 - [x] Tự host bằng Docker Compose
-- [ ] App Android và iOS (vỏ Capacitor bọc web app)
-- [ ] Bản phát hành có tag và image container
-- [ ] Website dự án
+- [x] Website dự án tại [notionray.com](https://notionray.com)
+- [x] Bản phát hành có tag, bắt đầu từ [v0.1.0](https://github.com/LEO-Branding/notionray/releases/tag/v0.1.0)
+- [x] Vỏ Android và iOS (Capacitor) bọc web app, build được từ mã nguồn
+- [ ] App Android và iOS trên kho ứng dụng
+- [ ] Phát hành image container
 
 Ý tưởng và báo lỗi xin gửi ở [Issues](https://github.com/LEO-Branding/notionray/issues).
 

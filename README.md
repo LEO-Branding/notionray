@@ -184,9 +184,11 @@ Optional modules are switched on with environment variables, in pairs for the se
 - [x] Agent HTTP API and MCP server
 - [x] English and Vietnamese UI
 - [x] Docker Compose self-hosting
-- [ ] Android and iOS apps (Capacitor shell around the web app)
-- [ ] Tagged releases and published container images
-- [ ] Project website
+- [x] Project website at [notionray.com](https://notionray.com)
+- [x] Tagged releases, starting with [v0.1.0](https://github.com/LEO-Branding/notionray/releases/tag/v0.1.0)
+- [x] Android and iOS shell (Capacitor) around the web app, buildable from source
+- [ ] Android and iOS apps in the app stores
+- [ ] Published container images
 
 Ideas and bug reports are welcome in [Issues](https://github.com/LEO-Branding/notionray/issues).
 
