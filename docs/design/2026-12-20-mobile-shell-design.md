@@ -95,18 +95,19 @@ Flow (the key travels only in the poll response, over HTTPS, never in a URL):
    CLI, and after approval it shows an **Open the app** link to `notionray://login` instead of closing.
    The `tuApp` mark is kept in the same sessionStorage record as the code, so it survives the SSO
    round-trip.
-4. Meanwhile the app polls `POST /api/device/poll` every 2 s (429 or a failed request = keep waiting;
+4. Meanwhile the app polls `POST /api/device/poll` every 2 s (429, 408, 5xx or a failed request = keep waiting;
    404/410 = stop and show the server's message; expiry clamped to 15 min). The attempt lives in a
    module-level session, so closing the Sync popover does not cancel it; only Cancel does. `appUrlOpen` with the `notionray:` scheme and
-   `resume` trigger an immediate poll and close the in-app browser.
-5. On `san_sang` the app stores the key (`apiKeyId` stays null, as with a pasted key) and reloads. The
+   `resume` trigger an immediate poll.
+5. On `san_sang` the app stores the key and its id from the poll response (`apiKeyId`, so Disable sync
+   revokes the key on the server) and reloads. The
    in-app browser is closed on every final result.
 
 Any app can register `notionray://`. A hijacked link only opens the wrong app; it carries nothing to
 steal. Paste-a-key stays available under the device-login button as a fallback.
 
 **Server change (owner-approved 2026-12-20):** `POST /api/device/approve` no longer requires the admin
-role, only a valid key. The key is minted for the approving user's own account. `POST /api/keys`
+role, only a valid key, and it shares the per-IP limit of `start`/`poll`. The key is minted for the approving user's own account. `POST /api/keys`
 already lets any user mint a key for themselves, so this gives no new access. What grows is the
 phishing surface ("approve my code" sent to a victim), which the retype-4-characters step already
 guards. The 20-key cap and the rotation rule stay the same. Because every user can now hold device
