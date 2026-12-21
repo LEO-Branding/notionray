@@ -79,6 +79,15 @@ section{padding:5rem 0;scroll-margin-top:4rem}
 .tk h3{color:#f3f4f6}
 .tk .chip{background:var(--y);color:#191919}
 .tk code{color:#e6c34a}
+.spot{display:grid;gap:3.5rem}
+.row{display:grid;gap:1.5rem;align-items:center}
+.art{margin:0;border-radius:18px;overflow:hidden;background:#191919;border:1px solid var(--ln);box-shadow:var(--sh),0 30px 60px -30px rgba(32,32,32,.35)}
+.art img{width:100%;aspect-ratio:3/2;object-fit:cover}
+.txt h3{font-size:clamp(1.5rem,1.2rem + 1vw,2rem);font-weight:800;letter-spacing:-.025em;line-height:1.15;max-width:18ch}
+.txt p:not(.tag){margin-top:.9rem;max-width:44ch}
+.txt .b3{margin-top:1rem;padding:0}
+.tag{display:inline-block;margin-bottom:1rem;padding:.3rem .8rem;border-radius:999px;background:var(--y);color:#191919;font-size:.8125rem;font-weight:700;letter-spacing:.02em}
+.tag.opt{background:none;color:var(--mu);box-shadow:inset 0 0 0 1px var(--ln)}
 .tbl{overflow-x:auto;border-radius:18px;background:var(--soft);padding:.5rem .25rem}
 table{width:100%;border-collapse:separate;border-spacing:0;font-size:.875rem;line-height:1.45;hyphens:auto}
 th,td{padding:.9rem .55rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--ln)}
@@ -128,6 +137,10 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88
 .g2{grid-template-columns:repeat(2,1fr)}
 .bento{grid-template-columns:repeat(2,1fr);grid-auto-flow:dense}
 .big,.w2{grid-column:span 2}
+.spot{gap:5rem}
+.row{grid-template-columns:1.3fr 1fr;gap:3.5rem}
+.row:nth-child(even){grid-template-columns:1fr 1.3fr}
+.row:nth-child(even) .art{order:2}
 .cols{grid-template-columns:1fr 1fr;gap:2rem}
 section{padding:6.5rem 0}
 }
@@ -158,6 +171,8 @@ footer .wrap>p{grid-column:1}
 html{scroll-behavior:smooth}
 .btn,.b3,.tile,.win{transition:transform .25s cubic-bezier(.2,.7,.2,1)}
 .btn:hover,.tile:hover{transform:translateY(-3px)}
+.art img{transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.row:hover .art img{transform:scale(1.03)}
 .btn:active{transform:translateY(0) scale(.98)}
 .hero .win:hover,#demo .win:hover{transform:rotate(-1deg)}
 .copy>*{animation:up .3s ease-out both}

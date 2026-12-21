@@ -10,9 +10,9 @@ const ROOT = path.resolve(HERE, '..');
 const ORIGIN = 'https://notionray.com';
 const GITHUB = 'https://github.com/LEO-Branding/notionray';
 
-export const ASSETS = ['demo.gif', 'social-preview.png', 'spec-light.png', 'spec-dark.png', 'tracker-light.png', 'tracker-dark.png'];
+export const ASSETS = ['demo.gif', 'social-preview.png', 'spec-light.png', 'spec-dark.png', 'tracker-light.png', 'tracker-dark.png', 'feature-graph.webp', 'feature-prompts.webp', 'feature-dubbing.webp'];
 export const ICONS = ['favicon.svg', 'apple-touch-icon.png'];
-export const SECTION_IDS = ['top', 'demo', 'why', 'features', 'compare', 'self-host', 'roadmap'];
+export const SECTION_IDS = ['top', 'demo', 'why', 'features', 'spotlight', 'compare', 'self-host', 'roadmap'];
 export const LIMITS = { html: 30 * 1024, css: 20 * 1024, firstScreen: 300 * 1024 };
 
 const ALLOWED_HOSTS = new Set(['notionray.com', 'app.notionray.com', 'github.com', 'yjs.dev', 'www.blocknotejs.org', 'www.gnu.org', 'schema.org']);
