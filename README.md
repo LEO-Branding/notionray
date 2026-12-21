@@ -107,7 +107,7 @@ Import a Notion export, Markdown or JSON; export to Markdown, JSON or PDF. Page 
 | Source code | Open (AGPL-3.0) | Closed |
 | Where your data lives | Your browser, plus your own server if you add one | The vendor's cloud |
 | Self-hosting | Yes, Docker Compose | No |
-| Works with no server at all | Yes | No |
+| Needs an account with a vendor | No | Yes |
 | Cost | Free | Free tier and paid plans |
 
 NotionRay is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Notion Labs, Inc.
