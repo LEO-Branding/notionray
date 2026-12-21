@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { test, expect } from '@playwright/test'
 import { dangNhapAdmin, dangNhapUser } from './lib/dangNhap'
+import { datGiongLocalE2E, GIONG_LOCAL_E2E, NHAN_NHOM_LOCAL } from './lib/giongLocal'
 import { wavThat } from './lib/wav'
 
 const HET_LUOT = 'Bạn đã dùng hết lượt lồng tiếng hôm nay, thử lại sau 24 giờ.'
@@ -23,6 +24,8 @@ test('S18 chế độ dubbing cho user thường: /dubbing → đăng nhập →
     const key = await dangNhapAdmin(await adminCtx.newPage())
     const auth = { authorization: `Bearer ${key}` }
     const json = { ...auth, 'content-type': 'application/json' }
+    // An ordinary user can dub only with a local voice (OpenAI is admin-only), so the stack needs some first.
+    await datGiongLocalE2E(request, baseURL)
 
     await page.goto('/dubbing')
     await expect(page.getByTestId('dub-dang-nhap')).toBeVisible()
@@ -30,6 +33,8 @@ test('S18 chế độ dubbing cho user thường: /dubbing → đăng nhập →
     await expect(page).toHaveURL(/\/dubbing(\?|$)/)
     await expect(page.getByTestId('dub-thanh')).toBeVisible()
     await expect(page.getByTestId('sidebar')).toHaveCount(0)
+    await expect(page.getByTestId('dub-giong').locator(`optgroup[label="${NHAN_NHOM_LOCAL}"]`)).toHaveCount(1, { timeout: 15_000 })
+    await expect(page.getByTestId('dub-giong').locator('optgroup')).toHaveCount(1)
 
     const guiVideo = async (videoId: string) => {
       await page.getByTestId('dub-url').fill(`https://youtu.be/${videoId}`)
@@ -89,9 +94,9 @@ test('S18 chế độ dubbing cho user thường: /dubbing → đăng nhập →
     await expect(page.locator(`[data-testid="dub-chip"][data-giong="${longTieng!.duLieu.giong}"]`)).toBeVisible({ timeout: 30_000 })
     await expect(page.getByTestId('dub-am-loi')).toHaveCount(0)
 
-    // One of three daily dubs spent; the user's own key spends the other two on video 1 in other free voices...
+    // One of three daily dubs spent; the user's own key spends the other two on video 1 in other local voices...
     const keyUser = await page.evaluate(() => JSON.parse(localStorage.getItem('notion-test:sync') ?? '{}').apiKey as string)
-    const giongKhac = ['BV074_streaming', 'BV075_streaming', 'BV560_streaming'].filter((g) => g !== longTieng!.duLieu.giong).slice(0, 2)
+    const giongKhac = GIONG_LOCAL_E2E.map((g) => g.id).filter((g) => g !== longTieng!.duLieu.giong).slice(0, 2)
     for (const giong of giongKhac) {
       const res = await request.post(`${baseURL}/api/agent/tasks`, {
         headers: { authorization: `Bearer ${keyUser}`, 'content-type': 'application/json' },

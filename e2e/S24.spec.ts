@@ -1,12 +1,14 @@
 import { test, expect } from '@playwright/test'
 import { dangNhapUser } from './lib/dangNhap'
+import { datGiongLocalE2E } from './lib/giongLocal'
 import { caiYtGia } from './lib/ytGia'
 import { videoNgauNhien } from './lib/trangLongTieng'
 
 const PNG_1X1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=', 'base64')
 
-test('S24 dubbing bookmark: ★ Lưu → danh sách → mở màn yt → Lồng tiếng → chip "đã lồng" → bỏ lưu', async ({ page }) => {
+test('S24 dubbing bookmark: ★ Lưu → danh sách → mở màn yt → Lồng tiếng → chip "đã lồng" → bỏ lưu', async ({ page, request, baseURL }) => {
   test.setTimeout(150_000)
+  await datGiongLocalE2E(request, baseURL)
   const loiConsole: string[] = []
   page.on('console', (m) => { if (m.type() === 'error' && (m.text().includes('[youtube]') || m.text().includes('[dubbing]'))) loiConsole.push(m.text()) })
   await caiYtGia(page)
