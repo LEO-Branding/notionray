@@ -1,12 +1,13 @@
 import { test, expect } from '@playwright/test'
-import { datKey, seedApiKey } from './lib/dangNhap'
+import { dangNhapUser } from './lib/dangNhap'
 
 test('S26 Device login from the app: approval page with tuApp shows the app link and the poll hands out the key', async ({ page, request }) => {
   const batDau = await request.post('/api/device/start', { data: { hostname: 'NotionRay-Android' } })
   expect(batDau.ok()).toBe(true)
   const { userCode, deviceCode } = (await batDau.json()) as { userCode: string; deviceCode: string }
 
-  await datKey(page, seedApiKey(), 'e2e-s26')
+  // Its own key, not the seed key: a downstream deployment can add scenarios that revoke the seed key before this one runs.
+  await dangNhapUser(page)
   await page.goto(`/?thietBi=${userCode}&tuApp=1`)
   await expect(page.getByTestId('thiet-bi-dialog')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByTestId('thiet-bi-dialog')).not.toContainText('notionray-mcp login')
