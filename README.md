@@ -176,7 +176,7 @@ node server/dist/cli/taoKey.js --user <id> [--email <email>] [--admin]
 
 In dev, set `BASE_URL=http://localhost:5173` (the Vite default port) so the server matches the page you open. The server listens on `PORT` (8787) for HTTP and `COLLAB_PORT` (8788) for the WebSocket; the Vite dev server proxies `/api` and `/sync` to them.
 
-Optional modules are switched on with environment variables, in pairs for the server and the client build: `NOTIONRAY_DUBBING` / `VITE_NOTIONRAY_DUBBING` for AI dubbing of YouTube videos (needs an external worker, see [docs/dubbing-worker.md](docs/dubbing-worker.md)) and `NOTIONRAY_PLUGINS` / `VITE_NOTIONRAY_PLUGINS` for plugins (see [docs/plugins.md](docs/plugins.md), for example a login plugin for single sign-on). Client variables (`VITE_*`) are inlined into the public bundle: never put a secret in them.
+Optional modules are switched on with environment variables, in pairs for the server and the client build: `NOTIONRAY_DUBBING` / `VITE_NOTIONRAY_DUBBING` for AI dubbing of YouTube videos (needs an external worker, see [docs/dubbing-worker.md](docs/dubbing-worker.md); a reference worker is at [LEO-Branding/notionray-dub-worker](https://github.com/LEO-Branding/notionray-dub-worker)) and `NOTIONRAY_PLUGINS` / `VITE_NOTIONRAY_PLUGINS` for plugins (see [docs/plugins.md](docs/plugins.md), for example a login plugin for single sign-on). Client variables (`VITE_*`) are inlined into the public bundle: never put a secret in them.
 
 ## Roadmap
 

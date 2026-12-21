@@ -32,7 +32,7 @@ describe('agent_tasks — phu_de mang longTiengSau', () => {
     expect(store.tasks.get(body.id)?.duLieu).toMatchObject({ longTiengSau: { giong: 'local:x' } })
   })
 
-  it('user + former CapCut voice → 400 invalid_body, no task', async () => {
+  it('user + discontinued voice id → 400 invalid_body, no task', async () => {
     const { post, phuDeChuoi, coKeyCarol, taoTrangCarol, store } = await dung()
     const res = await post(coKeyCarol, phuDeChuoi(await taoTrangCarol(), 'BV421_vivn_streaming'))
     expect(res.status).toBe(400)

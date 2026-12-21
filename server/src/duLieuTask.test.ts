@@ -72,7 +72,7 @@ describe('kiemTask', () => {
       .toEqual({ loai: 'long_tieng', prompt: '', duLieu: { videoId: 'dQw4w9WgXcQ', giong: 'local:mai-anh-7f3k' } })
     expect(kiemTask({ loai: 'long_tieng', prompt: undefined, duLieu: { videoId: 'dQw4w9WgXcQ', giong: 'local:Bad Id' } }, 100)).toBeNull()
   })
-  it('long_tieng: giọng ngừng hỗ trợ (từng là giọng CapCut) bị từ chối như mọi giọng lạ', () => {
+  it('long_tieng: giọng đã ngừng hỗ trợ bị từ chối như mọi giọng lạ', () => {
     for (const giong of ['BV421_vivn_streaming', 'Nhỏ Ngọt Ngào']) {
       expect(kiemTask({ loai: 'long_tieng', prompt: undefined, duLieu: { videoId: 'dQw4w9WgXcQ', giong } }, 100)).toBeNull()
     }

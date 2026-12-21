@@ -2,7 +2,7 @@
 
 English | [Tiếng Việt](dubbing-worker.vi.md)
 
-Dubbing is optional. The server never runs it itself: a separate worker process polls an HTTP queue, produces subtitles (`phu_de`) or a dubbed voice track (`long_tieng`) for a YouTube video, and posts the result back. This page is everything a worker needs to talk to the server. Account, key and error basics are in [agent-api.md](agent-api.md).
+Dubbing is optional. The server never runs it itself: a separate worker process polls an HTTP queue, produces subtitles (`phu_de`) or a dubbed voice track (`long_tieng`) for a YouTube video, and posts the result back. This page is everything a worker needs to talk to the server. Account, key and error basics are in [agent-api.md](agent-api.md). A reference worker that implements this contract is available at https://github.com/LEO-Branding/notionray-dub-worker.
 
 ## Turning it on
 
@@ -55,8 +55,8 @@ A background job runs every 15 minutes. A task `dang_chay` for more than **30 mi
 `POST /api/agent/tasks` with `{ loai, pageId, … }` (`pageId` must be a live page of the caller, else 404).
 
 - `phu_de`: `duLieu: { url, videoId, longTiengSau?: { giong } }`. `url` must be a YouTube link and `videoId` its 11-character id. With `longTiengSau` the server creates the `long_tieng` task by itself once the subtitles finish (`201 { id, longTiengSau: true }`), for the task's owner. A worker only needs `duLieu.videoId`.
-- `long_tieng`: `duLieu: { videoId, giong }`. `giong` is an OpenAI voice (`alloy ash ballad coral echo fable onyx nova sage shimmer`, billed), an exact case-sensitive CapCut vi-VN `voiceType` such as `BV421_vivn_streaming` (free), or a local voice id `local:<slug>`. `duLieu` over 4 KB or a bad shape is `400 invalid_body`.
-- Plain users (with `DUBBING_MO_CHO_USER=1`) may only queue free voices (`403 giong_chi_admin` otherwise) and are capped at `TRAN_LONG_TIENG_NGAY_MOI_USER` (3) `long_tieng` tasks per rolling 24 hours (`429 het_luot_ngay`, admins exempt).
+- `long_tieng`: `duLieu: { videoId, giong }`. `giong` is an OpenAI voice (`alloy ash ballad coral echo fable onyx nova sage shimmer`, billed) or a local voice id `local:<slug>` (free, see [Local voices](#local-voices)). Any other value, `duLieu` over 4 KB or a bad shape is `400 invalid_body`.
+- Plain users (with `DUBBING_MO_CHO_USER=1`) may only queue local voices, which are the free ones (`403 giong_chi_admin` for an OpenAI voice) and are capped at `TRAN_LONG_TIENG_NGAY_MOI_USER` (3) `long_tieng` tasks per rolling 24 hours (`429 het_luot_ngay`, admins exempt).
 - A `long_tieng` whose subtitles table and voice were already dubbed for the same owner (same video, voice and table text) on another page can finish immediately by copying that track: the task is created already `xong`, never appears in the `cho` list, and `201 { id }` still comes back.
 
 ## Subtitles (`phu_de`)

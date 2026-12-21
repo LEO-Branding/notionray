@@ -63,7 +63,7 @@ describe('agent_tasks — user thường sau cờ DUBBING_MO_CHO_USER', () => {
     expect(tasks.size).toBe(1)
   })
 
-  it('cờ bật: giọng OpenAI → 403 giong_chi_admin; giọng cũ (CapCut) → 400 invalid_body; local → 201', async () => {
+  it('cờ bật: giọng OpenAI → 403 giong_chi_admin; giọng đã ngừng hỗ trợ → 400 invalid_body; local → 201', async () => {
     const { post, longTieng, coKeyCarol, taoTrangCarol, store } = await dung({ dubbingMoChoUser: true })
     const pageId = await taoTrangCarol()
     const openai = await post(coKeyCarol, longTieng(pageId, 'alloy'))

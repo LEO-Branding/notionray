@@ -176,7 +176,7 @@ node server/dist/cli/taoKey.js --user <id> [--email <email>] [--admin]
 
 Trong dev, đặt `BASE_URL=http://localhost:5173` (cổng mặc định của Vite) để server khớp với trang bạn mở. Server lắng nghe HTTP ở `PORT` (8787) và WebSocket ở `COLLAB_PORT` (8788); Vite dev server proxy `/api` và `/sync` tới hai cổng đó.
 
-Các module tuỳ chọn bật bằng biến môi trường, theo cặp server và bản build client: `NOTIONRAY_DUBBING` / `VITE_NOTIONRAY_DUBBING` cho lồng tiếng AI video YouTube (cần worker ngoài, xem [docs/dubbing-worker.vi.md](docs/dubbing-worker.vi.md)) và `NOTIONRAY_PLUGINS` / `VITE_NOTIONRAY_PLUGINS` cho plugin (xem [docs/plugins.vi.md](docs/plugins.vi.md), ví dụ một plugin đăng nhập cho SSO). Biến phía client (`VITE_*`) bị inline vào bundle công khai: đừng đặt bí mật vào đó.
+Các module tuỳ chọn bật bằng biến môi trường, theo cặp server và bản build client: `NOTIONRAY_DUBBING` / `VITE_NOTIONRAY_DUBBING` cho lồng tiếng AI video YouTube (cần worker ngoài, xem [docs/dubbing-worker.vi.md](docs/dubbing-worker.vi.md); worker tham chiếu ở [LEO-Branding/notionray-dub-worker](https://github.com/LEO-Branding/notionray-dub-worker)) và `NOTIONRAY_PLUGINS` / `VITE_NOTIONRAY_PLUGINS` cho plugin (xem [docs/plugins.vi.md](docs/plugins.vi.md), ví dụ một plugin đăng nhập cho SSO). Biến phía client (`VITE_*`) bị inline vào bundle công khai: đừng đặt bí mật vào đó.
 
 ## Lộ trình
 
