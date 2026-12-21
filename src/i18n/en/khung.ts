@@ -764,6 +764,7 @@ export default {
       other: 'You have reached the limit of {n} pages on the free account — permanently delete some old pages from the Trash.',
     },
     chuaDuocDung: 'This account cannot use dubbing mode yet.',
+    khongCoGiong: 'No voice is available for dubbing yet. Ask an administrator to add a local voice.',
     daLuu: '★ Saved',
     chuaLuu: '☆ Save',
     amLuongGoc: 'Original audio volume',

@@ -63,14 +63,17 @@ describe('agent_tasks — user thường sau cờ DUBBING_MO_CHO_USER', () => {
     expect(tasks.size).toBe(1)
   })
 
-  it('cờ bật: giọng OpenAI → 403 giong_chi_admin; CapCut và local → 201', async () => {
+  it('cờ bật: giọng OpenAI → 403 giong_chi_admin; giọng đã ngừng hỗ trợ → 400 invalid_body; local → 201', async () => {
     const { post, longTieng, coKeyCarol, taoTrangCarol, store } = await dung({ dubbingMoChoUser: true })
     const pageId = await taoTrangCarol()
     const openai = await post(coKeyCarol, longTieng(pageId, 'alloy'))
     expect(openai.status).toBe(403)
     expect(await openai.json()).toEqual({ error: 'giong_chi_admin', message: 'OpenAI voices are for administrators only.' })
     expect(store.tasks.size).toBe(0)
-    expect((await post(coKeyCarol, longTieng(pageId, 'BV421_vivn_streaming'))).status).toBe(201)
+    const cu = await post(coKeyCarol, longTieng(pageId, 'BV421_vivn_streaming'))
+    expect(cu.status).toBe(400)
+    expect((await cu.json()).error).toBe('invalid_body')
+    expect(store.tasks.size).toBe(0)
     store.giongLocal.add('local:x')
     expect((await post(coKeyCarol, longTieng(pageId, 'local:x'))).status).toBe(201)
   })
@@ -125,10 +128,10 @@ describe('agent_tasks — user thường sau cờ DUBBING_MO_CHO_USER', () => {
     const { app, post, phuDe, longTieng, coKeyCarol, coKeyAlice, taoTrangCarol } = await dung({ dubbingMoChoUser: true, longTiengNgay: 3 })
     const pageCarol = await taoTrangCarol(trangDub())
     for (let i = 0; i < 4; i++) expect((await post(coKeyCarol, phuDe(pageCarol))).status).toBe(201)
-    for (const giong of ['BV074_streaming', 'BV075_streaming', 'BV560_streaming']) {
+    for (const giong of ['local:giong-b', 'local:giong-c', 'local:giong-d']) {
       expect((await post(coKeyCarol, longTieng(pageCarol, giong))).status).toBe(201)
     }
-    const chan = await post(coKeyCarol, longTieng(pageCarol, 'BV562_streaming'))
+    const chan = await post(coKeyCarol, longTieng(pageCarol, 'local:giong-e'))
     expect(chan.status).toBe(429)
     expect(await chan.json()).toEqual({ error: 'het_luot_ngay', message: "You have used up today's dubbing quota — try again in 24 hours." })
     expect((await post(coKeyCarol, phuDe(pageCarol))).status).toBe(429)
@@ -140,7 +143,7 @@ describe('agent_tasks — user thường sau cờ DUBBING_MO_CHO_USER', () => {
     const { post, longTieng, coKeyCarol, taoTrangCarol, store, taskDb } = await dung({ dubbingMoChoUser: true, longTiengNgay: 3 })
     const pageCarol = await taoTrangCarol(trangDub())
     const ids: string[] = []
-    for (const giong of ['BV074_streaming', 'BV075_streaming']) {
+    for (const giong of ['local:giong-b', 'local:giong-c']) {
       ids.push((await (await post(coKeyCarol, longTieng(pageCarol, giong))).json()).id)
     }
     expect(await taskDb.demTaskWorker24h('carol')).toBe(2)
@@ -152,14 +155,14 @@ describe('agent_tasks — user thường sau cờ DUBBING_MO_CHO_USER', () => {
 
   it('dùng lại không tính và không bị chặn khi đã hết lượt', async () => {
     const { post, longTieng, coKeyCarol, taoTrangCarol, store, taskDb } = await dung({ dubbingMoChoUser: true, longTiengNgay: 3 })
-    const giong = 'BV421_vivn_streaming'
+    const giong = 'local:giong-a'
     const pageA = await taoTrangCarol(trangDub())
     const pageB = await taoTrangCarol(trangDub())
     store.files.add('f1')
     store.refs.push({ fileId: 'f1', owner: 'carol', pageId: pageA, taskId: null, videoId: VID, giong, bangHash: hashCua() })
     store.docs.set(`carol/page:${pageA}`, chuyenDoi.suaNoiDungUpdate(
       null, chuyenDoi.markdownToBlocks(trangDub('Xin chào', manifestDub(['f1'], giong))), 'replace'))
-    for (const g of ['BV074_streaming', 'BV075_streaming', 'BV560_streaming']) {
+    for (const g of ['local:giong-b', 'local:giong-c', 'local:giong-d']) {
       expect((await post(coKeyCarol, longTieng(pageA, g))).status).toBe(201)
     }
     const demWorker = () => taskDb.demTaskWorker24h('carol')
@@ -169,7 +172,7 @@ describe('agent_tasks — user thường sau cờ DUBBING_MO_CHO_USER', () => {
     const { id } = await res.json()
     expect(store.tasks.get(id)).toMatchObject({ dungLaiTu: pageA })
     expect(await demWorker()).toBe(3)
-    expect((await post(coKeyCarol, longTieng(pageA, 'vi_female_huong'))).status).toBe(429)
+    expect((await post(coKeyCarol, longTieng(pageA, 'local:giong-f'))).status).toBe(429)
   })
 
   describe('worker routes act on the task owner', () => {
@@ -221,13 +224,13 @@ describe('agent_tasks — user thường sau cờ DUBBING_MO_CHO_USER', () => {
       const { app, post, longTieng, goi, coKeyAlice, coKeyCarol, taoTrangCarol, store } = await dungWorker()
       store.files.add('f1')
       const pageId = await taoTrangCarol()
-      const { id } = await (await post(coKeyCarol, longTieng(pageId, 'BV421_vivn_streaming'))).json()
+      const { id } = await (await post(coKeyCarol, longTieng(pageId, 'local:giong-a'))).json()
       await goi(coKeyAlice, `/api/agent/tasks/${id}/nhan`)
-      const manifest = JSON.parse(manifestDub(['f1'], 'BV421_vivn_streaming').split('```dubtrack\n')[1].split('\n```')[0])
+      const manifest = JSON.parse(manifestDub(['f1'], 'local:giong-a').split('```dubtrack\n')[1].split('\n```')[0])
       expect((await goi(coKeyAlice, `/api/agent/tasks/${id}/tien-do`, { manifest })).status).toBe(200)
       const cuaChu = await (await app.request(`/api/agent/tasks/${id}`, { headers: coKeyCarol })).json()
       expect(cuaChu.task.ketQuaTam).toEqual(manifest)
-      const xong = await goi(coKeyAlice, `/api/agent/tasks/${id}/xong`, { markdown: manifestDub(['f1'], 'BV421_vivn_streaming') })
+      const xong = await goi(coKeyAlice, `/api/agent/tasks/${id}/xong`, { markdown: manifestDub(['f1'], 'local:giong-a') })
       expect(xong.status).toBe(200)
       expect(store.refs.filter((r) => r.taskId === id).map((r) => r.owner)).toEqual(['carol'])
       expect(store.docs.has(`alice/page:${pageId}`)).toBe(false)
@@ -277,7 +280,7 @@ describe('agent_tasks — user thường sau cờ DUBBING_MO_CHO_USER', () => {
       it('admin + a running long_tieng of a user → 200 with the user\'s markdown; without taskId → 404', async () => {
         const { app, post, longTieng, goi, coKeyAlice, coKeyCarol, taoTrangCarol } = await dungWorker()
         const pageId = await taoTrangCarol(BANG)
-        const { id } = await (await post(coKeyCarol, longTieng(pageId, 'BV421_vivn_streaming'))).json()
+        const { id } = await (await post(coKeyCarol, longTieng(pageId, 'local:giong-a'))).json()
         await goi(coKeyAlice, `/api/agent/tasks/${id}/nhan`)
         const res = await docQuaTask(app, coKeyAlice, pageId, id)
         expect(res.status).toBe(200)
@@ -290,7 +293,7 @@ describe('agent_tasks — user thường sau cờ DUBBING_MO_CHO_USER', () => {
       it('task not running (cho, then loi) → 400 invalid_body', async () => {
         const { app, post, longTieng, goi, coKeyAlice, coKeyCarol, taoTrangCarol } = await dungWorker()
         const pageId = await taoTrangCarol(BANG)
-        const { id } = await (await post(coKeyCarol, longTieng(pageId, 'BV421_vivn_streaming'))).json()
+        const { id } = await (await post(coKeyCarol, longTieng(pageId, 'local:giong-a'))).json()
         const cho = await docQuaTask(app, coKeyAlice, pageId, id)
         expect(cho.status).toBe(400)
         expect(await cho.json()).toEqual({ error: 'invalid_body' })
@@ -302,7 +305,7 @@ describe('agent_tasks — user thường sau cờ DUBBING_MO_CHO_USER', () => {
       it('task flipped to loi by the sweeper → still 200 (/xong revives it)', async () => {
         const { app, post, longTieng, goi, coKeyAlice, coKeyCarol, taoTrangCarol, tasks } = await dungWorker()
         const pageId = await taoTrangCarol(BANG)
-        const { id } = await (await post(coKeyCarol, longTieng(pageId, 'BV421_vivn_streaming'))).json()
+        const { id } = await (await post(coKeyCarol, longTieng(pageId, 'local:giong-a'))).json()
         await goi(coKeyAlice, `/api/agent/tasks/${id}/nhan`)
         Object.assign(tasks.get(id)!, { trangThai: 'loi' as const, loi: LOI_QUET_TREO })
         expect((await docQuaTask(app, coKeyAlice, pageId, id)).status).toBe(200)
@@ -312,7 +315,7 @@ describe('agent_tasks — user thường sau cờ DUBBING_MO_CHO_USER', () => {
         const { app, post, longTieng, goi, coKeyAlice, coKeyCarol, taoTrangCarol } = await dungWorker()
         const pageA = await taoTrangCarol(BANG)
         const pageB = await taoTrangCarol(BANG)
-        const { id } = await (await post(coKeyCarol, longTieng(pageA, 'BV421_vivn_streaming'))).json()
+        const { id } = await (await post(coKeyCarol, longTieng(pageA, 'local:giong-a'))).json()
         await goi(coKeyAlice, `/api/agent/tasks/${id}/nhan`)
         const res = await docQuaTask(app, coKeyAlice, pageB, id)
         expect(res.status).toBe(400)
@@ -329,7 +332,7 @@ describe('agent_tasks — user thường sau cờ DUBBING_MO_CHO_USER', () => {
       it('non-admin caller with taskId → 403 at the gate, 400 at the handler', async () => {
         const { app, agent, post, longTieng, goi, coKeyAlice, coKeyCarol, taoTrangCarol } = await dungWorker()
         const pageId = await taoTrangCarol(BANG)
-        const { id } = await (await post(coKeyCarol, longTieng(pageId, 'BV421_vivn_streaming'))).json()
+        const { id } = await (await post(coKeyCarol, longTieng(pageId, 'local:giong-a'))).json()
         await goi(coKeyAlice, `/api/agent/tasks/${id}/nhan`)
         expect((await docQuaTask(app, coKeyCarol, pageId, id)).status).toBe(403)
         // The gate keeps /api/agent/pages admin-only; mount the handler bare to

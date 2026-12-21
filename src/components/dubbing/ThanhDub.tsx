@@ -149,7 +149,7 @@ export default function ThanhDub({
                   giongChon={giongChon}
                   onChonGiong={onChonGiong}
                 />
-                <button type="submit" className="dub-thanh-gui" data-testid="dub-gui" disabled={khoa}>
+                <button type="submit" className="dub-thanh-gui" data-testid="dub-gui" disabled={khoa} title={khoa && loi !== null ? loi : undefined}>
                   {t('editor.youtube.longTieng')}
                 </button>
                 {onLuu !== undefined && (

@@ -66,7 +66,7 @@ function duLieu(them: Partial<DuLieuPhatNen> = {}): DuLieuPhatNen {
     pageId: 'p1',
     videoId: 'v1',
     giong: 'g1',
-    nhanGiong: 'Nhỏ Ngọt Ngào · CapCut',
+    nhanGiong: 'Ngọc · VieNeu',
     dubtrack: {} as Dubtrack,
     doan: DOAN,
     batDauMs: 12_000,
@@ -129,7 +129,7 @@ describe('ThanhPhatNen', () => {
   it('hien tieu de trang va nhan giong', () => {
     dung()
     expect(screen.getByTestId('phat-nen-tieu-de')).toHaveTextContent('Bài của tôi')
-    expect(screen.getByTestId('phat-nen-giong')).toHaveTextContent('Nhỏ Ngọt Ngào · CapCut')
+    expect(screen.getByTestId('phat-nen-giong')).toHaveTextContent('Ngọc · VieNeu')
   })
 
   it('tieu de rong hien Không có tiêu đề', () => {
@@ -398,7 +398,7 @@ describe('ThanhPhatNen — Xem / Nghe', () => {
     expect(phuDe).toHaveClass('phat-nen-phu-de-thanh')
     expect(phuDe.closest('.phat-nen-thongtin')).not.toBeNull()
     const giong = screen.getByTestId('phat-nen-giong')
-    expect(giong).toHaveTextContent('Nhỏ Ngọt Ngào · CapCut')
+    expect(giong).toHaveTextContent('Ngọc · VieNeu')
     expect(giong.closest('[data-testid="phat-nen-o"]')).not.toBeNull()
     expect(giong.closest('.phat-nen-chan')).not.toBeNull()
   })

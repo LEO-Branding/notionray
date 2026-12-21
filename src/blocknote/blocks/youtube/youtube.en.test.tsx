@@ -455,7 +455,7 @@ describe('YoutubeBlockUI ở en', () => {
     khangDinhKhongConViet(container)
   })
 
-  it('chọn giọng: ba nhóm, nhãn giọng và nút lồng tiếng', async () => {
+  it('chọn giọng: hai nhóm, nhãn giọng và nút lồng tiếng', async () => {
     const { container } = dung(JSON.stringify({ url: LINK, videoId: VIDEO_ID }), [BANG], {
       docGiongLocal: async () => [{ id: 'local:mai', ten: 'Mai' }],
     })
@@ -463,11 +463,9 @@ describe('YoutubeBlockUI ở en', () => {
     await within(chon).findAllByText('Mai')
     expect(chon).toHaveAttribute('aria-label', 'Dubbing voice')
     const nhom = [...container.querySelectorAll('optgroup')].map((g) => g.label)
-    expect(nhom).toEqual(['Local voices (VieNeu)', 'CapCut — free', 'OpenAI — paid'])
+    expect(nhom).toEqual(['Local voices (VieNeu)', 'OpenAI — paid'])
     expect(screen.getByTestId('youtube-long-tieng')).toHaveTextContent('Dubbing')
-    const ban = container.cloneNode(true) as HTMLElement
-    for (const op of ban.querySelectorAll('optgroup[label^="CapCut"] option')) op.remove()
-    khangDinhKhongConViet(ban)
+    khangDinhKhongConViet(container)
   })
 
   it('chưa có bảng phụ đề: nút lồng tiếng có chú thích tiếng Anh', async () => {
@@ -525,9 +523,7 @@ describe('YoutubeBlockUI ở en', () => {
     const { container } = dung(JSON.stringify({ url: LINK, videoId: VIDEO_ID, canSua }), [BANG, dubtrackTrang(4)])
     expect(await screen.findByTestId('youtube-can-sua')).toHaveTextContent(cau)
     expect(screen.getByTestId('youtube-duyet')).toHaveTextContent('Review dub')
-    const ban = container.cloneNode(true) as HTMLElement
-    for (const op of ban.querySelectorAll('optgroup[label^="CapCut"] option')) op.remove()
-    khangDinhKhongConViet(ban)
+    khangDinhKhongConViet(container)
   })
 
   it('người dùng không có quyền: dòng giải thích bằng tiếng Anh', () => {
@@ -551,6 +547,11 @@ describe('nhomGiongDub ở en', () => {
   it('nhãn nhóm bằng tiếng Anh', async () => {
     const { nhomGiongDub } = await import('../../../components/dubbing/giongDub')
     const nhom = nhomGiongDub([{ id: 'local:mai', ten: 'Mai' }], true).map((n) => n.nhom)
-    expect(nhom).toEqual(['Local voices (VieNeu)', 'CapCut — free', 'OpenAI — paid'])
+    expect(nhom).toEqual(['Local voices (VieNeu)', 'OpenAI — paid'])
+  })
+
+  it('giọng không còn hỗ trợ: nhãn "Legacy voice", không lộ id', async () => {
+    const { tenGiong } = await import('../../../components/dubbing/giongDub')
+    expect(tenGiong('BV421_vivn_streaming', [])).toBe('Legacy voice')
   })
 })

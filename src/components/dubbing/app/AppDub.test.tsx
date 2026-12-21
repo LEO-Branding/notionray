@@ -119,12 +119,13 @@ vi.mock('./taoVideoDub', async (orig) => ({
 installBlocknotePolyfills()
 
 /** `me` overrides single fields of `/api/me` (e.g. `{ dubbing: false }`). */
-function stubFetch(me: Record<string, unknown> = {}) {
+function stubFetch(me: Record<string, unknown> = {}, giongLocal: { id: string; ten: string }[] = [{ id: 'local:ngoc', ten: 'Ngọc' }]) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
       if (url.startsWith('/api/me'))
         return { ok: true, status: 200, json: async () => ({ id: 'u1', email: 'u@x.vn', role: 'user', dubbing: true, tran: { tepMb: 200, trang: 500, linkCongKhai: 50 }, daDung: { tepMb: 0, trang: 0, linkCongKhai: 0 }, ...me }) }
+      if (url.endsWith('/api/agent/giong-local')) return { ok: true, status: 200, json: async () => ({ giong: giongLocal }) }
       if (url === '/api/files?loai=audio') return { ok: true, status: 200, json: async () => ({ files: [], dung: { daDung: 0, tran: 1 } }) }
       return { ok: true, status: 200, json: async () => ({}) }
     }),
@@ -297,7 +298,7 @@ describe('AppDub — đã đăng nhập', () => {
     await user.click(screen.getByTestId('dub-gui'))
     expect(taoVideoDubMock).toHaveBeenCalledWith(
       expect.objectContaining({ workspace: expect.anything() }),
-      { url: 'https://youtu.be/dQw4w9WgXcQ', videoId: 'dQw4w9WgXcQ', giong: 'BV421_vivn_streaming' },
+      { url: 'https://youtu.be/dQw4w9WgXcQ', videoId: 'dQw4w9WgXcQ', giong: 'local:ngoc' },
     )
     expect(await screen.findByTestId('xem-gia')).toHaveTextContent('moi1')
     expect(DUONG_DAN()).toBe('/dubbing?v=moi1')
@@ -352,6 +353,33 @@ describe('AppDub — đã đăng nhập', () => {
     await user.click(screen.getByTestId('dub-gui'))
     expect(await screen.findByRole('alert')).toHaveTextContent(COPY_LOI_TASK.het_luot_ngay)
     expect(taoVideoDubMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('user thường không có giọng local → nút gửi khoá kèm lý do, không gọi taoVideoDub', async () => {
+    dangNhap()
+    stubFetch({}, [])
+    dungApp()
+    await screen.findByTestId('dub-video-cua-toi')
+    await waitFor(() =>
+      expect(screen.getByTestId('dub-gui')).toHaveAttribute('title', 'Chưa có giọng nào để lồng tiếng. Hãy nhờ quản trị viên thêm giọng local.'),
+    )
+    expect(screen.getByTestId('dub-gui')).toBeDisabled()
+    expect(taoVideoDubMock).not.toHaveBeenCalled()
+  })
+
+  it('admin không có giọng local → mặc định giọng OpenAI đầu', async () => {
+    dangNhap()
+    stubFetch({ role: 'admin' }, [])
+    const user = userEvent.setup()
+    taoVideoDubMock.mockReturnValue({ ok: true, pageId: 'moi1', xong: new Promise(() => {}) })
+    dungApp()
+    await screen.findByTestId('dub-video-cua-toi')
+    await user.type(screen.getByTestId('dub-url'), 'https://youtu.be/dQw4w9WgXcQ')
+    await user.click(screen.getByTestId('dub-gui'))
+    expect(taoVideoDubMock).toHaveBeenCalledWith(
+      expect.anything(),
+      { url: 'https://youtu.be/dQw4w9WgXcQ', videoId: 'dQw4w9WgXcQ', giong: 'alloy' },
+    )
   })
 
   it.each([
@@ -820,12 +848,12 @@ describe('AppDub — đã đăng nhập', () => {
         await userEvent.click(screen.getByTestId('xem-gia-thu-lai-pd'))
         await waitFor(() => expect(hanhDong.guiPhuDe).toHaveBeenCalledTimes(1))
         expect(hanhDong.guiPhuDe).toHaveBeenCalledWith(
-          'p1', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'dQw4w9WgXcQ', 'BV421_vivn_streaming',
+          'p1', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'dQw4w9WgXcQ', 'local:ngoc',
         )
         expect(hanhDong.choGhiLen).toHaveBeenCalledTimes(1)
         await userEvent.click(screen.getByTestId('xem-gia-thu-lai-lt'))
         expect(hanhDong.guiTask).toHaveBeenCalledWith({
-          loai: 'long_tieng', pageId: 'p1', duLieu: { videoId: 'dQw4w9WgXcQ', giong: 'BV421_vivn_streaming' },
+          loai: 'long_tieng', pageId: 'p1', duLieu: { videoId: 'dQw4w9WgXcQ', giong: 'local:ngoc' },
         })
       } finally {
         ws.release()
@@ -1132,7 +1160,7 @@ describe('AppDub — đã đăng nhập', () => {
         expect(day).toHaveBeenCalledTimes(1)
         day.mockRestore()
         expect(taoVideoDubMock.mock.calls[0][1]).toEqual({
-          url: `https://www.youtube.com/watch?v=${ID}`, videoId: ID, giong: 'BV421_vivn_streaming', tieuDe: 'Bài đã lưu',
+          url: `https://www.youtube.com/watch?v=${ID}`, videoId: ID, giong: 'local:ngoc', tieuDe: 'Bài đã lưu',
         })
         const tao = trangCoVideo(ws, ID)
         expect(tao).toHaveLength(1)

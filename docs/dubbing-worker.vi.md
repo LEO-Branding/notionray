@@ -2,7 +2,7 @@
 
 [English](dubbing-worker.md) | Tiếng Việt
 
-Lồng tiếng là tuỳ chọn. Server không tự chạy nó: một tiến trình worker riêng poll một hàng đợi HTTP, tạo phụ đề (`phu_de`) hoặc track giọng lồng tiếng (`long_tieng`) cho một video YouTube rồi gửi kết quả về. Trang này là mọi thứ một worker cần để nói chuyện với server. Phần cơ bản về tài khoản, key và lỗi nằm ở [agent-api.vi.md](agent-api.vi.md).
+Lồng tiếng là tuỳ chọn. Server không tự chạy nó: một tiến trình worker riêng poll một hàng đợi HTTP, tạo phụ đề (`phu_de`) hoặc track giọng lồng tiếng (`long_tieng`) cho một video YouTube rồi gửi kết quả về. Trang này là mọi thứ một worker cần để nói chuyện với server. Phần cơ bản về tài khoản, key và lỗi nằm ở [agent-api.vi.md](agent-api.vi.md). Có sẵn một worker tham chiếu thực hiện hợp đồng này tại https://github.com/LEO-Branding/notionray-dub-worker.
 
 ## Bật lên
 
@@ -55,8 +55,8 @@ Một job nền chạy mỗi 15 phút. Task `dang_chay` quá **30 phút** (**90*
 `POST /api/agent/tasks` với `{ loai, pageId, … }` (`pageId` phải là trang sống của người gọi, nếu không là 404).
 
 - `phu_de`: `duLieu: { url, videoId, longTiengSau?: { giong } }`. `url` phải là link YouTube và `videoId` là id 11 ký tự của nó. Có `longTiengSau` thì server tự tạo task `long_tieng` khi phụ đề xong (`201 { id, longTiengSau: true }`), cho chủ của task. Worker chỉ cần `duLieu.videoId`.
-- `long_tieng`: `duLieu: { videoId, giong }`. `giong` là một giọng OpenAI (`alloy ash ballad coral echo fable onyx nova sage shimmer`, tính phí), một `voiceType` CapCut vi-VN khớp nguyên văn và phân biệt hoa thường như `BV421_vivn_streaming` (miễn phí), hoặc một id giọng local `local:<slug>`. `duLieu` quá 4 KB hoặc sai khuôn là `400 invalid_body`.
-- User thường (với `DUBBING_MO_CHO_USER=1`) chỉ xếp được giọng miễn phí (nếu không là `403 giong_chi_admin`) và bị trần `TRAN_LONG_TIENG_NGAY_MOI_USER` (3) task `long_tieng` mỗi 24 giờ cuộn (`429 het_luot_ngay`, admin miễn).
+- `long_tieng`: `duLieu: { videoId, giong }`. `giong` là một giọng OpenAI (`alloy ash ballad coral echo fable onyx nova sage shimmer`, tính phí), hoặc một id giọng local `local:<slug>` (miễn phí, xem [Giọng local](#giọng-local)). Giá trị khác, `duLieu` quá 4 KB hoặc sai khuôn là `400 invalid_body`.
+- User thường (với `DUBBING_MO_CHO_USER=1`) chỉ xếp được giọng local, tức giọng miễn phí (giọng OpenAI là `403 giong_chi_admin`) và bị trần `TRAN_LONG_TIENG_NGAY_MOI_USER` (3) task `long_tieng` mỗi 24 giờ cuộn (`429 het_luot_ngay`, admin miễn).
 - Một `long_tieng` mà bảng phụ đề và giọng đã được lồng cho cùng chủ (cùng video, giọng và chữ trong bảng) ở trang khác có thể xong ngay bằng cách chép track đó: task được tạo ở trạng thái `xong`, không bao giờ hiện trong danh sách `cho`, và vẫn trả `201 { id }`.
 
 ## Phụ đề (`phu_de`)

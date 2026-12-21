@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import ThemVideo from './ThemVideo'
 import { nhomGiongDub } from './giongDub'
 
-const NHOM = nhomGiongDub([{ id: 'local:an', ten: 'An' }], false)
+const NHOM = nhomGiongDub([{ id: 'local:an', ten: 'An' }, { id: 'local:binh', ten: 'Bình' }], false)
 const GIONG_DAU = 'local:an'
 
 function dung(them: Partial<Parameters<typeof ThemVideo>[0]> = {}) {
@@ -48,7 +48,15 @@ describe('ThemVideo', () => {
   it('mỗi nhóm giọng là một optgroup, đúng thứ tự', () => {
     dung()
     const nhan = [...screen.getByTestId('dub-giong').querySelectorAll('optgroup')].map((g) => g.label)
-    expect(nhan).toEqual(['Giọng local (VieNeu)', 'CapCut — miễn phí'])
+    expect(nhan).toEqual(['Giọng local (VieNeu)'])
+  })
+
+  it('không có giọng nào → select rỗng, nút khoá, lý do hiện ra', () => {
+    const cau = 'Chưa có giọng nào để lồng tiếng. Hãy nhờ quản trị viên thêm giọng local.'
+    dung({ nhomGiong: nhomGiongDub([], false), giongChon: null, loi: cau })
+    expect(screen.getByTestId('dub-giong').querySelectorAll('option')).toHaveLength(0)
+    expect(screen.getByTestId('dub-gui')).toBeDisabled()
+    expect(screen.getByRole('alert')).toHaveTextContent(cau)
   })
 
   it('bấm nút → onGui()', async () => {
@@ -61,8 +69,8 @@ describe('ThemVideo', () => {
   it('đổi giọng → onChonGiong(id); ô chọn hiện giọng đang chọn', async () => {
     const { onChonGiong } = dung()
     expect(screen.getByTestId('dub-giong')).toHaveValue(GIONG_DAU)
-    await userEvent.selectOptions(screen.getByTestId('dub-giong'), 'vi_female_huong')
-    expect(onChonGiong).toHaveBeenCalledWith('vi_female_huong')
+    await userEvent.selectOptions(screen.getByTestId('dub-giong'), 'local:binh')
+    expect(onChonGiong).toHaveBeenCalledWith('local:binh')
   })
 
   it('có `loi` → hiện câu đó (role alert), nút vẫn gửi để shell mở video đã có', async () => {

@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test'
 import { dangNhapAdmin, dangNhapUser } from './lib/dangNhap'
 import { caiYtGia } from './lib/ytGia'
 import { videoNgauNhien } from './lib/trangLongTieng'
+import { datGiongLocalE2E } from './lib/giongLocal'
 import { wavThat } from './lib/wav'
 
 type Task = { id: string; loai: string; pageId: string; duLieu: { giong?: string } }
@@ -21,6 +22,7 @@ test('S22 thêm và nối chuỗi: dán link → phu_de → server tạo long_ti
     const key = await dangNhapAdmin(await adminCtx.newPage())
     const auth = { authorization: `Bearer ${key}` }
     const json = { ...auth, 'content-type': 'application/json' }
+    await datGiongLocalE2E(request, baseURL)
 
     await page.goto('/dubbing')
     await dangNhapUser(page, '/dubbing')

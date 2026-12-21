@@ -62,8 +62,14 @@ describe('TheVideo', () => {
   })
 
   it('có giọng → dòng "<tên> · <loại>"', () => {
+    hien(video({ giong: 'local:ngoc' }))
+    expect(screen.getByText('ngoc · VieNeu')).toBeTruthy()
+  })
+
+  it('giọng cũ (không còn được cung cấp) → nhãn "Giọng cũ", không lộ id', () => {
     hien(video({ giong: 'BV421_vivn_streaming' }))
-    expect(screen.getByText('Nhỏ Ngọt Ngào · CapCut')).toBeTruthy()
+    expect(screen.getByText('Giọng cũ')).toBeTruthy()
+    expect(screen.queryByText(/BV421/)).toBeNull()
   })
 
   it('bấm gọi onMo với id trang', async () => {

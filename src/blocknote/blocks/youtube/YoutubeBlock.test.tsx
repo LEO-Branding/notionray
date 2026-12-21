@@ -5,7 +5,6 @@ import { YoutubeBlock } from './YoutubeBlock'
 import { NHIP_QUET_LAI_MS } from './YoutubeBlockUI'
 import type { YoutubeBlockConfig } from '../../schema'
 import { setYoutubeContext, type YoutubeContext } from './youtubeContext'
-import { GIONG_CAPCUT } from './giongCapcut'
 import type { BlockLike } from './timDuLieu'
 import type { KetQuaTask } from '../../../ai/guiTaskNen'
 
@@ -198,8 +197,6 @@ describe('YoutubeBlock', () => {
       { id: 'local:a-1234', ten: 'Mai Anh' },
       { id: 'local:b-5678', ten: 'Nam' },
     ]
-    const giongCapcutDau = GIONG_CAPCUT[0].voiceType
-
     it('có danh sách → optgroup local đứng đầu và là giá trị mặc định; gửi dub mang id local', async () => {
       const { guiTask } = dungContext({ docGiongLocal: async () => LOCAL })
       const { props } = makeProps(NGUON, [bangPhuDe('b1')])
@@ -228,7 +225,7 @@ describe('YoutubeBlock', () => {
       ['rỗng', async () => []],
       ['reject', async () => Promise.reject(new Error('mạng'))],
       ['vắng mặt', undefined],
-    ])('danh sách %s → không có optgroup local, mặc định là giọng CapCut đầu', async (_ten, fn) => {
+    ])('danh sách %s → không có optgroup local, mặc định là giọng OpenAI đầu', async (_ten, fn) => {
       dungContext({ docGiongLocal: fn })
       const { props } = makeProps(NGUON)
       render(<YoutubeBlock {...props} />)
@@ -237,13 +234,13 @@ describe('YoutubeBlock', () => {
       await act(async () => {
         await Promise.resolve()
       })
-      expect(select.value).toBe(giongCapcutDau)
+      expect(select.value).toBe('alloy')
       expect([...select.querySelectorAll('optgroup')].map((g) => g.label)).not.toContain(
         'Giọng local (VieNeu)',
       )
     })
 
-    it('người dùng chọn tay giọng CapCut trước khi danh sách về → giữ nguyên lựa chọn', async () => {
+    it('người dùng chọn tay giọng OpenAI trước khi danh sách về → giữ nguyên lựa chọn', async () => {
       let xong!: (v: typeof LOCAL) => void
       const cho = new Promise<typeof LOCAL>((r) => {
         xong = r
@@ -253,7 +250,7 @@ describe('YoutubeBlock', () => {
       render(<YoutubeBlock {...props} />)
 
       const select = (await screen.findByTestId('youtube-giong')) as HTMLSelectElement
-      const khac = GIONG_CAPCUT[1].voiceType
+      const khac = 'echo'
       fireEvent.change(select, { target: { value: khac } })
       await act(async () => {
         xong(LOCAL)
@@ -264,29 +261,60 @@ describe('YoutubeBlock', () => {
     })
   })
 
-  it('picker giọng: hai nhóm CapCut (miễn phí, tên tiếng Việt) và OpenAI (tính phí); chọn CapCut → guiTask mang voiceType', async () => {
+  it('picker giọng: chỉ nhóm OpenAI (tính phí) khi không có giọng local; chọn giọng → guiTask mang giọng đó', async () => {
     const { guiTask } = dungContext()
     const { props } = makeProps(NGUON, [bangPhuDe('b1')])
     render(<YoutubeBlock {...props} />)
 
     const picker = await screen.findByTestId('youtube-giong')
     const nhom = within(picker).getAllByRole('group')
-    expect(nhom.map((g) => g.getAttribute('label'))).toEqual(['CapCut — miễn phí', 'OpenAI — tính phí'])
-    expect(within(nhom[0]).getAllByRole('option')).toHaveLength(22)
-    expect(within(nhom[1]).getAllByRole('option')).toHaveLength(10)
-    const ngotNgao = within(nhom[0]).getByRole('option', { name: 'Nhỏ Ngọt Ngào' })
-    expect(ngotNgao).toHaveValue('BV421_vivn_streaming')
-    expect(picker).toHaveValue(GIONG_CAPCUT[0].voiceType)
+    expect(nhom.map((g) => g.getAttribute('label'))).toEqual(['OpenAI — tính phí'])
+    expect(within(nhom[0]).getAllByRole('option')).toHaveLength(10)
+    expect(picker).toHaveValue('alloy')
 
-    fireEvent.change(picker, { target: { value: 'BV421_vivn_streaming' } })
+    fireEvent.change(picker, { target: { value: 'nova' } })
     fireEvent.click(screen.getByTestId('youtube-long-tieng'))
     await waitFor(() =>
       expect(guiTask).toHaveBeenCalledWith({
         loai: 'long_tieng',
         pageId: 'p1',
-        duLieu: { videoId: VIDEO_ID, giong: 'BV421_vivn_streaming' },
+        duLieu: { videoId: VIDEO_ID, giong: 'nova' },
       }),
     )
+  })
+
+  it('người thường (anGiongOpenai) không có giọng local → select rỗng, nút Lồng tiếng khoá kèm title, không gửi task', async () => {
+    const { guiTask } = dungContext({ anGiongOpenai: true, docGiongLocal: async () => [] })
+    const { props } = makeProps(NGUON, [bangPhuDe('b1')])
+    render(<YoutubeBlock {...props} />)
+
+    const picker = (await screen.findByTestId('youtube-giong')) as HTMLSelectElement
+    expect(picker.querySelectorAll('option')).toHaveLength(0)
+    const nut = screen.getByTestId('youtube-long-tieng')
+    expect(nut).toBeDisabled()
+    await waitFor(() => expect(nut).toHaveAttribute('title', 'Chưa có giọng nào để lồng tiếng. Hãy nhờ quản trị viên thêm giọng local.'))
+    fireEvent.click(nut)
+    expect(guiTask).not.toHaveBeenCalled()
+  })
+
+  it('danh sách giọng chưa về → nút khoá nhưng CHƯA báo "chưa có giọng nào"', async () => {
+    dungContext({ anGiongOpenai: true, docGiongLocal: () => new Promise<{ id: string; ten: string }[]>(() => {}) })
+    const { props } = makeProps(NGUON, [bangPhuDe('b1')])
+    render(<YoutubeBlock {...props} />)
+
+    const nut = await screen.findByTestId('youtube-long-tieng')
+    expect(nut).toBeDisabled()
+    expect(nut).not.toHaveAttribute('title')
+  })
+
+  it('người thường có giọng local → mặc định là giọng local và nút Lồng tiếng bật', async () => {
+    dungContext({ anGiongOpenai: true, docGiongLocal: async () => [{ id: 'local:a-1234', ten: 'Mai Anh' }] })
+    const { props } = makeProps(NGUON, [bangPhuDe('b1')])
+    render(<YoutubeBlock {...props} />)
+
+    const picker = (await screen.findByTestId('youtube-giong')) as HTMLSelectElement
+    await waitFor(() => expect(picker.value).toBe('local:a-1234'))
+    expect(screen.getByTestId('youtube-long-tieng')).toBeEnabled()
   })
 
   it('bảng của worker về qua editor.onChange → Lồng tiếng bật, huỷ đăng ký lúc unmount', async () => {

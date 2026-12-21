@@ -134,7 +134,7 @@ describe('agent_tasks — hàng đợi cho worker', () => {
     expect(store.tasks.size).toBe(truoc + 1)
   })
 
-  it('POST long_tieng: giọng CapCut không tra bảng giong_local', async () => {
+  it('POST long_tieng: giọng OpenAI không tra bảng giong_local', async () => {
     const { app, coKeyAlice, store } = await dungApp()
     const pageId = await taoTrang(app, coKeyAlice)
     const res = await app.request('/api/agent/tasks', {

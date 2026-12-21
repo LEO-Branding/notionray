@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { test, expect } from '@playwright/test'
 import { dangNhapUser } from './lib/dangNhap'
+import { datGiongLocalE2E, GIONG_LOCAL_E2E, NHAN_NHOM_LOCAL } from './lib/giongLocal'
 
 // 1x1 transparent PNG, every chunk CRC verified (libpng rejects a bad critical-chunk CRC).
 const PNG_1X1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=', 'base64')
@@ -8,8 +9,10 @@ const PNG_1X1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0l
 // YouTube ids are 11 chars of [A-Za-z0-9_-]; a random one per run keeps rows of earlier runs on a persistent stack apart.
 const videoNgauNhien = () => randomBytes(8).toString('base64url').slice(0, 11)
 
-test('S19 giao diện dubbing: thêm video hiện ở Video của tôi; mobile có thanh tab và không tràn ngang', async ({ page }) => {
+test('S19 giao diện dubbing: thêm video hiện ở Video của tôi; mobile có thanh tab và không tràn ngang', async ({ page, request, baseURL }) => {
   test.setTimeout(120_000)
+  // An ordinary user can dub only with a local voice, so the stack needs some before the picker has anything to offer.
+  await datGiongLocalE2E(request, baseURL)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/dubbing')
   await expect(page.getByTestId('dub-dang-nhap')).toBeVisible()
@@ -18,7 +21,10 @@ test('S19 giao diện dubbing: thêm video hiện ở Video của tôi; mobile c
   await expect(page.getByTestId('dub-thanh')).toBeVisible()
   await expect(page.getByTestId('dub-url')).toBeVisible({ timeout: 15_000 })
 
-  await expect(page.getByTestId('dub-giong').locator('optgroup[label="CapCut — miễn phí"]')).toHaveCount(1)
+  const giong = page.getByTestId('dub-giong')
+  await expect(giong.locator(`optgroup[label="${NHAN_NHOM_LOCAL}"]`)).toHaveCount(1, { timeout: 15_000 })
+  await expect(giong.locator('optgroup')).toHaveCount(1)
+  await expect(giong.locator('option')).toHaveCount(GIONG_LOCAL_E2E.length)
 
   // A random id has no real thumbnail: i.ytimg.com would 404 (or be offline in CI) and the card would swap the img for the placeholder.
   await page.route('https://i.ytimg.com/**', (r) => r.fulfill({ contentType: 'image/png', body: PNG_1X1 }))

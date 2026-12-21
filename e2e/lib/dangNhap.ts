@@ -76,8 +76,14 @@ export function taoKeyCli(o: { sub: string; email: string; admin: boolean }): st
 
 /** Admin key from the taoKey CLI (`/api/agent/*` is admin-only), stored in the page's sync settings. */
 export async function dangNhapAdmin(page: Page): Promise<string> {
+  const key = layKeyAdmin()
+  await datKey(page, key, 'e2e-admin', null)
+  return key
+}
+
+/** The shared admin key without a page, for specs that only call `/api/agent/*` (see `datGiongLocalE2E`). */
+export function layKeyAdmin(): string {
   keyAdmin ??= taoKeyCli({ sub: ADMIN_SUB, email: 'admin@example.com', admin: true })
-  await datKey(page, keyAdmin, 'e2e-admin', null)
   return keyAdmin
 }
 

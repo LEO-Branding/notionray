@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { nhomGiongDub, type GiongChon } from '../components/dubbing/giongDub'
 import { docVideoId } from '../blocknote/blocks/youtube/youtubeUrl'
-import { COPY_LOI_TASK, docGiongLocal } from '../ai/taskApi'
+import { COPY_LOI_TASK, docGiongLocalKemTrangThai } from '../ai/taskApi'
 import { tSo, t } from '../i18n/dich'
 import type { ThongTinNguoiDung } from '../sync/nguoiDungStore'
 
@@ -13,10 +13,15 @@ export function cauChamTranTrang(tran: number): string {
 
 export function useCheDoDub(nguoiDung: ThongTinNguoiDung | null) {
   const [giongLocalDub, setGiongLocalDub] = useState<GiongChon[]>([])
+  // Chỉ kết luận "không có giọng nào" khi danh sách đã về THẬT và rỗng: chưa tải xong thì lý do khoá
+  // sẽ nháy, còn tải hỏng (mất mạng, 5xx) thì đó là lỗi phía mình chứ không phải thiếu giọng.
+  const [daNapGiong, setDaNapGiong] = useState(false)
   useEffect(() => {
     let huy = false
-    void docGiongLocal().then((ds) => {
-      if (!huy) setGiongLocalDub(ds)
+    void docGiongLocalKemTrangThai().then(({ ds, taiDuoc }) => {
+      if (huy) return
+      setGiongLocalDub(ds)
+      setDaNapGiong(taiDuoc)
     })
     return () => {
       huy = true
@@ -49,11 +54,13 @@ export function useCheDoDub(nguoiDung: ThongTinNguoiDung | null) {
   const loiThemVideo =
     nguoiDung !== null && !laAdminDub && nguoiDung.dubbing !== true
       ? t('khung.dub.chuaDuocDung')
-      : nguoiDung !== null && !laAdminDub && nguoiDung.daDung.trang >= nguoiDung.tran.trang
-        ? cauChamTranTrang(nguoiDung.tran.trang)
-        : hetLuotNgayDub
-          ? COPY_LOI_TASK.het_luot_ngay
-          : null
+      : nguoiDung !== null && daNapGiong && nhomGiong.length === 0
+        ? t('khung.dub.khongCoGiong')
+        : nguoiDung !== null && !laAdminDub && nguoiDung.daDung.trang >= nguoiDung.tran.trang
+          ? cauChamTranTrang(nguoiDung.tran.trang)
+          : hetLuotNgayDub
+            ? COPY_LOI_TASK.het_luot_ngay
+            : null
   /** `onTao` trả `false` khi không tạo được trang: giữ link để người dùng bấm lại.
    *  `moNeuCo` runs before the voice/allowance gate: opening a page the user already has needs neither, so it
    *  returns `true` when it opened one and nothing is created. */

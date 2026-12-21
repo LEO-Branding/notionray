@@ -514,7 +514,7 @@ describe('ManXemVideo', () => {
       const a = await mo()
       const sel = screen.getByTestId('dub-giong-them')
       expect(screen.queryByTestId('dub-giong')).toBeNull()
-      expect([...sel.querySelectorAll('optgroup')].map((g) => g.label)).toEqual(['Giọng local (VieNeu)', 'CapCut — miễn phí'])
+      expect([...sel.querySelectorAll('optgroup')].map((g) => g.label)).toEqual(['Giọng local (VieNeu)'])
       a.unmount()
       await mo({ nhomGiong: nhomGiongDub(local, true), laAdmin: true })
       expect([...screen.getByTestId('dub-giong-them').querySelectorAll('optgroup')].map((g) => g.label)).toContain('OpenAI — tính phí')
@@ -583,7 +583,7 @@ describe('ManXemVideo — the window after an accepted send', () => {
 
   it('the pending send locks "+ giọng" until the row shows up', async () => {
     h.hook = hook(hangLoi('cu'))
-    const { rerender, props } = dung({ nhomGiong: nhomGiongDub([], false) })
+    const { rerender, props } = dung({ nhomGiong: nhomGiongDub([{ id: 'local:a', ten: 'Mai' }], false) })
     await userEvent.click(screen.getByTestId('dub-chip-them'))
     expect(screen.getByRole('button', { name: 'Lồng tiếng' })).toBeEnabled()
     rerender(<ManXemVideo {...props} loiGui={{ ket: 'dang_chay', taskId: 'moi' }} />)
@@ -635,7 +635,7 @@ describe('ManXemVideo — the window after an accepted send', () => {
       idTaskMoiNhat: 'x', idCacTask: ['x'],
       trangThaiTask: { loai: 'loi', loaiTask: 'long_tieng', ma: null, thongBao: 'Lỗi.' },
     })
-    dung({ nhomGiong: nhomGiongDub([], false) })
+    dung({ nhomGiong: nhomGiongDub([{ id: 'local:a', ten: 'Mai' }], false) })
     expect(screen.getByTestId('dub-thu-lai')).toBeEnabled()
     await userEvent.click(screen.getByTestId('dub-chip-them'))
     await userEvent.click(screen.getByRole('button', { name: 'Lồng tiếng' }))
@@ -646,7 +646,7 @@ describe('ManXemVideo — the window after an accepted send', () => {
   it('+ giọng stays disabled after the POST until the new row arrives', async () => {
     h.guiTask.mockResolvedValue('t9')
     h.hook = hook({ idTaskMoiNhat: 'cu', idCacTask: ['cu'] })
-    const { rerender, props } = dung({ nhomGiong: nhomGiongDub([], false) })
+    const { rerender, props } = dung({ nhomGiong: nhomGiongDub([{ id: 'local:a', ten: 'Mai' }], false) })
     await userEvent.click(screen.getByTestId('dub-chip-them'))
     await userEvent.click(screen.getByRole('button', { name: 'Lồng tiếng' }))
     expect(h.guiTask).toHaveBeenCalledTimes(1)

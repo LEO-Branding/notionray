@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { docGiongLocal, guiTask, guiTaskAi, guiTaskPhuDeChuoi, layTasksTrang, theoDoiTaskAi, thongDiepLoiTask, timTaskLongTiengDangChay, type YeuCauTask } from './taskApi'
+import { docGiongLocal, docGiongLocalKemTrangThai, guiTask, guiTaskAi, guiTaskPhuDeChuoi, layTasksTrang, theoDoiTaskAi, thongDiepLoiTask, timTaskLongTiengDangChay, type YeuCauTask } from './taskApi'
 
 /** Fixture dùng chung với `server/src/duLieuTask.test.ts` (ở đó `kiemTask`
  *  phải nhận từng mẫu). Bản chép tay dưới đây mang kiểu `YeuCauTask`, nên một
@@ -15,7 +15,7 @@ const MAU_CO_KIEU: YeuCauTask[] = [
   { loai: 'viet_bai', pageId: 'page-1', prompt: 'viết bài về X' },
   { loai: 'phu_de', pageId: 'page-1', duLieu: { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', videoId: 'dQw4w9WgXcQ' } },
   { loai: 'long_tieng', pageId: 'page-1', duLieu: { videoId: 'dQw4w9WgXcQ', giong: 'alloy' } },
-  { loai: 'long_tieng', pageId: 'page-1', duLieu: { videoId: 'dQw4w9WgXcQ', giong: 'BV421_vivn_streaming' } },
+  { loai: 'long_tieng', pageId: 'page-1', duLieu: { videoId: 'dQw4w9WgXcQ', giong: 'local:giong-mau' } },
 ]
 
 // Mock ĐỔI ĐƯỢC giữa các test (không phải hằng số): hai nhánh `apiKey === null`
@@ -213,6 +213,23 @@ describe('docGiongLocal', () => {
     vi.stubGlobal('fetch', spy)
     expect(await docGiongLocal()).toEqual([])
     expect(spy).not.toHaveBeenCalled()
+  })
+})
+
+describe('docGiongLocalKemTrangThai', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  it('danh sách rỗng thật → taiDuoc true', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ giong: [] }), { status: 200 })))
+    expect(await docGiongLocalKemTrangThai()).toEqual({ ds: [], taiDuoc: true })
+  })
+  it('HTTP 500, fetch ném, thân hỏng → taiDuoc false', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
+    expect(await docGiongLocalKemTrangThai()).toEqual({ ds: [], taiDuoc: false })
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
+    expect(await docGiongLocalKemTrangThai()).toEqual({ ds: [], taiDuoc: false })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>', { status: 200 })))
+    expect(await docGiongLocalKemTrangThai()).toEqual({ ds: [], taiDuoc: false })
   })
 })
 
@@ -525,11 +542,11 @@ describe('guiTaskPhuDeChuoi', () => {
   it('posts one phu_de task carrying longTiengSau and echoes the server flag', async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ id: 't1', longTiengSau: true }), { status: 201 }))
     vi.stubGlobal('fetch', fetchMock)
-    await expect(guiTaskPhuDeChuoi('p1', URL_YT, 'dQw4w9WgXcQ', 'BV421_vivn_streaming')).resolves.toEqual({ id: 't1', longTiengSau: true })
+    await expect(guiTaskPhuDeChuoi('p1', URL_YT, 'dQw4w9WgXcQ', 'alloy')).resolves.toEqual({ id: 't1', longTiengSau: true })
     const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1]
     expect(JSON.parse(init.body as string)).toEqual({
       loai: 'phu_de', pageId: 'p1',
-      duLieu: { url: URL_YT, videoId: 'dQw4w9WgXcQ', longTiengSau: { giong: 'BV421_vivn_streaming' } },
+      duLieu: { url: URL_YT, videoId: 'dQw4w9WgXcQ', longTiengSau: { giong: 'alloy' } },
     })
   })
   it('an old server answering { id } means longTiengSau false', async () => {
