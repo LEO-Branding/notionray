@@ -13,7 +13,9 @@ The design and its rules are in [docs/design/2026-12-20-landing-notionray-com-de
 | `build.mjs` | Builds `dist/` and runs the checks (exit 1 on any failure) |
 | `build.test.mjs` | `node:test` tests for each check |
 
-The build copies six files from `docs/assets/` (five screenshots and `demo.gif`) into `dist/assets/` and `public/favicon.svg` and `public/apple-touch-icon.png` into `dist/`. `dist/` is ignored by git.
+The build copies nine files from `docs/assets/` (five screenshots, `demo.gif` and the three `feature-*.webp` illustrations) into `dist/assets/` and `public/favicon.svg` and `public/apple-touch-icon.png` into `dist/`. `dist/` is ignored by git.
+
+The `feature-*.webp` images in the Spotlight section are illustrations made with an image model, not screenshots: they contain no text, logos, people or real page names, and their `alt` text starts with "Illustration:". Keep them at 1200 × 800 and under about 100 KB each.
 
 ## Build, test, preview
 
