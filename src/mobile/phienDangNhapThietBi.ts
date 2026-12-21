@@ -94,7 +94,7 @@ async function chay(tham: ThamSoPhien, ac: AbortController): Promise<void> {
   if (!conLaPhienNay()) return
   dangChay = null
   if (kq.kieu === 'xong') {
-    updateSyncSettings({ apiKey: kq.key, apiKeyId: null })
+    updateSyncSettings({ apiKey: kq.key, apiKeyId: kq.id })
     dat(IDLE)
     reloadApp(tham.returnTo !== undefined && returnToDubHopLe(tham.returnTo) ? tham.returnTo : undefined)
     return

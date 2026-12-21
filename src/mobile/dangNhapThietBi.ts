@@ -7,7 +7,8 @@ export const LINK_VE_APP = 'notionray://login'
 
 export type LyDoLoiThietBi = 'khong-bat-dau' | 'mat-mang' | 'phan-hoi-sai' | 'ma-khong-con' | 'da-giao' | 'het-han' | 'huy'
 export type KetQuaThietBi =
-  | { kieu: 'xong'; key: string; label: string }
+  /** `id`: id của key trên server để "Tắt sync" thu hồi được; null khi server cũ không trả. */
+  | { kieu: 'xong'; key: string; label: string; id: string | null }
   | { kieu: 'loi'; lyDo: LyDoLoiThietBi; thongDiepServer?: string }
 
 export interface PhuThuocThietBi {
@@ -26,6 +27,8 @@ export interface PhuThuocThietBi {
 // vào URL mở trình duyệt nên phải kiểm cả dạng trước khi dùng.
 const USER_CODE_RE = /^[A-HJ-KM-NP-Z2-9]{4}-[A-HJ-KM-NP-Z2-9]{4}$/
 const DEVICE_CODE_RE = /^[0-9a-f]{64}$/
+// id key đi vào đường dẫn DELETE /api/keys/<id>: chỉ nhận dạng an toàn cho path.
+const KEY_ID_RE = /^[A-Za-z0-9_-]{1,64}$/
 // Server cộng thêm ~60 giây hạn khi duyệt; poll quá hạn cục bộ đúng bấy nhiêu để
 // không lỡ key vừa được duyệt sát giờ. Trần 15 phút chặn server giả hứa hạn vô tận.
 const GIA_HAN_DUYET_MS = 60_000
@@ -131,13 +134,15 @@ export async function dangNhapThietBi(p: PhuThuocThietBi): Promise<KetQuaThietBi
         const b = await docJson(r)
         return loi('da-giao', laObject(b) && typeof b.message === 'string' ? lamSach(b.message) : undefined)
       }
-      if (r.status === 429) continue
+      // 429, 408 và 5xx là tạm thời (trần chung, server đang deploy, proxy chập): chờ tiếp.
+      if (r.status === 429 || r.status === 408 || r.status >= 500) continue
       if (!r.ok) return loi('phan-hoi-sai')
       const b = await docJson(r)
       if (!laObject(b)) return loi('phan-hoi-sai')
       if (b.trangThai === 'cho') continue
       if (b.trangThai === 'san_sang' && typeof b.key === 'string' && typeof b.label === 'string') {
-        return { kieu: 'xong', key: b.key, label: lamSach(b.label) }
+        const id = typeof b.id === 'string' && KEY_ID_RE.test(b.id) ? b.id : null
+        return { kieu: 'xong', key: b.key, label: lamSach(b.label), id }
       }
       return loi('phan-hoi-sai')
     }

@@ -59,7 +59,7 @@ describe('phienDangNhapThietBi', () => {
 
   it('báo người nghe khi mã tới, rồi lưu key và tải lại về returnTo hợp lệ', async () => {
     let daDuyet = false
-    server(() => new Response(JSON.stringify(daDuyet ? { trangThai: 'san_sang', key: KEY, label: 'x' } : { trangThai: 'cho' }), { status: 200 }))
+    server(() => new Response(JSON.stringify(daDuyet ? { trangThai: 'san_sang', key: KEY, label: 'x', id: 'abcd1234' } : { trangThai: 'cho' }), { status: 200 }))
     const c = cauNghe()
     const nghe = vi.fn()
     ngheTrangThaiPhien(nghe)
@@ -71,6 +71,8 @@ describe('phienDangNhapThietBi', () => {
     c.quayLai()
     await vi.waitFor(() => expect(vi.mocked(reloadApp)).toHaveBeenCalledWith('/dubbing'))
     expect(readSyncSettings().apiKey).toBe(KEY)
+    // Có id thì "Tắt sync" thu hồi được chính key này trên server.
+    expect(readSyncSettings().apiKeyId).toBe('abcd1234')
     expect(trangThaiPhien()).toEqual({ kieu: 'idle' })
   })
 

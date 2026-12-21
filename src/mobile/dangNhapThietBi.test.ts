@@ -39,14 +39,15 @@ function tao(polls: Poll[], opts: { start?: (init?: RequestInit) => Response | P
   }
   return { p, goi, cau, goGo, baoMa, ac, cho, fetchFake, nghe: (d: string | null) => nghe!(d), tien: (ms: number) => { t += ms }, soPoll: () => goi.filter((g) => g.url.endsWith('/poll')).length }
 }
-const sanSang = () => json({ trangThai: 'san_sang', key: KEY, label: 'MCP NotionRay-Android 2026-12-20' })
+const KEY_ID = '0a1b2c3d'
+const sanSang = () => json({ trangThai: 'san_sang', key: KEY, label: 'MCP NotionRay-Android 2026-12-20', id: KEY_ID })
 const cho = () => json({ trangThai: 'cho' })
 
 describe('dangNhapThietBi', () => {
   it('bắt đầu, mở trình duyệt, poll tới khi nhận key', async () => {
     const h = tao([cho(), sanSang()])
     const kq = await dangNhapThietBi(h.p)
-    expect(kq).toEqual({ kieu: 'xong', key: KEY, label: 'MCP NotionRay-Android 2026-12-20' })
+    expect(kq).toEqual({ kieu: 'xong', key: KEY, label: 'MCP NotionRay-Android 2026-12-20', id: KEY_ID })
     expect(h.goi[0]).toEqual({ url: GOC + '/api/device/start', body: { hostname: 'NotionRay-Android' } })
     const url = GOC + '/?thietBi=ABCD-2345&tuApp=1'
     expect(h.cau.moTrinhDuyet).toHaveBeenCalledWith(url)
@@ -55,6 +56,20 @@ describe('dangNhapThietBi', () => {
     expect(h.soPoll()).toBe(2)
     expect(h.cau.dongTrinhDuyet).toHaveBeenCalled()
     expect(h.goGo).toHaveBeenCalledTimes(1)
+  })
+
+  it('server cũ không trả id, hoặc id lạ → id null (key vẫn nhận)', async () => {
+    const cu = tao([json({ trangThai: 'san_sang', key: KEY, label: 'l' })])
+    expect(await dangNhapThietBi(cu.p)).toEqual({ kieu: 'xong', key: KEY, label: 'l', id: null })
+    const la = tao([json({ trangThai: 'san_sang', key: KEY, label: 'l', id: '../keys' })])
+    expect(await dangNhapThietBi(la.p)).toEqual({ kieu: 'xong', key: KEY, label: 'l', id: null })
+  })
+
+  it('5xx hoặc 408 khi poll (server đang deploy, proxy chập) là tạm thời: chờ tiếp tới khi nhận key', async () => {
+    const h = tao([json({}, 502), json({}, 503), json({}, 504), json({}, 500), json({}, 408), sanSang()])
+    const kq = await dangNhapThietBi(h.p)
+    expect(kq).toMatchObject({ kieu: 'xong', key: KEY })
+    expect(h.soPoll()).toBe(6)
   })
 
   it('iOS gửi hostname riêng', async () => {
