@@ -10,40 +10,11 @@ export type LoaiTask = (typeof LOAI_TASK)[number]
 
 export const GIONG_OPENAI = ['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'onyx', 'nova', 'sage', 'shimmer'] as const
 
-/** CapCut vi-VN voiceTypes the dub-worker resolves to its free TTS provider. Same list as
- *  `src/blocknote/blocks/youtube/giongCapcut.ts` (two tsconfigs, so two copies);
- *  `duLieuTask.test.ts` pins them together. Exact, case-sensitive — the worker matches as sent. */
-export const GIONG_CAPCUT = [
-  'BV421_vivn_streaming',
-  'vi_female_huong',
-  'BV074_streaming_dsp',
-  'BV074_streaming',
-  'BV075_streaming_vibrato_dsp',
-  'BV562_streaming',
-  'multi_female_yangguangnv_uranus_bigtts',
-  'multi_female_richgirl_uranus_bigtts',
-  'multi_female_quanweinv_uranus_bigtts',
-  'multi_female_stokie_uranus_bigtts',
-  'multi_female_sisi_uranus_bigtts',
-  'multi_female_daqi_uranus_bigtts',
-  'multi_female_xyf04auto_uranus_bigtts',
-  'multi_female_kiwi_uranus_bigtts',
-  'BV075_streaming_demon_dsp',
-  'BV075_streaming_robot_dsp',
-  'multi_male_felipe_uranus_bigtts',
-  'multi_female_peiqi_uranus_bigtts',
-  'multi_female_xinwenjieshuo_uranus_bigtts',
-  'multi_female_tianmeijieshuo_uranus_bigtts',
-  'BV075_streaming',
-  'BV560_streaming',
-] as const
+const GIONG_HOP_LE: ReadonlySet<string> = new Set(GIONG_OPENAI)
 
-const GIONG_HOP_LE: ReadonlySet<string> = new Set([...GIONG_OPENAI, ...GIONG_CAPCUT])
-const GIONG_CAPCUT_SET: ReadonlySet<string> = new Set(GIONG_CAPCUT)
-
-/** Voices a non-admin may queue: CapCut and local clones; OpenAI bills per character. */
+/** Voices a non-admin may queue: local clones only; OpenAI bills per character. */
 export function laGiongMienPhi(giong: string): boolean {
-  return GIONG_CAPCUT_SET.has(giong) || laIdGiongLocal(giong)
+  return laIdGiongLocal(giong)
 }
 
 /** `dang_chay` TTL (minutes) per `loai`; others use the 30-min default in index.ts.

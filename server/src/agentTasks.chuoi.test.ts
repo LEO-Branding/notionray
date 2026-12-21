@@ -22,13 +22,22 @@ describe('agent_tasks — phu_de mang longTiengSau', () => {
     return { ...ctx, taoTrangCarol, post, phuDeChuoi, phuDe }
   }
 
-  it('user + CapCut voice → 201 { id, longTiengSau: true }; stored duLieu keeps the voice', async () => {
+  it('user + local voice → 201 { id, longTiengSau: true }; stored duLieu keeps the voice', async () => {
     const { post, phuDeChuoi, coKeyCarol, taoTrangCarol, store } = await dung()
-    const res = await post(coKeyCarol, phuDeChuoi(await taoTrangCarol(), 'BV421_vivn_streaming'))
+    store.giongLocal.add('local:x')
+    const res = await post(coKeyCarol, phuDeChuoi(await taoTrangCarol(), 'local:x'))
     expect(res.status).toBe(201)
     const body = await res.json()
     expect(body).toEqual({ id: expect.any(String), longTiengSau: true })
-    expect(store.tasks.get(body.id)?.duLieu).toMatchObject({ longTiengSau: { giong: 'BV421_vivn_streaming' } })
+    expect(store.tasks.get(body.id)?.duLieu).toMatchObject({ longTiengSau: { giong: 'local:x' } })
+  })
+
+  it('user + former CapCut voice → 400 invalid_body, no task', async () => {
+    const { post, phuDeChuoi, coKeyCarol, taoTrangCarol, store } = await dung()
+    const res = await post(coKeyCarol, phuDeChuoi(await taoTrangCarol(), 'BV421_vivn_streaming'))
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe('invalid_body')
+    expect(store.tasks.size).toBe(0)
   })
 
   it('user + OpenAI voice → 403 giong_chi_admin, no task', async () => {
@@ -73,7 +82,7 @@ describe('agent_tasks — phu_de mang longTiengSau', () => {
 describe('agent_tasks — /xong of a phu_de chains the long_tieng', () => {
   afterEach(() => { vi.restoreAllMocks(); return donDungApp() })
 
-  const GIONG = 'BV421_vivn_streaming'
+  const GIONG = 'local:giong-a'
   const BANG = '| Thời gian | Gốc | Tiếng Việt |\n| --- | --- | --- |\n| 00:00.0–00:04.2 | Hello | Xin chào |\n'
   const BANG_HAI_HANG = ['| Thời gian | Gốc | Tiếng Việt |', '| --- | --- | --- |', ...HANG_DUB, ''].join('\n')
 
@@ -143,7 +152,7 @@ describe('agent_tasks — /xong of a phu_de chains the long_tieng', () => {
     const id = await guiVaNhan(pageId)
     // The cap is hit after the phu_de was accepted: its POST is cap-checked too.
     const trangKhac = await taoTrangCarol()
-    expect((await post(coKeyCarol, { loai: 'long_tieng', pageId: trangKhac, duLieu: { videoId: VID, giong: 'BV074_streaming' } })).status).toBe(201)
+    expect((await post(coKeyCarol, { loai: 'long_tieng', pageId: trangKhac, duLieu: { videoId: VID, giong: 'local:giong-b' } })).status).toBe(201)
     expect((await xong(coKeyAlice, id)).status).toBe(200)
     const ltMoi = longTiengCua('carol').filter((t) => t.pageId === pageId)
     expect(ltMoi).toHaveLength(1)
@@ -220,7 +229,7 @@ describe('agent_tasks — /xong of a phu_de chains the long_tieng', () => {
     const pageB = await taoTrangCarol()
     const id = await guiVaNhan(pageB)
     const trangKhac = await taoTrangCarol()
-    expect((await post(coKeyCarol, { loai: 'long_tieng', pageId: trangKhac, duLieu: { videoId: VID, giong: 'BV074_streaming' } })).status).toBe(201)
+    expect((await post(coKeyCarol, { loai: 'long_tieng', pageId: trangKhac, duLieu: { videoId: VID, giong: 'local:giong-b' } })).status).toBe(201)
     expect(await taskDb.demTaskWorker24h('carol')).toBe(1)
     expect((await xong(coKeyAlice, id, BANG_HAI_HANG)).status).toBe(200)
     const lt = longTiengCua('carol').filter((t) => t.pageId === pageB)

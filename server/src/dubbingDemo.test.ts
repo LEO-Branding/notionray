@@ -80,7 +80,7 @@ async function dung(tuyChon: { dubbingMoChoUser?: boolean } = {}) {
 }
 
 const M1 = manifestDub(['f1'])
-const M2 = manifestDub(['f2'], 'BV421_vivn_streaming')
+const M2 = manifestDub(['f2'], 'local:giong-a')
 
 describe('dubbing demo — public routes', () => {
   beforeEach(() => {
@@ -102,7 +102,7 @@ describe('dubbing demo — public routes', () => {
     expect(Object.keys(body).sort()).toEqual(['giongLocal', 'items'])
     expect(body.items).toEqual([
       { id: id1, videoId: VID, tieuDe: 'Video một', cacGiong: ['alloy'] },
-      { id: id2, videoId: VID, tieuDe: 'Video hai', cacGiong: ['BV421_vivn_streaming'] },
+      { id: id2, videoId: VID, tieuDe: 'Video hai', cacGiong: ['local:giong-a'] },
     ])
     for (const item of body.items) expect(Object.keys(item).sort()).toEqual(['cacGiong', 'id', 'tieuDe', 'videoId'])
     expect(body.giongLocal).toEqual([])
@@ -271,7 +271,7 @@ describe('dubbing demo — public routes', () => {
     thayNoiDung('alice', pageId, trangDub('Xin chào', M2))
     const res = await chiTiet(id)
     expect(dem).toBe(2)
-    // M2 is a CapCut dub of the same video: the pin follows the page, not the old manifest.
+    // M2 is a re-dub of the same video: the pin follows the page, not the old manifest.
     expect(((await res.json()).dubtracks as string[]).map((x) => docDubtrack(x))).toEqual([manifestCua(M2)])
   })
 

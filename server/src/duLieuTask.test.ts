@@ -2,11 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { docVideoId, GIONG_CAPCUT, GIONG_OPENAI, kiemTask, LOAI_TASK, TRAN_DU_LIEU_BYTES } from './duLieuTask.js'
-// @ts-expect-error — cross import server → app, same shape as cauHinhCot.test.ts (typed via the annotation below)
-import { GIONG_CAPCUT as BANG_CAPCUT_ANY } from '../../src/blocknote/blocks/youtube/giongCapcut'
-
-const BANG_CAPCUT = BANG_CAPCUT_ANY as readonly { voiceType: string; ten: string }[]
+import { docVideoId, GIONG_OPENAI, kiemTask, laGiongMienPhi, LOAI_TASK, TRAN_DU_LIEU_BYTES } from './duLieuTask.js'
 
 /**
  * Bảng ca DÙNG CHUNG với `src/blocknote/blocks/youtube/youtubeUrl.test.ts` —
@@ -24,8 +20,7 @@ const CA = JSON.parse(
 /**
  * `GIONG_OPENAI` được chép tay ở đây VÀ ở
  * `src/blocknote/blocks/youtube/youtubeModel.ts` (hai tsconfig, không import
- * chéo được) — không như `GIONG_CAPCUT` (đã pin bằng cross-import phía dưới),
- * danh sách này cần fixture để khoá hai bản lại với nhau. Dùng fixture
+ * chéo được), nên danh sách này cần fixture để khoá hai bản lại với nhau. Dùng fixture
  * JSON đọc bằng `fs`, cùng khuôn `youtube-url-cases.json` ở trên, để cả hai
  * test (server này + `youtubeModel.test.ts`) khẳng định against MỘT nguồn.
  */
@@ -77,19 +72,15 @@ describe('kiemTask', () => {
       .toEqual({ loai: 'long_tieng', prompt: '', duLieu: { videoId: 'dQw4w9WgXcQ', giong: 'local:mai-anh-7f3k' } })
     expect(kiemTask({ loai: 'long_tieng', prompt: undefined, duLieu: { videoId: 'dQw4w9WgXcQ', giong: 'local:Bad Id' } }, 100)).toBeNull()
   })
-  it('long_tieng: giong CapCut (voiceType) được nhận nguyên văn; tên hiển thị hay khác hoa-thường thì không', () => {
-    expect(kiemTask({ loai: 'long_tieng', prompt: undefined, duLieu: { videoId: 'dQw4w9WgXcQ', giong: 'BV421_vivn_streaming' } }, 100))
-      .toEqual({ loai: 'long_tieng', prompt: '', duLieu: { videoId: 'dQw4w9WgXcQ', giong: 'BV421_vivn_streaming' } })
-    expect(kiemTask({ loai: 'long_tieng', prompt: undefined, duLieu: { videoId: 'dQw4w9WgXcQ', giong: 'Nhỏ Ngọt Ngào' } }, 100)).toBeNull()
-    expect(kiemTask({ loai: 'long_tieng', prompt: undefined, duLieu: { videoId: 'dQw4w9WgXcQ', giong: 'bv421_vivn_streaming' } }, 100)).toBeNull()
+  it('long_tieng: giọng ngừng hỗ trợ (từng là giọng CapCut) bị từ chối như mọi giọng lạ', () => {
+    for (const giong of ['BV421_vivn_streaming', 'Nhỏ Ngọt Ngào']) {
+      expect(kiemTask({ loai: 'long_tieng', prompt: undefined, duLieu: { videoId: 'dQw4w9WgXcQ', giong } }, 100)).toBeNull()
+    }
   })
-  // Two copies by construction (server/ and src/ sit in different tsconfigs, see
-  // docVideoId above); this pins them to each other so a voice added on one side
-  // cannot be silently rejected — or silently unlisted — on the other.
-  it('GIONG_CAPCUT của server ≡ bảng client; không giao với GIONG_OPENAI', () => {
-    expect([...GIONG_CAPCUT]).toEqual(BANG_CAPCUT.map((g) => g.voiceType))
-    expect(new Set(GIONG_CAPCUT).size).toBe(GIONG_CAPCUT.length)
-    expect(GIONG_CAPCUT.filter((g) => (GIONG_OPENAI as readonly string[]).includes(g))).toEqual([])
+  it('laGiongMienPhi: chỉ id local; OpenAI và giọng lạ thì không', () => {
+    expect(laGiongMienPhi('local:mai-anh-7f3k')).toBe(true)
+    expect(laGiongMienPhi('alloy')).toBe(false)
+    expect(laGiongMienPhi('BV421_vivn_streaming')).toBe(false)
   })
   it('GIONG_OPENAI của server ≡ fixture dùng chung với client (youtubeModel.test.ts)', () => {
     expect([...GIONG_OPENAI]).toEqual(GIONG_OPENAI_CA)
@@ -128,14 +119,14 @@ describe('kiemTask phu_de longTiengSau', () => {
   const url = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
   const base = { loai: 'phu_de', prompt: '' }
   it('keeps a valid voice', () => {
-    expect(kiemTask({ ...base, duLieu: { url, videoId: 'dQw4w9WgXcQ', longTiengSau: { giong: 'BV421_vivn_streaming' } } }, 1000))
-      .toEqual({ loai: 'phu_de', prompt: '', duLieu: { url, videoId: 'dQw4w9WgXcQ', longTiengSau: { giong: 'BV421_vivn_streaming' } } })
+    expect(kiemTask({ ...base, duLieu: { url, videoId: 'dQw4w9WgXcQ', longTiengSau: { giong: 'alloy' } } }, 1000))
+      .toEqual({ loai: 'phu_de', prompt: '', duLieu: { url, videoId: 'dQw4w9WgXcQ', longTiengSau: { giong: 'alloy' } } })
   })
   it('accepts a local: voice by shape', () => {
     expect(kiemTask({ ...base, duLieu: { url, videoId: 'dQw4w9WgXcQ', longTiengSau: { giong: 'local:x' } } }, 1000)?.duLieu)
       .toMatchObject({ longTiengSau: { giong: 'local:x' } })
   })
-  it.each([[{ giong: 'khong-co' }], [{ giong: 1 }], [{}], ['BV421_vivn_streaming'], [null]])('rejects %j', (longTiengSau) => {
+  it.each([[{ giong: 'khong-co' }], [{ giong: 1 }], [{}], [{ giong: 'BV421_vivn_streaming' }], ['alloy'], [null]])('rejects %j', (longTiengSau) => {
     expect(kiemTask({ ...base, duLieu: { url, videoId: 'dQw4w9WgXcQ', longTiengSau } }, 1000)).toBeNull()
   })
   it('absent stays absent', () => {

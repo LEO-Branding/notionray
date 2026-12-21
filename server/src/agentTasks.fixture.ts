@@ -67,8 +67,8 @@ export function taoTaskStore() {
   const chenGhiTam: { truoc: ((id: string) => void) | null } = { truoc: null }
   const daThay: string[] = []
   // Mô phỏng bảng `giong_local`; `daHoiGiongLocal` ghi lại id đã tra để test
-  // khẳng định giọng CapCut không đụng tới bảng này.
-  const giongLocal = new Set<string>()
+  // khẳng định giọng OpenAI không đụng tới bảng này.
+  const giongLocal = new Set<string>(['local:giong-a', 'local:giong-b', 'local:giong-c', 'local:giong-d', 'local:giong-e', 'local:giong-f'])
   const daHoiGiongLocal: string[] = []
   const roles: Record<string, 'admin' | 'user'> = { alice: 'admin', bob: 'admin', carol: 'user', dave: 'user' }
   // `TaskDb` không có `layTasksTheoTrang` (route dùng nó là `/api/ai/tasks`,
