@@ -52,10 +52,10 @@
 
 **Files:**
 - Modify: `src/lib/gocServer.ts`, `src/lib/gocServer.test.ts`
-- Modify: `src/components/Editor.tsx` (next to `uploadFile`, ~line 341; rewrite the "CỐ Ý KHÔNG khai resolveFileUrl" comment to state the same-origin reason and the off-origin exception)
+- Modify: `src/components/Editor.tsx` (next to `uploadFile`, ~line 341; rewrite the comment that says `resolveFileUrl` is deliberately not declared, so it states the same-origin reason and the off-origin exception)
 - Modify: `src/blocknote/blocks/youtube/Player.tsx:471`, `src/blocknote/blocks/youtube/nguonAmThe.ts:42`, `src/blocknote/pdfExport.tsx` (`resolvePdfAssetUrl`)
 - Modify: `src/appShell/useLinkCongKhai.ts` (the two `useMemo` blocks building `publicHrefs`/`riengHrefs`: map every value through `hrefCongKhai` before returning)
-- Modify: `src/khongGoiServerTuongDoi.test.ts:16-18`: new reasons — youtubeModel: `'TIEN_TO_FILE là luật dữ liệu: URL file trong Y.Doc luôn tương đối, giải ra gốc server lúc tải qua urlTep'`; pdfExport: `'đường tương đối khác /api/files vẫn giải theo origin của trang cho exporter PDF'`
+- Modify: `src/khongGoiServerTuongDoi.test.ts:16-18`: new reasons. youtubeModel: the `TIEN_TO_FILE` prefix is a data rule (file URLs in the Y.Doc are always relative and resolve to the server origin at load time through `urlTep`). pdfExport: relative paths other than `/api/files` still resolve against the page origin for the PDF exporter. Both reasons are written in Vietnamese, like the rest of that file.
 - Test: `src/components/Editor.test.tsx` or the nearest existing editor test that inspects editor options; if none exposes options, test a small exported helper `tuyChonResolveFileUrl(): ((url: string) => Promise<string>) | undefined` added to `src/lib/gocServer.ts` instead and use it in `Editor.tsx`.
 
 **Interfaces:**
@@ -163,7 +163,7 @@ Behaviour of `DangNhapApp`:
 
 **Files:**
 - Create: `.github/workflows/android.yml`
-- Create: `docs/mobile.md`, `docs/mobile.vi.md` (first line `English | [Tiếng Việt](mobile.vi.md)` / `[English](mobile.md) | Tiếng Việt`, like the other docs)
+- Create: `docs/mobile.md`, `docs/mobile.vi.md` (the first line links the English and Vietnamese versions, like the other docs)
 - Modify: `AGENTS.md` (Details list: `- [Mobile app](docs/mobile.md) — read before touching \`mobile/\` or \`src/mobile/\`.`), `docs/architecture.md` + `.vi.md` (one sentence under **Client** pointing to `mobile/` and `src/mobile/`)
 
 - [ ] **Step 1: Workflow.** `name: android`; `on: workflow_dispatch` + `pull_request` with `paths: ['mobile/**', 'src/**', 'public/**', 'index.html', 'package.json', 'package-lock.json', '.github/workflows/android.yml']`; `concurrency: android-${{ github.ref }}` cancel-in-progress; `permissions: contents: read`; job `apk` on `ubuntu-latest`, `timeout-minutes: 30`: checkout → setup-node 22 (cache npm, `cache-dependency-path` root and `mobile/package-lock.json`) → `npm ci` → `npm run build` → `npm ci` in `mobile` → `npx cap sync android` in `mobile` → `actions/setup-java@v4` temurin 21 with `cache: gradle` → `./gradlew assembleDebug --no-daemon` in `mobile/android` → `actions/upload-artifact@v4` name `notionray-debug-apk`, path `mobile/android/app/build/outputs/apk/debug/app-debug.apk`, `if-no-files-found: error`. Use the same action major versions as `verify.yml`.
