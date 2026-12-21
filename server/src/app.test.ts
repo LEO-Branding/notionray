@@ -264,7 +264,7 @@ function fakeDb() {
       const key = t.key
       t.key = null
       t.daGiao = true
-      return { trangThai: 'san_sang', key, label: t.label ?? '' }
+      return { trangThai: 'san_sang', key, label: t.label ?? '', id: t.keyId ?? '' }
     },
     async donThietBiChoHetHan(now) {
       // Mirrors the Postgres sweep: a row approved but never
@@ -1527,6 +1527,22 @@ describe('rate limit đường công khai vô danh', () => {
       expect(res.headers.get('Content-Type')).not.toContain('text/html')
     }
   })
+
+  // Approve is no longer admin-only: every signed-in account can call it, so it is
+  // metered like the other two device endpoints instead of being an unmetered
+  // user-code oracle for any account holder.
+  it('POST /api/device/approve cũng chung trần công khai → 429 sau khi vượt', async () => {
+    const app = taoAppVoi(ssoGia, () => 1_000_000)
+    const goi = () => app.request('/api/device/approve', {
+      method: 'POST',
+      headers: { ...auth(), 'content-type': 'application/json', 'X-Forwarded-For': '198.51.100.97' },
+      body: JSON.stringify({ userCode: 'ZZZZ-ZZZZ' }),
+    })
+    for (let i = 0; i < DU_DE_CHAM_TRAN; i += 1) expect((await goi()).status).toBe(404)
+    const res = await goi()
+    expect(res.status).toBe(429)
+    expect(res.headers.get('Retry-After')).toBe('60')
+  })
 })
 
 describe('device login (/api/device/*)', () => {
@@ -1655,6 +1671,12 @@ describe('device login (/api/device/*)', () => {
     const poll = await (await app.request('/api/device/poll', json({ deviceCode: b.deviceCode }))).json()
     expect(poll).toMatchObject({ trangThai: 'san_sang', key: expect.stringMatching(/^nk:leo:/) })
     expect(db.keys.filter((k) => k.username === 'leo')).toHaveLength(2) // seed key + the new one
+    // The id lets the app revoke this key itself on "Disable sync".
+    const moi = db.keys.find((k) => k.username === 'leo' && k.label.startsWith('MCP LEO-PC '))
+    expect(poll.id).toBe(moi?.id)
+    // Approving as a role=user account mints a role=user key: admin-only routes stay closed.
+    const res403 = await app.request('/api/ai/stream', { method: 'POST', headers: { Authorization: `Bearer ${poll.key}` } })
+    expect(res403.status).toBe(403)
   })
   it('approve: unknown/expired code → 404 khong-thay-ma; second approve → 409 da-duyet', async () => {
     let t = Date.parse('2026-09-19T10:00:00Z')

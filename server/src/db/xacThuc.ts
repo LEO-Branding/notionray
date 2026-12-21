@@ -97,17 +97,17 @@ export function taoDbXacThuc(pool: pg.Pool): Pick<
       // RETURNING sees post-UPDATE values, so the old key comes out of the CTE.
       // FOR UPDATE makes two concurrent polls serialise: the second re-evaluates
       // `key IS NOT NULL` on the committed row and gets nothing.
-      const lay = await pool.query<{ key: string; label: string }>(
+      const lay = await pool.query<{ key: string; label: string; key_id: string }>(
         `WITH cu AS (
-           SELECT key, label FROM thiet_bi_cho
+           SELECT key, label, key_id FROM thiet_bi_cho
            WHERE device_hash = $1 AND het_han > $2 AND key IS NOT NULL FOR UPDATE
          )
          UPDATE thiet_bi_cho t SET key = NULL, da_giao = true FROM cu WHERE t.device_hash = $1
-         RETURNING cu.key, cu.label`,
+         RETURNING cu.key, cu.label, cu.key_id`,
         [deviceHash, now],
       )
       const r = lay.rows[0]
-      if (r !== undefined) return { trangThai: 'san_sang', key: r.key, label: r.label }
+      if (r !== undefined) return { trangThai: 'san_sang', key: r.key, label: r.label, id: r.key_id }
       const con = await pool.query<{ da_giao: boolean; label: string | null }>(
         'SELECT da_giao, label FROM thiet_bi_cho WHERE device_hash = $1 AND het_han > $2',
         [deviceHash, now],

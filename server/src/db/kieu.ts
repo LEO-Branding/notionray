@@ -12,7 +12,8 @@ export interface KeyRow {
 export interface ThietBiChoMoi { deviceHash: string; userCode: string; hostname: string; taoLuc: Date; hetHan: Date }
 export type KetQuaLayKeyThietBi =
   | { trangThai: 'cho' }
-  | { trangThai: 'san_sang'; key: string; label: string }
+  /** `id` is the api_keys id, so the receiving client can revoke this key itself. */
+  | { trangThai: 'san_sang'; key: string; label: string; id: string }
   /** The key already left in an earlier poll whose response never reached the CLI; `label` names it so the user can revoke it. */
   | { trangThai: 'da-giao'; label: string }
   | { trangThai: 'khong-thay' }

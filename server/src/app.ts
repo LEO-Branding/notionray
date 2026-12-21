@@ -137,6 +137,9 @@ export function buildApp(deps: AppDeps): Hono<Env> {
   // same public bucket as sso/exchange.
   app.use('/api/device/start', rateLimitCongKhai)
   app.use('/api/device/poll', rateLimitCongKhai)
+  // Approve needs a key but no longer the admin role, so any account holder can
+  // call it: same bucket, so it cannot be used to guess other people's user codes.
+  app.use('/api/device/approve', rateLimitCongKhai)
   // Demo list and detail of /dubbing are read by signed-out visitors (dubbingDemo.ts).
   // Not `/api/dubbing/*`: the admin `/api/dubbing/ghim*` routes are authenticated. One
   // matcher only: Hono's `/demo/*` also matches `/demo` itself, so a second
