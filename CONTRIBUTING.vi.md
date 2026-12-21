@@ -73,6 +73,7 @@ Một số đường dẫn quyết định chính luật chơi của gate: workf
 - **Ngôn ngữ của code:** identifier và comment phần lớn là tiếng Việt. Theo phong cách của code xung quanh; chữ mới hiển thị cho người dùng viết ở cả hai catalog.
 - **Phạm vi:** tái dùng hệ thống có sẵn và sửa nhỏ nhất có thể tương thích. Không đổi logic nghiệp vụ một cách âm thầm, không nhân đôi một cài đặt đã có.
 - **Không để sót:** không còn `TODO` hay `console.log` tạm trong diff.
+- **Website:** thay đổi tagline, mục "Vì sao", "Tính năng", "So sánh" hay "Lộ trình" của README thì cập nhật `site/src/` (cả hai ngôn ngữ) trong cùng pull request. Xem [site/README.md](site/README.md).
 
 ## Secret
 

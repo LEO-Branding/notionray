@@ -107,7 +107,7 @@ Nhập bản export Notion, Markdown hoặc JSON; xuất Markdown, JSON hoặc P
 | Mã nguồn | Mở (AGPL-3.0) | Đóng |
 | Dữ liệu nằm ở đâu | Trình duyệt của bạn, cộng server của bạn nếu có | Cloud của nhà cung cấp |
 | Tự host | Có, Docker Compose | Không |
-| Chạy khi không có server | Có | Không |
+| Cần tài khoản với nhà cung cấp | Không | Có |
 | Chi phí | Miễn phí | Gói miễn phí và gói trả tiền |
 
 NotionRay là dự án mã nguồn mở độc lập, không liên kết với, không được bảo trợ hay xác nhận bởi Notion Labs, Inc.

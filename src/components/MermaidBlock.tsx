@@ -3,6 +3,7 @@ import mermaid from 'mermaid'
 import { t } from '../i18n/dich'
 import { MERMAID_INIT_OPTIONS } from './mermaidConfig'
 import { BlockSkeleton } from './Skeleton'
+import { useResolvedThemeOrNull } from '../theme/ThemeProvider'
 
 mermaid.initialize(MERMAID_INIT_OPTIONS)
 
@@ -19,11 +20,16 @@ function MermaidBlock({ code }: MermaidBlockProps) {
   const rawId = useId()
   const id = `mermaid-${rawId.replace(/[^a-zA-Z0-9]/g, '')}`
   const [state, setState] = useState<RenderState>({ status: 'loading' })
+  const resolvedTheme = useResolvedThemeOrNull()
 
   useEffect(() => {
     let cancelled = false
     setState({ status: 'loading' })
 
+    // Theme là cấu hình TOÀN CỤC của mermaid và được "đóng đinh" vào SVG lúc render,
+    // nên phải initialize lại rồi render lại khi theme app đổi. Giữ nguyên
+    // MERMAID_INIT_OPTIONS (securityLevel 'strict') — chỉ thêm theme.
+    mermaid.initialize({ ...MERMAID_INIT_OPTIONS, theme: resolvedTheme === 'dark' ? 'dark' : 'default' })
     mermaid
       .render(id, code)
       .then(({ svg }) => {
@@ -39,7 +45,7 @@ function MermaidBlock({ code }: MermaidBlockProps) {
     return () => {
       cancelled = true
     }
-  }, [id, code])
+  }, [id, code, resolvedTheme])
 
   return (
     <div data-testid="mermaid-block">

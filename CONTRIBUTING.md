@@ -73,6 +73,7 @@ Some paths change the rules the gate itself relies on: CI workflows, the harness
 - **Language of the code:** identifiers and comments are mostly Vietnamese. Follow the style of the surrounding code; write new user-facing text in both catalogs.
 - **Scope:** reuse existing systems and make the smallest compatible change. Do not change business logic silently, and do not duplicate an implementation that already exists.
 - **No leftovers:** no stray `TODO` or temporary `console.log` in the diff.
+- **Website:** a change to the README tagline, "Why", "Features", "How it compares" or "Roadmap" sections updates `site/src/` (both languages) in the same pull request. See [site/README.md](site/README.md).
 
 ## Secrets
 
