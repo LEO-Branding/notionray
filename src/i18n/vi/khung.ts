@@ -753,6 +753,7 @@ export default {
       other: 'Đã chạm trần {n} trang của tài khoản miễn phí — hãy xoá hẳn bớt trang cũ trong Thùng rác.',
     },
     chuaDuocDung: 'Tài khoản này chưa dùng được chế độ lồng tiếng.',
+    khongCoGiong: 'Chưa có giọng nào để lồng tiếng. Hãy nhờ quản trị viên thêm giọng local.',
     daLuu: '★ Đã lưu',
     chuaLuu: '☆ Lưu',
     amLuongGoc: 'Âm lượng tiếng gốc',

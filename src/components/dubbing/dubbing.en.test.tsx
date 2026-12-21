@@ -48,11 +48,6 @@ afterEach(async () => {
   await dungNgonNgu('vi')
 })
 
-/** Tên giọng CapCut là dữ liệu tiếng Việt (miễn trừ): bỏ option ra khỏi container trước khi khẳng định. */
-function boOptionCapcut(c: HTMLElement) {
-  for (const op of c.querySelectorAll('optgroup[label^="CapCut"] option')) op.remove()
-}
-
 const nhom = () => nhomGiongDub([{ id: 'local:an', ten: 'An' }], false)
 const trang = (them: Partial<PageMeta> = {}): PageMeta => ({
   id: 'p1', title: 'Rick', order: 0, createdAt: '2026-10-27T10:00:00.000Z', nhan: ['learn'], ...them,
@@ -76,7 +71,6 @@ describe('/dubbing ở en', () => {
         nhomGiong={nhom()} giongChon="local:an" onChonGiong={vi.fn()} onLuu={vi.fn()} onBookmark={vi.fn()}
       />,
     )
-    boOptionCapcut(container)
     expect(screen.getByTestId('dub-url')).toHaveAttribute('placeholder', 'Paste a YouTube link…')
     expect(screen.getByTestId('dub-url')).toHaveAttribute('aria-label', 'YouTube link')
     expect(screen.getByRole('alert')).toHaveTextContent('Invalid YouTube link')
@@ -105,7 +99,6 @@ describe('/dubbing ở en', () => {
         url="abc" onDoiUrl={vi.fn()} linkHong onLuu={vi.fn()}
       />,
     )
-    boOptionCapcut(container)
     expect(screen.getByTestId('dub-url')).toHaveAttribute('placeholder', 'Paste a YouTube link…')
     expect(screen.getAllByRole('alert')[0]).toHaveTextContent('Invalid YouTube link')
     expect(screen.getByText('Voice')).toBeInTheDocument()
@@ -179,7 +172,6 @@ describe('/dubbing ở en', () => {
     expect(screen.getByTestId('dub-chip-goc')).toHaveTextContent('Original audio')
     expect(screen.getByTestId('dub-chip-them')).toHaveTextContent('+ voice')
     await userEvent.click(screen.getByTestId('dub-chip-them'))
-    boOptionCapcut(container)
     expect(screen.getByTestId('dub-giong-them')).toHaveAttribute('aria-label', 'New dubbing voice')
     khangDinhKhongConViet(container)
   })

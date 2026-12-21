@@ -15,7 +15,7 @@ const MAU_CO_KIEU: YeuCauTask[] = [
   { loai: 'viet_bai', pageId: 'page-1', prompt: 'viết bài về X' },
   { loai: 'phu_de', pageId: 'page-1', duLieu: { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', videoId: 'dQw4w9WgXcQ' } },
   { loai: 'long_tieng', pageId: 'page-1', duLieu: { videoId: 'dQw4w9WgXcQ', giong: 'alloy' } },
-  { loai: 'long_tieng', pageId: 'page-1', duLieu: { videoId: 'dQw4w9WgXcQ', giong: 'BV421_vivn_streaming' } },
+  { loai: 'long_tieng', pageId: 'page-1', duLieu: { videoId: 'dQw4w9WgXcQ', giong: 'alloy' } },
 ]
 
 // Mock ĐỔI ĐƯỢC giữa các test (không phải hằng số): hai nhánh `apiKey === null`
@@ -525,11 +525,11 @@ describe('guiTaskPhuDeChuoi', () => {
   it('posts one phu_de task carrying longTiengSau and echoes the server flag', async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ id: 't1', longTiengSau: true }), { status: 201 }))
     vi.stubGlobal('fetch', fetchMock)
-    await expect(guiTaskPhuDeChuoi('p1', URL_YT, 'dQw4w9WgXcQ', 'BV421_vivn_streaming')).resolves.toEqual({ id: 't1', longTiengSau: true })
+    await expect(guiTaskPhuDeChuoi('p1', URL_YT, 'dQw4w9WgXcQ', 'alloy')).resolves.toEqual({ id: 't1', longTiengSau: true })
     const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1]
     expect(JSON.parse(init.body as string)).toEqual({
       loai: 'phu_de', pageId: 'p1',
-      duLieu: { url: URL_YT, videoId: 'dQw4w9WgXcQ', longTiengSau: { giong: 'BV421_vivn_streaming' } },
+      duLieu: { url: URL_YT, videoId: 'dQw4w9WgXcQ', longTiengSau: { giong: 'alloy' } },
     })
   })
   it('an old server answering { id } means longTiengSau false', async () => {

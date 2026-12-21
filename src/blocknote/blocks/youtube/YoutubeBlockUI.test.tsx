@@ -260,7 +260,8 @@ describe('YoutubeBlockUI → Player', () => {
     dung(JSON.stringify({ url: LINK, videoId: VIDEO_ID }), [bangPhuDe('b1'), ban('d1', 'BV421_vivn_streaming'), ban('d2', 'alloy')])
     await screen.findByTestId('player-gia')
     expect(propsCuoi().cacBan?.map((b) => [b.ten, b.dubtrack.giong])).toEqual([
-      ['Nhỏ Ngọt Ngào', 'BV421_vivn_streaming'],
+      // A voice the app no longer offers (stored on the page) is still listed, labelled as legacy.
+      ['Giọng cũ', 'BV421_vivn_streaming'],
       ['alloy', 'alloy'],
     ])
     expect(propsCuoi().dubtrack?.giong).toBe('alloy')
@@ -567,7 +568,8 @@ describe('YoutubeBlockUI → bản lồng tiếng từng phần', () => {
     const co = dungCoTask(undefined, [], { anGiongOpenai: true })
     await screen.findByTestId('player-gia')
     expect(document.querySelector('option[value="alloy"]')).toBeNull()
-    expect(document.querySelector('optgroup[label="CapCut — miễn phí"]')).not.toBeNull()
+    expect(document.querySelector('optgroup')).toBeNull()
+    expect(screen.getByTestId('youtube-long-tieng')).toBeDisabled()
     co.unmount()
     dungCoTask()
     await screen.findByTestId('player-gia')
@@ -671,12 +673,12 @@ describe('YoutubeBlockUI → bản lồng tiếng từng phần', () => {
   })
 
   describe('mỗi giọng một block trên trang', () => {
-    const CAPCUT = 'BV421_vivn_streaming'
+    const LOCAL = 'local:ngoc-1'
     const CU = '2026-09-19T00:00:00.000Z'
-    /** Old alloy dub first, then a CapCut one: the voice being regenerated is NOT the last block. */
+    /** Old alloy dub first, then a local one: the voice being regenerated is NOT the last block. */
     const haiBan = (): BlockLike[] => [
       { id: 'dA', type: 'dubtrack', props: { source: JSON.stringify(tam(1, 'alloy', CU)) } },
-      { id: 'dC', type: 'dubtrack', props: { source: JSON.stringify(tam(2, CAPCUT, CU)) } },
+      { id: 'dC', type: 'dubtrack', props: { source: JSON.stringify(tam(2, LOCAL, CU)) } },
     ]
 
     it('sinh lại giọng không nằm cuối trang → block của CHÍNH giọng đó tiếp quản và vẫn là bản phát sau hạn giữ', async () => {
@@ -708,11 +710,11 @@ describe('YoutubeBlockUI → bản lồng tiếng từng phần', () => {
         await r.ketThuc({ loai: 'xong' })
         expect(propsCuoi().dangSinh).toBe(false)
 
-        act(() => propsCuoi().onChonBan?.(CAPCUT))
-        expect(propsCuoi().dubtrack?.giong).toBe(CAPCUT)
+        act(() => propsCuoi().onChonBan?.(LOCAL))
+        expect(propsCuoi().dubtrack?.giong).toBe(LOCAL)
         // The page write of the finished alloy dub lands later: it must not take the pick back.
         r.thayKhoi('dA', tam(2))
-        expect(propsCuoi().dubtrack?.giong).toBe(CAPCUT)
+        expect(propsCuoi().dubtrack?.giong).toBe(LOCAL)
       } finally {
         vi.useRealTimers()
       }
@@ -725,7 +727,7 @@ describe('YoutubeBlockUI → bản lồng tiếng từng phần', () => {
         act(() => propsCuoi().onChonBan?.('alloy'))
         expect(propsCuoi().dubtrack?.giong).toBe('alloy')
         r.thayKhoi('dA', tam(1, 'nova', CU))
-        expect(propsCuoi().dubtrack?.giong).toBe(CAPCUT)
+        expect(propsCuoi().dubtrack?.giong).toBe(LOCAL)
       } finally {
         vi.useRealTimers()
       }

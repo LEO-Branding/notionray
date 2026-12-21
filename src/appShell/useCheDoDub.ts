@@ -13,10 +13,14 @@ export function cauChamTranTrang(tran: number): string {
 
 export function useCheDoDub(nguoiDung: ThongTinNguoiDung | null) {
   const [giongLocalDub, setGiongLocalDub] = useState<GiongChon[]>([])
+  // Chưa tải xong danh sách thì chưa kết luận "không có giọng nào" (tránh nháy lý do khoá).
+  const [daNapGiong, setDaNapGiong] = useState(false)
   useEffect(() => {
     let huy = false
     void docGiongLocal().then((ds) => {
-      if (!huy) setGiongLocalDub(ds)
+      if (huy) return
+      setGiongLocalDub(ds)
+      setDaNapGiong(true)
     })
     return () => {
       huy = true
@@ -49,11 +53,13 @@ export function useCheDoDub(nguoiDung: ThongTinNguoiDung | null) {
   const loiThemVideo =
     nguoiDung !== null && !laAdminDub && nguoiDung.dubbing !== true
       ? t('khung.dub.chuaDuocDung')
-      : nguoiDung !== null && !laAdminDub && nguoiDung.daDung.trang >= nguoiDung.tran.trang
-        ? cauChamTranTrang(nguoiDung.tran.trang)
-        : hetLuotNgayDub
-          ? COPY_LOI_TASK.het_luot_ngay
-          : null
+      : nguoiDung !== null && daNapGiong && nhomGiong.length === 0
+        ? t('khung.dub.khongCoGiong')
+        : nguoiDung !== null && !laAdminDub && nguoiDung.daDung.trang >= nguoiDung.tran.trang
+          ? cauChamTranTrang(nguoiDung.tran.trang)
+          : hetLuotNgayDub
+            ? COPY_LOI_TASK.het_luot_ngay
+            : null
   /** `onTao` trả `false` khi không tạo được trang: giữ link để người dùng bấm lại.
    *  `moNeuCo` runs before the voice/allowance gate: opening a page the user already has needs neither, so it
    *  returns `true` when it opened one and nothing is created. */

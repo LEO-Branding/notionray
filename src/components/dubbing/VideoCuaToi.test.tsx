@@ -23,7 +23,7 @@ const PAGES: PageMeta[] = [
 function file(pageId: string, song = true, videoId: string | null = 'dQw4w9WgXcQ') {
   return {
     id: `f-${pageId}`, name: 'a.m4a', mime: 'audio/mp4', size: 1, createdAt: '', lastSeenAt: '', moCoi: !song,
-    refs: [{ pageId, tieuDe: null, videoId, giong: videoId === null ? null : 'BV421_vivn_streaming', song }],
+    refs: [{ pageId, tieuDe: null, videoId, giong: videoId === null ? null : 'local:ngoc', song }],
   }
 }
 
@@ -70,7 +70,7 @@ describe('VideoCuaToi', () => {
     vi.mocked(napFileAudio).mockResolvedValue({ files: [file('giua')], dung: null })
     render(<VideoCuaToi pages={PAGES} dangChay={new Set()} giongLocal={[]} onMo={vi.fn()} />)
     const the = chipCua('giua')
-    expect(await the.findByText('Nhỏ Ngọt Ngào · CapCut')).toBeInTheDocument()
+    expect(await the.findByText('ngoc · VieNeu')).toBeInTheDocument()
     expect(the.getByRole('button').querySelector('img')).toHaveAttribute(
       'src',
       'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg',

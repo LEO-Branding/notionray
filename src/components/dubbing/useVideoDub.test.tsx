@@ -9,7 +9,7 @@ import { useVideoDub } from './useVideoDub'
 const trang = (id: string, createdAt: string, them: Partial<PageMeta> = {}): PageMeta => ({
   id, title: id, order: 0, createdAt, nhan: ['learn'], ...them,
 })
-const file = (pageId: string, videoId: string, giong = 'BV421_vivn_streaming') => ({
+const file = (pageId: string, videoId: string, giong = 'local:ngoc') => ({
   id: `f-${pageId}`, name: 'a.m4a', mime: 'audio/mp4', size: 1, createdAt: '2026-10-01T00:00:00.000Z',
   lastSeenAt: '', moCoi: false, refs: [{ pageId, tieuDe: null, videoId, giong, song: true }],
 })
@@ -34,7 +34,7 @@ describe('useVideoDub', () => {
     expect(v.map((x) => x.page.id)).toEqual(['c', 'b', 'a'])
     expect(v[2].videoId).toBe('tuTrangTrang')
     expect(v[1].videoId).toBe('tuRefRefRef')
-    expect(v[1].giong).toBe('BV421_vivn_streaming')
+    expect(v[1].giong).toBe('local:ngoc')
     expect(v[0].videoId).toBeNull()
     expect(v.map((x) => x.chip)).toEqual(['chua_long_tieng', 'co_long_tieng', 'co_long_tieng'])
     expect(napFileAudio).toHaveBeenCalledTimes(1)

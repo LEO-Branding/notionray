@@ -53,6 +53,7 @@ const nguonDub = (giong: string, soSegment = 1, videoId = VID) => JSON.stringify
 })
 const dub = (giong: string, soSegment = 1, videoId = VID) => ({ type: 'dubtrack', props: { source: nguonDub(giong, soSegment, videoId) } })
 const HANG2 = [['00:00.0–00:01.0', 'Hello', 'Xin chào'], ['00:01.0–00:02.0', 'Bye', 'Tạm biệt']]
+// An id the app no longer offers (stored on old pages): still listed, labelled as a legacy voice.
 const BV421 = 'BV421_vivn_streaming'
 
 function dungDoc(blocks: object[]) {
@@ -103,7 +104,7 @@ describe('useDuLieuVideo — page data', () => {
     expect(r.videoId).toBe(VID)
     expect(r.tieuDe).toBe('Video của tôi')
     expect(r.doan?.map((d) => d.viet)).toEqual(['Xin chào', 'Tạm biệt'])
-    expect(r.cacBan.map((b) => b.ten)).toEqual(['Nhỏ Ngọt Ngào', 'alloy'])
+    expect(r.cacBan.map((b) => b.ten)).toEqual(['Giọng cũ', 'alloy'])
     expect(r.dubtrackPhat?.giong).toBe('alloy')
   })
 

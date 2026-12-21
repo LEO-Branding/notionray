@@ -126,8 +126,8 @@ describe('Player Xem | Nghe', () => {
 
   it('ten giong tu cacBan', async () => {
     ghiCheDo('nghe')
-    const { unmount } = await dung({ cacBan: [{ ten: 'Nhỏ Ngọt Ngào', dubtrack: DUBTRACK }] })
-    expect(screen.getByTestId('youtube-nghe-giong').textContent).toContain('Nhỏ Ngọt Ngào')
+    const { unmount } = await dung({ cacBan: [{ ten: 'Mai Anh', dubtrack: DUBTRACK }] })
+    expect(screen.getByTestId('youtube-nghe-giong').textContent).toContain('Mai Anh')
     unmount()
     await dung()
     expect(screen.getByTestId('youtube-nghe-giong').textContent).toContain('alloy')
@@ -135,8 +135,11 @@ describe('Player Xem | Nghe', () => {
 
   it('ten giong ngoai cacBan khong hien id noi bo', async () => {
     ghiCheDo('nghe')
+    // A voice the app no longer lists (stored on an old page) is labelled as legacy, never by its raw id.
     const { unmount } = await dung({ dubtrack: { ...DUBTRACK, giong: 'BV421_vivn_streaming' } })
-    expect(screen.getByTestId('youtube-nghe-giong').textContent).toContain('Nhỏ Ngọt Ngào')
+    const cu = screen.getByTestId('youtube-nghe-giong').textContent ?? ''
+    expect(cu).toContain('Giọng cũ')
+    expect(cu).not.toContain('BV421')
     unmount()
     await dung({ dubtrack: { ...DUBTRACK, giong: 'local:thu-ha' } })
     const nhan = screen.getByTestId('youtube-nghe-giong').textContent ?? ''

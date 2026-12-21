@@ -922,8 +922,8 @@ export default function Player({
   // Same condition as the `.youtube-am` group holding the toggle: without a dub there is nothing to listen to.
   const coCheDo = dubtrack !== null && !laBanXem
   const nghe = coCheDo && cheDo === 'nghe'
-  // A voice still on its first generation is not in `cacBan` yet; `tenGiongDub` still names CapCut
-  // and local voices instead of showing the internal id.
+  // A voice still on its first generation is not in `cacBan` yet; `tenGiongDub` still names local
+  // voices (and labels unknown ones as legacy) instead of showing the internal id.
   const tenGiong =
     dubtrack === null ? '' : (cacBan.find((b) => b.dubtrack.giong === dubtrack.giong)?.ten ?? tenGiongDub(dubtrack.giong, []))
 

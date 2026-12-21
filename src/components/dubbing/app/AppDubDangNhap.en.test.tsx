@@ -64,11 +64,6 @@ afterEach(async () => {
   await dungNgonNgu('vi')
 })
 
-/** Tên giọng CapCut là dữ liệu tiếng Việt (miễn trừ). */
-function boOptionCapcut(c: HTMLElement) {
-  for (const op of c.querySelectorAll('optgroup[label^="CapCut"] option')) op.remove()
-}
-
 describe('AppDubDangNhap ở en', () => {
   const dung = async (ma: string | null, daGhim = false) => {
     demo.daGhim = new Map(daGhim ? [['p1', 'd7']] : [])
@@ -87,7 +82,6 @@ describe('AppDubDangNhap ở en', () => {
     const { container, ws } = await dung(null)
     try {
       expect(await screen.findByRole('alert')).toHaveTextContent('Could not pin the demo video, try again later.')
-      boOptionCapcut(container)
       khangDinhKhongConViet(container)
     } finally {
       ws.release()
@@ -98,7 +92,6 @@ describe('AppDubDangNhap ở en', () => {
     const { container, ws } = await dung(null, true)
     try {
       expect(await screen.findByRole('alert')).toHaveTextContent('Could not unpin the demo video, try again later.')
-      boOptionCapcut(container)
       khangDinhKhongConViet(container)
     } finally {
       ws.release()
@@ -109,7 +102,6 @@ describe('AppDubDangNhap ở en', () => {
     const { container, ws } = await dung('khong_co_long_tieng')
     try {
       expect(await screen.findByRole('alert')).toHaveTextContent('This video has no dub to pin yet.')
-      boOptionCapcut(container)
       khangDinhKhongConViet(container)
     } finally {
       ws.release()

@@ -1,6 +1,6 @@
 export const GIONG_OPENAI = ['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'onyx', 'nova', 'sage', 'shimmer'] as const
-// CapCut voiceTypes are plain strings (see giongCapcut.ts), so the union is `string`
-// at the type level; the server whitelist is what actually rejects unknown names.
+// `local:<slug>` ids are plain strings, so the union is `string` at the type level;
+// the server is what actually rejects unknown names.
 export type Giong = (typeof GIONG_OPENAI)[number] | (string & {})
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/

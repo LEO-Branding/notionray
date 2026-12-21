@@ -24,7 +24,7 @@ function dung(them: Partial<React.ComponentProps<typeof ThanhDub>> = {}) {
     linkHong: false,
     khoa: false,
     loi: null,
-    nhomGiong: nhomGiongDub([{ id: 'local:an', ten: 'An' }], false),
+    nhomGiong: nhomGiongDub([{ id: 'local:an', ten: 'An' }, { id: 'local:binh', ten: 'Bình' }], false),
     giongChon: 'local:an',
     onChonGiong: vi.fn(),
     ...them,
@@ -40,7 +40,7 @@ describe('ThanhDub', () => {
     expect(url).toHaveAttribute('placeholder', 'Dán link YouTube…')
     expect(url).toHaveAttribute('type', 'url')
     const nhan = [...screen.getByTestId('dub-giong').querySelectorAll('optgroup')].map((g) => g.label)
-    expect(nhan).toContain('CapCut — miễn phí')
+    expect(nhan).toEqual(['Giọng local (VieNeu)'])
     expect(screen.getByTestId('dub-gui')).toHaveTextContent('Lồng tiếng')
   })
 
@@ -56,8 +56,16 @@ describe('ThanhDub', () => {
 
   it('đổi giọng gọi onChonGiong', async () => {
     const { props } = dung()
-    await userEvent.selectOptions(screen.getByTestId('dub-giong'), 'vi_female_huong')
-    expect(props.onChonGiong).toHaveBeenCalledWith('vi_female_huong')
+    await userEvent.selectOptions(screen.getByTestId('dub-giong'), 'local:binh')
+    expect(props.onChonGiong).toHaveBeenCalledWith('local:binh')
+  })
+
+  it('không có giọng nào → select rỗng, nút khoá và title nêu lý do', () => {
+    const cau = 'Chưa có giọng nào để lồng tiếng. Hãy nhờ quản trị viên thêm giọng local.'
+    dung({ nhomGiong: nhomGiongDub([], false), giongChon: null, khoa: true, loi: cau })
+    expect(screen.getByTestId('dub-giong').querySelectorAll('option')).toHaveLength(0)
+    expect(screen.getByTestId('dub-gui')).toBeDisabled()
+    expect(screen.getByTestId('dub-gui')).toHaveAttribute('title', cau)
   })
 
   it('khoa → nút gửi bị khoá', () => {

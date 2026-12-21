@@ -5,7 +5,6 @@ import type { YoutubeBlockConfig } from '../../schema'
 import LazyChunkBoundary from '../../../components/LazyChunkBoundary'
 import { BlockSkeleton } from '../../../components/Skeleton'
 import { batTatCanSua, demCanSuaSong, docNguonYoutube, ghiNguonYoutube, GIONG_OPENAI, type Giong } from './youtubeModel'
-import { GIONG_CAPCUT } from './giongCapcut'
 import { docVideoId } from './youtubeUrl'
 import { docDoanPhuDe, KHONG_DOAN, layHang, timDuLieu, type BlockLike } from './timDuLieu'
 import { useBanPhat } from './useBanPhat'
@@ -83,7 +82,8 @@ export default function YoutubeBlockUI({
   const [loiLink, setLoiLink] = useState<string | null>(null)
   /** Lỗi do `Player` báo lên (tải file âm hỏng) — hiện cùng chỗ với lỗi link. */
   const [loiAm, setLoiAm] = useState<string | null>(null)
-  const [giong, setGiong] = useState<Giong>(GIONG_CAPCUT[0].voiceType)
+  // '' = no voice on offer (plain user, no local voices): the dub button stays disabled.
+  const [giong, setGiong] = useState<Giong>(ctx?.anGiongOpenai === true ? '' : GIONG_OPENAI[0])
   const [giongLocal, setGiongLocal] = useState<{ id: string; ten: string }[]>([])
   // Ref chứ không state: effect nạp danh sách chỉ cần ĐỌC cờ này lúc kết quả về,
   // không cần vẽ lại. Có cờ thì danh sách về muộn không được đè giọng đã chọn tay.
@@ -101,7 +101,7 @@ export default function YoutubeBlockUI({
         if (!daChonTay.current) setGiong(ds[0].id)
       })
       .catch(() => {
-        // Danh sách local là phần thêm: lỗi tải thì picker vẫn dùng CapCut/OpenAI.
+        // Danh sách local là phần thêm: lỗi tải thì picker chỉ còn nhóm OpenAI (nếu được hiện).
       })
     return () => {
       huy = true
@@ -398,7 +398,7 @@ export default function YoutubeBlockUI({
   }, [duLieuTrang.bangId, guiPhuDe, nguon, nhap])
 
   const longTieng = useCallback(() => {
-    if (videoId === null || duLieuTrang.bangId === null) return
+    if (videoId === null || duLieuTrang.bangId === null || giong === '') return
     void chayTask(
       { loai: 'long_tieng', duLieu: { videoId, giong } },
       t('editor.youtube.xongLongTieng'),
@@ -531,13 +531,6 @@ export default function YoutubeBlockUI({
                     ))}
                   </optgroup>
                 ) : null}
-                <optgroup label={t('editor.youtube.nhomGiong.capcut')}>
-                  {GIONG_CAPCUT.map((g) => (
-                    <option key={g.voiceType} value={g.voiceType}>
-                      {g.ten}
-                    </option>
-                  ))}
-                </optgroup>
                 {ctx.anGiongOpenai === true ? null : (
                   <optgroup label={t('editor.youtube.nhomGiong.openai')}>
                     {GIONG_OPENAI.map((g) => (
@@ -552,8 +545,14 @@ export default function YoutubeBlockUI({
                 type="button"
                 data-testid="youtube-long-tieng"
                 onClick={longTieng}
-                disabled={duLieuTrang.bangId === null || dangCho}
-                title={duLieuTrang.bangId === null ? t('editor.youtube.thieuBang') : undefined}
+                disabled={duLieuTrang.bangId === null || giong === '' || dangCho}
+                title={
+                  duLieuTrang.bangId === null
+                    ? t('editor.youtube.thieuBang')
+                    : giong === ''
+                      ? t('editor.youtube.khongCoGiong')
+                      : undefined
+                }
               >
                 {t('editor.youtube.longTieng')}
               </button>

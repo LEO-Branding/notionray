@@ -18,7 +18,6 @@ const MIEN_TRU_FILE: Record<string, string> = {
   'blocknote/blocks/quoteTable/quoteModel.ts': "DINH_DANG_VND và nhãn mặc định 'Chiết khấu' lưu trong block là hợp đồng dữ liệu",
   'blocknote/formula/types.ts': "FormulaErrorCode: mã lỗi '#VÒNG', '#SỐ' là dữ liệu hiện trong ô, không phải câu chữ UI",
   'blocknote/directiveMarker.ts': 'TOGGLE_DEFAULT_TITLE là hằng hợp đồng với blog nhận bài xuất, phải giữ nguyên chữ',
-  'blocknote/blocks/youtube/giongCapcut.ts': 'tên riêng do CapCut đặt',
   'blocknote/chuXuat.ts': 'nội dung xuất markdown/HTML là hợp đồng dữ liệu với agent và blog',
   'i18n/nhanCoDinh.ts': 'chữ song ngữ cố định, hoặc chữ của màn cứu chạy khi catalog không nạp được',
 }
