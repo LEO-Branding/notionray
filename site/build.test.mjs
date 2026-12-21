@@ -202,7 +202,8 @@ test('the real site/src builds with no failures', async () => {
 
 test('both pages illustrate the second brain, the prompt library and YouTube dubbing in #spotlight', async () => {
   const images = ['feature-graph.webp', 'feature-prompts.webp', 'feature-dubbing.webp'];
-  for (const file of ['index.html', path.join('vi', 'index.html')]) {
+  const altPrefix = { 'index.html': 'Illustration: ', [path.join('vi', 'index.html')]: 'Hình minh hoạ: ' };
+  for (const file of Object.keys(altPrefix)) {
     const html = await readFile(path.join(ROOT, 'site', 'src', file), 'utf8');
     const section = html.match(/<section id="spotlight"[\s\S]*?<\/section>/);
     assert.ok(section, file + ' has no #spotlight section');
@@ -212,6 +213,8 @@ test('both pages illustrate the second brain, the prompt library and YouTube dub
       assert.match(img[0], /loading="lazy"/, file + ': ' + name + ' is below the fold and must be lazy');
       assert.match(img[0], /width="\d+" height="\d+"/, file + ': ' + name + ' needs explicit dimensions');
       assert.match(img[0], /alt="[^"]{20,}"/, file + ': ' + name + ' needs a descriptive alt');
+      // These are model-made illustrations, not screenshots; the alt must not let them pass for the real app.
+      assert.ok(img[0].includes('alt="' + altPrefix[file]), file + ': ' + name + ' alt must start with "' + altPrefix[file] + '"');
     }
   }
   for (const name of images) assert.ok(ASSETS.includes(name), name + ' is not copied by build()');

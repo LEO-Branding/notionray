@@ -89,7 +89,7 @@ AI writing in the editor (bring your own key), an agent HTTP API, an MCP server 
 <td valign="top">
 
 **📦 Import and export**<br>
-Import a Notion export, Markdown or JSON; export to Markdown, JSON or PDF. Page templates and a prompt library are built in; a prompt card holds a thumbnail, a copy button and a button that sends the prompt to ChatGPT or Claude.
+Import a Notion export, Markdown or JSON; export to Markdown, JSON or PDF. Page templates and a prompt library are built in; a prompt card can hold a thumbnail and has a copy button and a button that sends the prompt to ChatGPT or Claude.
 
 </td>
 </tr>
