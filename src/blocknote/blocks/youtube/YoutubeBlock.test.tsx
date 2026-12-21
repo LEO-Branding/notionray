@@ -292,9 +292,19 @@ describe('YoutubeBlock', () => {
     expect(picker.querySelectorAll('option')).toHaveLength(0)
     const nut = screen.getByTestId('youtube-long-tieng')
     expect(nut).toBeDisabled()
-    expect(nut).toHaveAttribute('title', 'Chưa có giọng nào để lồng tiếng. Hãy nhờ quản trị viên thêm giọng local.')
+    await waitFor(() => expect(nut).toHaveAttribute('title', 'Chưa có giọng nào để lồng tiếng. Hãy nhờ quản trị viên thêm giọng local.'))
     fireEvent.click(nut)
     expect(guiTask).not.toHaveBeenCalled()
+  })
+
+  it('danh sách giọng chưa về → nút khoá nhưng CHƯA báo "chưa có giọng nào"', async () => {
+    dungContext({ anGiongOpenai: true, docGiongLocal: () => new Promise<{ id: string; ten: string }[]>(() => {}) })
+    const { props } = makeProps(NGUON, [bangPhuDe('b1')])
+    render(<YoutubeBlock {...props} />)
+
+    const nut = await screen.findByTestId('youtube-long-tieng')
+    expect(nut).toBeDisabled()
+    expect(nut).not.toHaveAttribute('title')
   })
 
   it('người thường có giọng local → mặc định là giọng local và nút Lồng tiếng bật', async () => {

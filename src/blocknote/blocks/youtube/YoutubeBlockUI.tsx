@@ -88,6 +88,8 @@ export default function YoutubeBlockUI({
   // Ref chứ không state: effect nạp danh sách chỉ cần ĐỌC cờ này lúc kết quả về,
   // không cần vẽ lại. Có cờ thì danh sách về muộn không được đè giọng đã chọn tay.
   const daChonTay = useRef(false)
+  // The "no voice" hint waits for the list: until it settles an empty picker only means "still loading".
+  const [daNapGiong, setDaNapGiong] = useState(ctx?.docGiongLocal === undefined)
   const docGiongLocal = ctx?.docGiongLocal
   useEffect(() => {
     if (docGiongLocal === undefined) return
@@ -96,7 +98,9 @@ export default function YoutubeBlockUI({
     let huy = false
     docGiongLocal()
       .then((ds) => {
-        if (huy || ds.length === 0) return
+        if (huy) return
+        setDaNapGiong(true)
+        if (ds.length === 0) return
         setGiongLocal(ds)
         if (!daChonTay.current) setGiong(ds[0].id)
       })
@@ -549,7 +553,7 @@ export default function YoutubeBlockUI({
                 title={
                   duLieuTrang.bangId === null
                     ? t('editor.youtube.thieuBang')
-                    : giong === ''
+                    : giong === '' && daNapGiong
                       ? t('editor.youtube.khongCoGiong')
                       : undefined
                 }

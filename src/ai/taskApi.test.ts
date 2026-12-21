@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { docGiongLocal, guiTask, guiTaskAi, guiTaskPhuDeChuoi, layTasksTrang, theoDoiTaskAi, thongDiepLoiTask, timTaskLongTiengDangChay, type YeuCauTask } from './taskApi'
+import { docGiongLocal, docGiongLocalKemTrangThai, guiTask, guiTaskAi, guiTaskPhuDeChuoi, layTasksTrang, theoDoiTaskAi, thongDiepLoiTask, timTaskLongTiengDangChay, type YeuCauTask } from './taskApi'
 
 /** Fixture dùng chung với `server/src/duLieuTask.test.ts` (ở đó `kiemTask`
  *  phải nhận từng mẫu). Bản chép tay dưới đây mang kiểu `YeuCauTask`, nên một
@@ -15,7 +15,7 @@ const MAU_CO_KIEU: YeuCauTask[] = [
   { loai: 'viet_bai', pageId: 'page-1', prompt: 'viết bài về X' },
   { loai: 'phu_de', pageId: 'page-1', duLieu: { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', videoId: 'dQw4w9WgXcQ' } },
   { loai: 'long_tieng', pageId: 'page-1', duLieu: { videoId: 'dQw4w9WgXcQ', giong: 'alloy' } },
-  { loai: 'long_tieng', pageId: 'page-1', duLieu: { videoId: 'dQw4w9WgXcQ', giong: 'alloy' } },
+  { loai: 'long_tieng', pageId: 'page-1', duLieu: { videoId: 'dQw4w9WgXcQ', giong: 'local:giong-mau' } },
 ]
 
 // Mock ĐỔI ĐƯỢC giữa các test (không phải hằng số): hai nhánh `apiKey === null`
@@ -213,6 +213,23 @@ describe('docGiongLocal', () => {
     vi.stubGlobal('fetch', spy)
     expect(await docGiongLocal()).toEqual([])
     expect(spy).not.toHaveBeenCalled()
+  })
+})
+
+describe('docGiongLocalKemTrangThai', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  it('danh sách rỗng thật → taiDuoc true', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ giong: [] }), { status: 200 })))
+    expect(await docGiongLocalKemTrangThai()).toEqual({ ds: [], taiDuoc: true })
+  })
+  it('HTTP 500, fetch ném, thân hỏng → taiDuoc false', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
+    expect(await docGiongLocalKemTrangThai()).toEqual({ ds: [], taiDuoc: false })
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
+    expect(await docGiongLocalKemTrangThai()).toEqual({ ds: [], taiDuoc: false })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>', { status: 200 })))
+    expect(await docGiongLocalKemTrangThai()).toEqual({ ds: [], taiDuoc: false })
   })
 })
 

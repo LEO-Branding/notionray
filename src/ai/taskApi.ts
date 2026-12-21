@@ -158,29 +158,37 @@ export function thongDiepLoiTask(ma: string): string {
  *  ném hay toast: bộ chọn giọng vẫn dùng được với giọng có sẵn khi danh sách
  *  này không lấy được (không phải admin, server cũ, mất mạng) → trả `[]`. */
 export async function docGiongLocal(): Promise<{ id: string; ten: string }[]> {
+  return (await docGiongLocalKemTrangThai()).ds
+}
+
+/** Như `docGiongLocal` nhưng nói rõ danh sách có lấy được không: `taiDuoc: false` (chưa có key,
+ *  mất mạng, server từ chối, body hỏng) khác với một danh sách rỗng thật, nên nơi gọi không được
+ *  kết luận "không có giọng nào" từ nó. */
+export async function docGiongLocalKemTrangThai(): Promise<{ ds: { id: string; ten: string }[]; taiDuoc: boolean }> {
+  const hong = { ds: [], taiDuoc: false }
   const { apiKey } = readSyncSettings()
-  if (apiKey === null) return []
+  if (apiKey === null) return hong
   let res: Response
   try {
     res = await fetch(urlServer('/api/agent/giong-local'), { headers: { Authorization: `Bearer ${apiKey}` } })
   } catch (error) {
     console.error('docGiongLocal: fetch failed', error)
-    return []
+    return hong
   }
-  if (!res.ok) return []
+  if (!res.ok) return hong
   let than: { giong?: unknown } | null
   try {
     than = (await res.json()) as { giong?: unknown } | null
   } catch {
-    return []
+    return hong
   }
-  if (!Array.isArray(than?.giong)) return []
+  if (!Array.isArray(than?.giong)) return hong
   const ds: { id: string; ten: string }[] = []
   for (const m of than.giong) {
     const g = m as { id?: unknown; ten?: unknown } | null
     if (typeof g?.id === 'string' && typeof g.ten === 'string') ds.push({ id: g.id, ten: g.ten })
   }
-  return ds
+  return { ds, taiDuoc: true }
 }
 
 /** Gửi một task "viết bài" cho worker. Trả `id` task; ném `LoiAi` khi hỏng. */

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { nhomGiongDub, type GiongChon } from '../components/dubbing/giongDub'
 import { docVideoId } from '../blocknote/blocks/youtube/youtubeUrl'
-import { COPY_LOI_TASK, docGiongLocal } from '../ai/taskApi'
+import { COPY_LOI_TASK, docGiongLocalKemTrangThai } from '../ai/taskApi'
 import { tSo, t } from '../i18n/dich'
 import type { ThongTinNguoiDung } from '../sync/nguoiDungStore'
 
@@ -13,14 +13,15 @@ export function cauChamTranTrang(tran: number): string {
 
 export function useCheDoDub(nguoiDung: ThongTinNguoiDung | null) {
   const [giongLocalDub, setGiongLocalDub] = useState<GiongChon[]>([])
-  // Chưa tải xong danh sách thì chưa kết luận "không có giọng nào" (tránh nháy lý do khoá).
+  // Chỉ kết luận "không có giọng nào" khi danh sách đã về THẬT và rỗng: chưa tải xong thì lý do khoá
+  // sẽ nháy, còn tải hỏng (mất mạng, 5xx) thì đó là lỗi phía mình chứ không phải thiếu giọng.
   const [daNapGiong, setDaNapGiong] = useState(false)
   useEffect(() => {
     let huy = false
-    void docGiongLocal().then((ds) => {
+    void docGiongLocalKemTrangThai().then(({ ds, taiDuoc }) => {
       if (huy) return
       setGiongLocalDub(ds)
-      setDaNapGiong(true)
+      setDaNapGiong(taiDuoc)
     })
     return () => {
       huy = true

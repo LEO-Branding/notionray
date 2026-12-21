@@ -2,11 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ThongTinNguoiDung } from '../sync/nguoiDungStore'
 
-vi.mock('../ai/taskApi', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../ai/taskApi')>()),
-  docGiongLocal: vi.fn(),
-}))
-import { docGiongLocal } from '../ai/taskApi'
+vi.mock('../ai/taskApi', async (importOriginal) => {
+  const docGiongLocal = vi.fn()
+  return {
+    ...(await importOriginal<typeof import('../ai/taskApi')>()),
+    docGiongLocal,
+    // The hook reads the status-carrying variant; by default it reports whatever the test queued on `docGiongLocal` as a successful load.
+    docGiongLocalKemTrangThai: vi.fn(async () => ({ ds: (await docGiongLocal()) as { id: string; ten: string }[], taiDuoc: true })),
+  }
+})
+import { docGiongLocal, docGiongLocalKemTrangThai } from '../ai/taskApi'
 import { useCheDoDub } from './useCheDoDub'
 
 const LOCAL = [{ id: 'local:ngoc', ten: 'Ngọc' }]
@@ -28,6 +33,15 @@ describe('useCheDoDub — form dùng chung', () => {
     const { result } = renderHook(() => useCheDoDub(ADMIN))
     await waitFor(() => expect(docGiongLocal).toHaveBeenCalled())
     expect(result.current.giongChon).toBe('alloy')
+  })
+
+  it('tải danh sách giọng hỏng (mất mạng, 5xx) → không báo "chưa có giọng nào": đó không phải danh sách rỗng thật', async () => {
+    vi.mocked(docGiongLocalKemTrangThai).mockResolvedValueOnce({ ds: [], taiDuoc: false })
+    const { result } = renderHook(() => useCheDoDub(nguoiDungCo('user')))
+    await waitFor(() => expect(docGiongLocalKemTrangThai).toHaveBeenCalled())
+    await act(async () => {})
+    expect(result.current.giongChon).toBeNull()
+    expect(result.current.loiThemVideo).toBeNull()
   })
 
   it('user thường không có giọng local → không có nhóm giọng, giongChon null, lý do khoá hiện sau khi tải xong', async () => {
