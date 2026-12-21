@@ -200,7 +200,27 @@ test('the real site/src builds with no failures', async () => {
   }
 });
 
-test('build() copies the six docs/assets images and the two public icons', async () => {
+test('both pages illustrate the second brain, the prompt library and YouTube dubbing in #spotlight', async () => {
+  const images = ['feature-graph.webp', 'feature-prompts.webp', 'feature-dubbing.webp'];
+  const altPrefix = { 'index.html': 'Illustration: ', [path.join('vi', 'index.html')]: 'Hình minh hoạ: ' };
+  for (const file of Object.keys(altPrefix)) {
+    const html = await readFile(path.join(ROOT, 'site', 'src', file), 'utf8');
+    const section = html.match(/<section id="spotlight"[\s\S]*?<\/section>/);
+    assert.ok(section, file + ' has no #spotlight section');
+    for (const name of images) {
+      const img = section[0].match(new RegExp('<img src="/assets/' + name.replace('.', '\\.') + '"[^>]*>'));
+      assert.ok(img, file + ' #spotlight does not show ' + name);
+      assert.match(img[0], /loading="lazy"/, file + ': ' + name + ' is below the fold and must be lazy');
+      assert.match(img[0], /width="\d+" height="\d+"/, file + ': ' + name + ' needs explicit dimensions');
+      assert.match(img[0], /alt="[^"]{20,}"/, file + ': ' + name + ' needs a descriptive alt');
+      // These are model-made illustrations, not screenshots; the alt must not let them pass for the real app.
+      assert.ok(img[0].includes('alt="' + altPrefix[file]), file + ': ' + name + ' alt must start with "' + altPrefix[file] + '"');
+    }
+  }
+  for (const name of images) assert.ok(ASSETS.includes(name), name + ' is not copied by build()');
+});
+
+test('build() copies the docs/assets images and the two public icons', async () => {
   const tmp = await mkdtemp(path.join(os.tmpdir(), 'site-build-'));
   try {
     await mkdir(path.join(tmp, 'src'));
@@ -208,7 +228,7 @@ test('build() copies the six docs/assets images and the two public icons', async
     await build({ srcDir: path.join(tmp, 'src'), distDir: path.join(tmp, 'dist'), repoRoot: ROOT });
     for (const name of ASSETS) assert.ok((await stat(path.join(tmp, 'dist', 'assets', name))).size > 0, name);
     for (const name of ICONS) assert.ok((await stat(path.join(tmp, 'dist', name))).size > 0, name);
-    assert.equal(ASSETS.length, 6);
+    assert.equal(ASSETS.length, 9);
     assert.equal(ICONS.length, 2);
     assert.equal((await readFile(path.join(tmp, 'dist', 'index.html'), 'utf8')), '<!doctype html>');
   } finally {
