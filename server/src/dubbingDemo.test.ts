@@ -166,6 +166,23 @@ describe('dubbing demo — public routes', () => {
     expect(ds.giongLocal).toEqual([{ id: 'local:mai', ten: 'Mai' }])
   })
 
+  it('danh sach ten giong cong khai: chi id + ten, khong can key, khong lo moTa', async () => {
+    const { app, agent } = await dung()
+    const giong: GiongLocal[] = [{ id: 'local:mai', ten: 'Mai', moTa: 'Giọng nữ miền Bắc' }]
+    Object.assign(agent.db, { docGiongLocal: async () => giong })
+    const res = await app.request('/api/dubbing/giong', { headers: { Authorization: 'Bearer rac' } })
+    expect(res.status).toBe(200)
+    expect(res.headers.get('Cache-Control')).toBe('no-store')
+    expect(await res.json()).toEqual({ giong: [{ id: 'local:mai', ten: 'Mai' }] })
+  })
+
+  it('danh sach ten giong rong khi chua co giong local', async () => {
+    const { app } = await dung()
+    const res = await app.request('/api/dubbing/giong')
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ giong: [] })
+  })
+
   it('hai ban cung giong → mot muc, ban sau thang', async () => {
     const { taoTrangTen, ghimId, chiTiet, danhSach, coKeyAlice } = await dung()
     const cu = manifestDub(['f1'])

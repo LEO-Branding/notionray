@@ -174,6 +174,9 @@ export function registerDubbingDemoRoutes(app: Hono<Env>, deps: { db: DbDemo; ag
     return c.json({ items, giongLocal: await giongLocal() }, 200, headerCongKhai)
   })
 
+  // Voice names for any public render of a dubbed page: `docGiongLocal` reaches the client only for admins.
+  app.get('/api/dubbing/giong', async (c) => c.json({ giong: await giongLocal() }, 200, headerCongKhai))
+
   app.get('/api/dubbing/demo/:id', async (c) => {
     const chuyenDoi = layChuyenDoi()
     if (chuyenDoi === null) return loiBundle(c)

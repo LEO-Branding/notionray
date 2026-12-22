@@ -18,6 +18,7 @@ import type { DieuKhienPlayer } from './Player'
 import type { YoutubeContext } from './youtubeContext'
 import { moTaLyDo, type KetQuaTask } from '../../../ai/guiTaskNen'
 import { t, tSo } from '../../../i18n/dich'
+import { urlServer } from '../../../lib/gocServer'
 
 /** 5 s thay cho mặc định 30 s của `theoDoiTaskAi` — xem docblock `YoutubeContext`. */
 const NHIP_POLL_MS = 5_000
@@ -237,7 +238,29 @@ export default function YoutubeBlockUI({
     duLieuTrang.dubtrack,
     duLieuTrang.doan,
   )
-  const cacBan = useMemo(() => cacBanLongTieng(duLieuTrang.dubtracks, giongLocal), [duLieuTrang.dubtracks, giongLocal])
+  // `ctx.docGiongLocal` exists only for signed-in admins; a public page or a plain user has no voice list, yet the
+  // names are public (`GET /api/dubbing/giong`). Kept apart from `giongLocal` so it never feeds the new-dub picker.
+  const [tenGiongCongKhai, setTenGiongCongKhai] = useState<{ id: string; ten: string }[]>([])
+  const canTenCongKhai = docGiongLocal === undefined && duLieuTrang.dubtracks.some((d) => d.giong.startsWith('local:'))
+  useEffect(() => {
+    if (!canTenCongKhai) return
+    let huy = false
+    fetch(urlServer('/api/dubbing/giong'))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: unknown) => {
+        const ds = (body as { giong?: unknown } | null)?.giong
+        if (huy || !Array.isArray(ds)) return
+        setTenGiongCongKhai(ds.flatMap((g) => (typeof g?.id === 'string' && typeof g?.ten === 'string' ? [{ id: g.id, ten: g.ten }] : [])))
+      })
+      .catch(() => {
+        // 404 with dubbing off or a network error: the id stays as the label.
+      })
+    return () => {
+      huy = true
+    }
+  }, [canTenCongKhai])
+  const tenGiong = giongLocal.length > 0 ? giongLocal : tenGiongCongKhai
+  const cacBan = useMemo(() => cacBanLongTieng(duLieuTrang.dubtracks, tenGiong), [duLieuTrang.dubtracks, tenGiong])
 
   const coNutDuyet = suaDuoc && !laBanXem && dubtrackTrang !== null
   const canSua = nguon?.canSua ?? KHONG_CAN_SUA
@@ -434,13 +457,13 @@ export default function YoutubeBlockUI({
         pageId: ctx.pageId,
         videoId,
         giong: dubtrackPhat.giong,
-        nhanGiong: dongGiong(dubtrackPhat.giong, giongLocal),
+        nhanGiong: dongGiong(dubtrackPhat.giong, tenGiong),
         dubtrack: dubtrackPhat,
         doan: duLieuTrang.doan,
         batDauMs,
       })
     },
-    [ctx, videoId, dubtrackPhat, giongLocal, duLieuTrang.doan],
+    [ctx, videoId, dubtrackPhat, tenGiong, duLieuTrang.doan],
   )
   // A history-version preview closing is not leaving the page, hence `laBanXem`.
   const coThePhatNen = ctx !== null && !laBanXem && !dangSinh && dubtrackPhat !== null && !dangNen

@@ -275,6 +275,55 @@ describe('YoutubeBlockUI → Player', () => {
   })
 })
 
+describe('YoutubeBlockUI → tên giọng local không cần ctx (trang công khai)', () => {
+  const dub = (id: string, giong: string) => ({
+    id,
+    type: 'dubtrack',
+    props: {
+      source: JSON.stringify({
+        videoId: VIDEO_ID, giong, taoLuc: '2026-12-01T00:00:00.000Z',
+        files: [{ id: 'f', url: '/api/files/f', ms: 4000 }],
+        segments: [{ i: 0, file: 0, offset: 0, dur: 1000, playStart: 0, playDur: 1000, batDauMs: 0 }],
+      }),
+    },
+  })
+  const trang = () => [dub('d1', 'local:p-my-duyen'), dub('d2', 'local:pigago-dfzm')]
+  const nguon = JSON.stringify({ url: LINK, videoId: VIDEO_ID })
+
+  afterEach(() => {
+    mo.props.length = 0
+    vi.unstubAllGlobals()
+  })
+
+  it('không ctx + giọng local → lấy tên từ /api/dubbing/giong, cacBan hiện tên thay vì id', async () => {
+    const fetchGia = vi.fn(async (_url: string) =>
+      new Response(JSON.stringify({ giong: [{ id: 'local:p-my-duyen', ten: 'Mỹ Duyên' }, { id: 'local:pigago-dfzm', ten: 'Pigago' }] })))
+    vi.stubGlobal('fetch', fetchGia)
+    dung(nguon, trang(), false)
+    await screen.findByTestId('player-gia')
+    await vi.waitFor(() => expect(propsCuoi().cacBan?.map((b) => b.ten)).toEqual(['Mỹ Duyên', 'Pigago']))
+    expect(fetchGia).toHaveBeenCalledTimes(1)
+    expect(String(fetchGia.mock.calls[0]?.[0])).toContain('/api/dubbing/giong')
+  })
+
+  it('fetch lỗi (dubbing tắt → 404) → giữ id làm tên, không ném lỗi', async () => {
+    const fetchGia = vi.fn(async () => new Response('{}', { status: 404 }))
+    vi.stubGlobal('fetch', fetchGia)
+    dung(nguon, trang(), false)
+    await screen.findByTestId('player-gia')
+    await vi.waitFor(() => expect(fetchGia).toHaveBeenCalled())
+    expect(propsCuoi().cacBan?.map((b) => b.ten)).toEqual(['p-my-duyen', 'pigago-dfzm'])
+  })
+
+  it('trang không có giọng local → không gọi mạng', async () => {
+    const fetchGia = vi.fn(async () => new Response('{}'))
+    vi.stubGlobal('fetch', fetchGia)
+    dung(nguon, [dub('d1', 'alloy')], false)
+    await screen.findByTestId('player-gia')
+    expect(fetchGia).not.toHaveBeenCalled()
+  })
+})
+
 describe('YoutubeBlockUI → Duyệt lồng tiếng', () => {
   const dubtrack = (id = 'd1'): BlockLike => ({
     id,
