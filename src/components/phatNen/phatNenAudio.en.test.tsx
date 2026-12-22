@@ -77,7 +77,7 @@ function dungModal() {
   return render(
     <Tooltip.Provider delayDuration={0}>
       <AppStoreProvider>
-        <QuanLyAudioModal open onClose={() => {}} laAdmin onMoTrang={() => {}} />
+        <QuanLyAudioModal open onClose={() => {}} laAdmin onMoTrang={() => {}} trangMoDuoc={new Set(['p1'])} />
         <ToastHost onUndoDelete={() => {}} />
       </AppStoreProvider>
     </Tooltip.Provider>,

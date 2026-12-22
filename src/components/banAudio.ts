@@ -20,6 +20,7 @@ export interface BanAudio {
   moCoi: boolean
   /** Trang của bản; `null` với tệp không có ref nào. */
   pageId: string | null
+  /** Tiêu đề trang; `null` khi thiếu hoặc rỗng/toàn khoảng trắng (server gửi `''` cho trang chưa đặt tên). */
   tieuDe: string | null
   /** Trang đó đã bị xoá (ref `song: false`) — chỉ có nghĩa với bản mồ côi. */
   trangChet: boolean
@@ -40,12 +41,18 @@ export interface NhomBan {
 
 export const NHOM_MO_COI = 'mo-coi'
 
-/** Khoá gom: ref sống đầu tiên cho tệp đang dùng; ref đầu tiên cho tệp mồ côi; tệp mồ côi không ref là một bản riêng. */
+/**
+ * Khoá gom theo (trang, video, giọng): ref sống đầu tiên cho tệp đang dùng; ref đầu tiên cho tệp mồ côi.
+ * Tệp không ref, và tệp tải tay (ref có `giong` VÀ `videoId` đều null), luôn là một bản riêng.
+ */
 function khoaBan(f: FileAudio): { khoa: string; ref: RefTrang | null; moCoi: boolean } {
   const refSong = f.moCoi ? undefined : f.refs.find((r) => r.song)
-  if (refSong !== undefined) return { khoa: `s\u0000${refSong.pageId}\u0000${refSong.giong ?? ''}`, ref: refSong, moCoi: false }
+  const rieng = (r: RefTrang): boolean => r.giong === null && r.videoId === null
+  const khoaRef = (tien: string, r: RefTrang): string =>
+    rieng(r) ? `f\u0000${f.id}` : `${tien}\u0000${r.pageId}\u0000${r.videoId ?? ''}\u0000${r.giong ?? ''}`
+  if (refSong !== undefined) return { khoa: khoaRef('s', refSong), ref: refSong, moCoi: false }
   const ref = f.refs[0]
-  if (ref !== undefined) return { khoa: `o\u0000${ref.pageId}\u0000${ref.giong ?? ''}`, ref, moCoi: true }
+  if (ref !== undefined) return { khoa: khoaRef('o', ref), ref, moCoi: true }
   return { khoa: `f\u0000${f.id}`, ref: null, moCoi: true }
 }
 
@@ -79,7 +86,7 @@ export function gomBan(files: readonly FileAudio[]): BanAudio[] {
       giong: ref?.giong ?? null,
       moCoi,
       pageId: ref?.pageId ?? null,
-      tieuDe: ref === null ? null : (ref.tieuDe ?? ref.pageId),
+      tieuDe: ref === null || ref.tieuDe === null || ref.tieuDe.trim() === '' ? null : ref.tieuDe,
       trangChet: ref !== null && !ref.song,
       tenTep: first.name,
       soTrangKhac: trangKhac.size,
@@ -100,6 +107,7 @@ export function gomNhomBan(bans: readonly BanAudio[]): NhomBan[] {
       nhom = { key, pageId: key === NHOM_MO_COI ? null : b.pageId, tieuDe: key === NHOM_MO_COI ? null : b.tieuDe, size: 0, bans: [] }
       theoKhoa.set(key, nhom)
     }
+    if (nhom.tieuDe === null && key !== NHOM_MO_COI) nhom.tieuDe = b.tieuDe
     nhom.bans.push(b)
     nhom.size += b.size
   }

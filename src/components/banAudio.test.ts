@@ -69,6 +69,26 @@ describe('gomBan', () => {
   })
 })
 
+describe('gomBan — khoá theo video và tệp tải tay', () => {
+  const refV = (videoId: string | null, giong: string | null, pageId = 'p1'): RefTrang => ({ pageId, tieuDe: 'T', videoId, giong, song: true })
+
+  it('hai khối YouTube (hai video) cùng trang cùng giọng → HAI bản', () => {
+    const ban = gomBan([tep('a', 100, [refV('v1', 'alloy')]), tep('b', 100, [refV('v2', 'alloy')]), tep('c', 100, [refV('v1', 'alloy')])])
+    expect(ban.map((b) => b.fileIds)).toEqual([['a', 'c'], ['b']])
+  })
+
+  it('tệp tải tay (giong và videoId đều null) luôn là bản riêng, không gộp', () => {
+    const ban = gomBan([tep('a', 100, [refV(null, null)]), tep('b', 100, [refV(null, null)])])
+    expect(ban).toHaveLength(2)
+    expect(ban.every((b) => b.soPhan === 1 && !b.moCoi)).toBe(true)
+  })
+
+  it('tiêu đề rỗng hoặc toàn khoảng trắng được coi là thiếu (null)', () => {
+    const ban = gomBan([tep('a', 100, [{ ...refV('v', 'alloy'), tieuDe: '' }]), tep('b', 100, [{ ...refV('v2', 'alloy'), tieuDe: '  ' }])])
+    expect(ban.map((b) => b.tieuDe)).toEqual([null, null])
+  })
+})
+
 describe('gomNhomBan', () => {
   it('nhóm theo trang: lớn nhất trước, nhóm mồ côi CUỐI dù lớn hơn; trong nhóm bản lớn trước', () => {
     const nhom = gomNhomBan(

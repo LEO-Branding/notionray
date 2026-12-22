@@ -127,6 +127,8 @@ function AppContent() {
   const workspace = useWorkspace()
   const allPages = useWorkspacePages(workspace?.doc ?? null)
   const pages = useMemo(() => livePages(allPages), [allPages])
+  // Trang mở được từ quản lý audio: `handleSelectPage` lặng lẽ bỏ qua trang trong thùng rác.
+  const trangMoDuoc = useMemo(() => new Set(pages.map((p) => p.id)), [pages])
   // TrashModal dùng danh sách này để hiển thị/khôi phục/xoá vĩnh viễn.
   const trashedPages = useMemo(() => allPages.filter((p) => p.deletedAt !== undefined), [allPages])
   // Trạng thái mở/đóng modal thùng rác.
@@ -1036,6 +1038,7 @@ function AppContent() {
             onClose={() => setAudioOpen(false)}
             laAdmin={nguoiDung?.role === 'admin'}
             onMoTrang={handleSelectPage}
+            trangMoDuoc={trangMoDuoc}
           />
         </Suspense>
       )}

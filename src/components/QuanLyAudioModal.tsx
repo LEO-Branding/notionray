@@ -22,6 +22,8 @@ interface QuanLyAudioModalProps {
   laAdmin: boolean
   /** Mở trang có id này (App chọn trang + đóng drawer mobile). Modal tự đóng sau đó. */
   onMoTrang: (pageId: string) => void
+  /** Id các trang MỞ ĐƯỢC (không nằm trong thùng rác). Trang ngoài tập này chỉ hiện tên, không có nút mở. */
+  trangMoDuoc: ReadonlySet<string>
 }
 
 /** `700_000` → `'0,7 MB'`; `1_073_741_824` → `'1.024 MB'` (nhóm nghìn theo locale giao diện). */
@@ -87,7 +89,7 @@ function HopChon({
  * lượng audio hay chủ động dọn sớm. Đơn vị là bản chứ không phải tệp: xoá lẻ
  * một tệp của bản nhiều tệp làm hỏng cả bản mà không báo gì.
  */
-export default function QuanLyAudioModal({ open, onClose, laAdmin, onMoTrang }: QuanLyAudioModalProps) {
+export default function QuanLyAudioModal({ open, onClose, laAdmin, onMoTrang, trangMoDuoc }: QuanLyAudioModalProps) {
   const dispatch = useAppDispatch()
   const [files, setFiles] = useState<FileAudio[] | null>(null)
   const [dung, setDung] = useState<Dung | null>(null)
@@ -98,6 +100,9 @@ export default function QuanLyAudioModal({ open, onClose, laAdmin, onMoTrang }: 
   // Xác nhận xoá 2 bước inline — KHÔNG window.confirm, cùng lý do đã ghi ở
   // ApiKeyModal/TrashModal (dialog chặn browser automation và không style được).
   const [xacNhan, setXacNhan] = useState<{ ids: string[]; soBan: number; soTrang: number } | null>(null)
+  // Đang có một DELETE bay: khoá mọi nút xoá. `dangXoaRef` chặn cả cú bấm đúp trước khi React kịp render lại.
+  const [dangXoa, setDangXoa] = useState(false)
+  const dangXoaRef = useRef(false)
   const dialogRef = useRef<HTMLDivElement>(null)
   // Modal chỉ mount trong lúc `open` (App.tsx: `{audioOpen && <Suspense>…}`),
   // nên đóng modal giữa lúc GET/DELETE đang bay là UNMOUNT thật, không chỉ đổi
@@ -177,6 +182,8 @@ export default function QuanLyAudioModal({ open, onClose, laAdmin, onMoTrang }: 
     const moiNhat = Date.now() - MOI_TAI_LEN_MS
     return bans.filter((b) => b.moCoi && Date.parse(b.lastSeenAt) < moiNhat)
   }, [bans])
+  // Bộ lọc "Đang dùng" không hiện bản mồ côi nào, nên nút hàng loạt không được xoá thứ người dùng không thấy.
+  const xoaMoCoiDuoc = loc === 'dang-dung' ? [] : xoaHangLoatDuoc
 
   const toggleBan = (id: string): void => {
     setDaChon((prev) => {
@@ -205,8 +212,10 @@ export default function QuanLyAudioModal({ open, onClose, laAdmin, onMoTrang }: 
   }
 
   const xoaBan = async (): Promise<void> => {
-    if (xacNhan === null) return
+    if (xacNhan === null || dangXoaRef.current) return
     const { ids } = xacNhan
+    dangXoaRef.current = true
+    setDangXoa(true)
     // Dòng vừa xác nhận sắp unmount; trả focus về dialog trước, nếu không
     // focus rơi về <body> và Esc lần sau không tới được Dialog nữa (cùng bẫy
     // đã ghi ở ApiKeyModal.thuHoi/TrashModal).
@@ -220,7 +229,7 @@ export default function QuanLyAudioModal({ open, onClose, laAdmin, onMoTrang }: 
       })
       if (!res.ok) throw new LoiHttp(res.status)
       const body = (await res.json()) as { daXoa?: unknown; boQua?: unknown; dung?: unknown }
-      if (!mountedRef.current) return
+      // Toast đi qua store của app nên an toàn kể cả khi modal đã đóng; chỉ setState cục bộ mới phải bỏ qua.
       // Bỏ tệp theo PHẢN HỒI, không theo `ids` đã gửi: server trả `boQua` cho
       // id nó không xoá (không thuộc owner, hoặc đã biến mất). Bỏ cả `ids` thì
       // một tệp còn sống vẫn biến khỏi danh sách trong khi vẫn ăn quota. Bản có
@@ -228,9 +237,11 @@ export default function QuanLyAudioModal({ open, onClose, laAdmin, onMoTrang }: 
       const boQua = Array.isArray(body.boQua) ? body.boQua.filter((x): x is string => typeof x === 'string') : []
       const daXoaIds = ids.filter((id) => !boQua.includes(id))
       const daXoa = typeof body.daXoa === 'number' ? body.daXoa : daXoaIds.length
-      setFiles((prev) => (prev ?? []).filter((f) => !daXoaIds.includes(f.id)))
-      setDaChon(new Set())
-      if (laDungHopLe(body.dung)) setDung(body.dung)
+      if (mountedRef.current) {
+        setFiles((prev) => (prev ?? []).filter((f) => !daXoaIds.includes(f.id)))
+        setDaChon(new Set())
+        if (laDungHopLe(body.dung)) setDung(body.dung)
+      }
       const tep = tSo('khung.audio.tep', daXoa)
       baoToast(
         boQua.length > 0
@@ -239,12 +250,16 @@ export default function QuanLyAudioModal({ open, onClose, laAdmin, onMoTrang }: 
         'success',
       )
     } catch (error) {
-      if (!mountedRef.current) return
       console.error('[audio] Deleting the file failed.', error)
       baoToast(laHetPhien(error) ? thongDiepHetPhien() : t('khung.audio.xoaThatBai'), 'error')
+    } finally {
+      dangXoaRef.current = false
+      if (mountedRef.current) setDangXoa(false)
     }
   }
 
+  // Server gửi '' cho trang chưa đặt tên; rỗng/khoảng trắng coi như thiếu.
+  const tenTrang = (tieuDe: string | null): string => (tieuDe === null || tieuDe.trim() === '' ? t('khung.trang.khongTen') : tieuDe)
   const tenBan = (b: BanAudio): string => (b.giong === null ? b.tenTep : dongGiong(b.giong, giongLocal))
   const vuotTran = dung !== null && dung.daDung >= dung.tran
   const heThongVuot = dung?.heThong !== undefined && dung.heThong.daDung >= dung.heThong.tran
@@ -354,18 +369,18 @@ export default function QuanLyAudioModal({ open, onClose, laAdmin, onMoTrang }: 
               <button
                 type="button"
                 data-testid="audio-xoa-mo-coi"
-                className={xoaHangLoatDuoc.length > 0 ? 'audio-nut-nguy-hiem' : undefined}
-                disabled={xoaHangLoatDuoc.length === 0}
-                onClick={() => moXacNhan(xoaHangLoatDuoc)}
+                className={xoaMoCoiDuoc.length > 0 && !dangXoa ? 'audio-nut-nguy-hiem' : undefined}
+                disabled={xoaMoCoiDuoc.length === 0 || dangXoa}
+                onClick={() => moXacNhan(xoaMoCoiDuoc)}
                 title={t('khung.audio.xoaMoCoiTitle')}
               >
-                {t('khung.audio.xoaMoCoi', { n: xoaHangLoatDuoc.length })}
+                {t('khung.audio.xoaMoCoi', { n: xoaMoCoiDuoc.length })}
               </button>
               <button
                 type="button"
                 data-testid="audio-xoa-da-chon"
-                className={banDaChon.length > 0 ? 'audio-nut-nguy-hiem' : undefined}
-                disabled={banDaChon.length === 0}
+                className={banDaChon.length > 0 && !dangXoa ? 'audio-nut-nguy-hiem' : undefined}
+                disabled={banDaChon.length === 0 || dangXoa}
                 onClick={() => moXacNhan(banDaChon)}
               >
                 {t('khung.audio.xoaDaChon', { n: banDaChon.length })}
@@ -379,6 +394,7 @@ export default function QuanLyAudioModal({ open, onClose, laAdmin, onMoTrang }: 
                 type="button"
                 className="trash-danger"
                 data-testid="audio-xoa-xac-nhan"
+                disabled={dangXoa}
                 onClick={() => void xoaBan()}
               >
                 {xacNhan.soTrang > 0
@@ -421,7 +437,7 @@ export default function QuanLyAudioModal({ open, onClose, laAdmin, onMoTrang }: 
             <div className="trash-list">
               {nhom.map((n) => {
                 const soChon = n.bans.filter((b) => daChon.has(b.id)).length
-                const tenNhom = n.key === NHOM_MO_COI ? t('khung.audio.trongNhomMoCoi') : (n.tieuDe ?? n.key)
+                const tenNhom = n.key === NHOM_MO_COI ? t('khung.audio.trongNhomMoCoi') : tenTrang(n.tieuDe)
                 return (
                   <section key={n.key} data-testid={`audio-nhom-${n.key}`}>
                     <div className="audio-nhom-head">
@@ -433,7 +449,7 @@ export default function QuanLyAudioModal({ open, onClose, laAdmin, onMoTrang }: 
                         testId={`audio-chon-nhom-${n.key}`}
                       />
                       <h4 className="audio-nhom-title">
-                        {n.pageId !== null ? (
+                        {n.pageId !== null && trangMoDuoc.has(n.pageId) ? (
                           <button
                             type="button"
                             className="audio-nhom-trang"
@@ -464,8 +480,8 @@ export default function QuanLyAudioModal({ open, onClose, laAdmin, onMoTrang }: 
                           {/* Meta on its own line: inline it is cut off before the "Mồ côi / Đang dùng" status. */}
                           <span className="trash-item-title audio-row-title">
                             <span className="audio-row-name">{tenBan(b)}</span>
-                            {b.moCoi && b.trangChet && b.tieuDe !== null && (
-                              <span className="trash-item-meta">{t('khung.audio.trangDaXoa', { ten: b.tieuDe })}</span>
+                            {b.moCoi && b.trangChet && (
+                              <span className="trash-item-meta">{t('khung.audio.trangDaXoa', { ten: tenTrang(b.tieuDe) })}</span>
                             )}
                             <span className="trash-item-meta">
                               {`${tSo('khung.audio.phan', b.soPhan)} · ${mb(b.size)} · ${dinhDangNgay(b.createdAt)} · ${b.moCoi ? t('khung.audio.moCoi') : t('khung.audio.dangDung')}`}

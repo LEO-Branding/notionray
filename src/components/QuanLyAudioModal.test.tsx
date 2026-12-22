@@ -7,11 +7,18 @@ import { SYNC_KEY } from '../sync/syncStore'
 import ToastHost from './ToastHost'
 import QuanLyAudioModal from './QuanLyAudioModal'
 
-function setup(onClose = () => {}, laAdmin = false, onMoTrang: (id: string) => void = () => {}) {
+const TRANG_MO_DUOC: ReadonlySet<string> = new Set(['p1', 'p2', 'px', 'pz'])
+
+function setup(
+  onClose = () => {},
+  laAdmin = false,
+  onMoTrang: (id: string) => void = () => {},
+  trangMoDuoc: ReadonlySet<string> = TRANG_MO_DUOC,
+) {
   return render(
     <Tooltip.Provider delayDuration={0}>
       <AppStoreProvider>
-        <QuanLyAudioModal open onClose={onClose} laAdmin={laAdmin} onMoTrang={onMoTrang} />
+        <QuanLyAudioModal open onClose={onClose} laAdmin={laAdmin} onMoTrang={onMoTrang} trangMoDuoc={trangMoDuoc} />
         <ToastHost onUndoDelete={() => {}} />
       </AppStoreProvider>
     </Tooltip.Provider>,
@@ -408,5 +415,133 @@ describe('QuanLyAudioModal — rỗng và lỗi', () => {
     setup()
     expect(await screen.findByText(/Không tải được danh sách audio/)).not.toBeNull()
     expect(screen.queryByTestId('audio-empty')).toBeNull()
+  })
+})
+
+describe('QuanLyAudioModal — rà soát', () => {
+  it('trang không mở được (thùng rác) → tên nhóm là chữ thường, KHÔNG có nút mở trang', async () => {
+    vi.stubGlobal('fetch', fetchGia({ 'GET /api/files?loai=audio': () => ok(DANH_SACH) }))
+    setup(() => {}, false, () => {}, new Set(['p2']))
+    await screen.findByTestId('audio-row-a1')
+    expect(screen.queryByTestId('audio-mo-trang-p1')).toBeNull()
+    expect(screen.getByTestId('audio-nhom-p1')).toHaveTextContent('Bài TED')
+    expect(screen.getByTestId('audio-mo-trang-p2')).not.toBeNull()
+  })
+
+  it('"Xoá mồ côi" bị tắt ở tab "Đang dùng", bật ở "Tất cả" và "Mồ côi"', async () => {
+    vi.stubGlobal('fetch', fetchGia({ 'GET /api/files?loai=audio': () => ok(DANH_SACH) }))
+    setup()
+    await screen.findByTestId('audio-row-a1')
+    expect(screen.getByTestId('audio-xoa-mo-coi')).toBeEnabled()
+    await userEvent.click(screen.getByTestId('audio-loc-dang-dung'))
+    expect(screen.getByTestId('audio-xoa-mo-coi')).toBeDisabled()
+    await userEvent.click(screen.getByTestId('audio-loc-mo-coi'))
+    expect(screen.getByTestId('audio-xoa-mo-coi')).toBeEnabled()
+    await userEvent.click(screen.getByTestId('audio-loc-tat-ca'))
+    expect(screen.getByTestId('audio-xoa-mo-coi')).toBeEnabled()
+  })
+
+  it('tiêu đề trang rỗng/khoảng trắng → dùng chữ "chưa đặt tên" ở đầu nhóm, nhãn hộp chọn, tooltip và dòng "(đã xoá)"', async () => {
+    vi.stubGlobal('fetch', fetchGia({
+      'GET /api/files?loai=audio': () => ok({
+        files: [
+          tep('u', MB, false, [ref('pz', '', 'alloy')]),
+          tep('w', MB, true, [ref('chet', '   ', 'nova', false)]),
+        ],
+        dung: DUNG,
+      }),
+    }))
+    setup()
+    const nut = await screen.findByTestId('audio-mo-trang-pz')
+    expect(nut).toHaveTextContent('Trang không tên')
+    expect(nut).toHaveAttribute('title', 'Mở trang Trang không tên')
+    expect(screen.getByTestId('audio-chon-nhom-pz')).toHaveAttribute('aria-label', 'Chọn cả nhóm Trang không tên')
+    expect(screen.getByTestId('audio-row-w')).toHaveTextContent('Trang không tên (đã xoá)')
+  })
+
+  it('đang xoá: hai nút xoá bị tắt cho tới khi server trả lời (không xoá hai lần)', async () => {
+    let xong: (v: unknown) => void = () => {}
+    const cho = new Promise((r) => { xong = r })
+    const fetchMock = fetchGia({
+      'GET /api/files?loai=audio': () => ok(DANH_SACH),
+      'DELETE /api/files': () => cho,
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    setup()
+    await screen.findByTestId('audio-row-a1')
+    await userEvent.click(screen.getByTestId('audio-check-n1'))
+    await userEvent.click(screen.getByTestId('audio-xoa-da-chon'))
+    await userEvent.click(screen.getByTestId('audio-xoa-xac-nhan'))
+    expect(screen.getByTestId('audio-xoa-da-chon')).toBeDisabled()
+    expect(screen.getByTestId('audio-xoa-mo-coi')).toBeDisabled()
+    xong(ok({ daXoa: 1, boQua: [], dung: DUNG }))
+    await waitFor(() => expect(screen.queryByTestId('audio-row-n1')).toBeNull())
+    expect(screen.getByTestId('audio-xoa-mo-coi')).toBeEnabled()
+    expect(fetchMock.mock.calls.filter((c) => (c[1] as { method?: string } | undefined)?.method === 'DELETE')).toHaveLength(1)
+  })
+
+  it('đóng modal giữa lúc xoá → toast kết quả vẫn hiện khi server trả lời', async () => {
+    let xong: (v: unknown) => void = () => {}
+    const cho = new Promise((r) => { xong = r })
+    vi.stubGlobal('fetch', fetchGia({
+      'GET /api/files?loai=audio': () => ok(DANH_SACH),
+      'DELETE /api/files': () => cho,
+    }))
+    const giao = (mo: boolean) => (
+      <Tooltip.Provider delayDuration={0}>
+        <AppStoreProvider>
+          {mo && <QuanLyAudioModal open onClose={() => {}} laAdmin={false} onMoTrang={() => {}} trangMoDuoc={TRANG_MO_DUOC} />}
+          <ToastHost onUndoDelete={() => {}} />
+        </AppStoreProvider>
+      </Tooltip.Provider>
+    )
+    const { rerender } = render(giao(true))
+    await screen.findByTestId('audio-row-a1')
+    await userEvent.click(screen.getByTestId('audio-check-n1'))
+    await userEvent.click(screen.getByTestId('audio-xoa-da-chon'))
+    await userEvent.click(screen.getByTestId('audio-xoa-xac-nhan'))
+    rerender(giao(false))
+    expect(screen.queryByTestId('audio-row-n1')).toBeNull()
+    xong(ok({ daXoa: 1, boQua: [], dung: DUNG }))
+    expect(await screen.findByText(/Đã xoá 1 tệp/)).not.toBeNull()
+  })
+
+  it('chọn một bản rồi chuyển sang tab ẩn nó → nút "Xoá đã chọn" tắt và id bản ẩn KHÔNG bị gửi', async () => {
+    const fetchMock = fetchGia({
+      'GET /api/files?loai=audio': () => ok(DANH_SACH),
+      'DELETE /api/files': () => ok({ daXoa: 1, boQua: [], dung: DUNG }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    setup()
+    await screen.findByTestId('audio-row-a1')
+    await userEvent.click(screen.getByTestId('audio-check-a1'))
+    await userEvent.click(screen.getByTestId('audio-loc-mo-coi'))
+    expect(screen.getByTestId('audio-xoa-da-chon')).toBeDisabled()
+    await userEvent.click(screen.getByTestId('audio-check-b'))
+    await userEvent.click(screen.getByTestId('audio-xoa-da-chon'))
+    await userEvent.click(screen.getByTestId('audio-xoa-xac-nhan'))
+    await waitFor(() => expect(screen.queryByTestId('audio-row-b')).toBeNull())
+    expect(body(fetchMock)).toEqual({ ids: ['b'] })
+  })
+
+  it('danh sách giọng về SAU danh sách tệp → tên hàng được cập nhật; danh sách lỗi → giữ tên dự phòng', async () => {
+    localStorage.setItem(SYNC_KEY, JSON.stringify({ apiKey: 'k', apiKeyId: null, deviceId: 'd', deviceLabel: null }))
+    let xong: (v: unknown) => void = () => {}
+    const cho = new Promise((r) => { xong = r })
+    vi.stubGlobal('fetch', fetchGia({
+      'GET /api/files?loai=audio': () => ok(DANH_SACH),
+      'GET /api/agent/giong-local': () => cho,
+    }))
+    setup()
+    expect(await screen.findByTestId('audio-row-l1')).toHaveTextContent('pigago-dfzm')
+    xong(ok({ giong: [{ id: 'local:pigago-dfzm', ten: 'Pigago giọng nữ' }] }))
+    await waitFor(() => expect(screen.getByTestId('audio-row-l1')).toHaveTextContent('Pigago giọng nữ'))
+    cleanup()
+    vi.stubGlobal('fetch', fetchGia({
+      'GET /api/files?loai=audio': () => ok(DANH_SACH),
+      'GET /api/agent/giong-local': () => { throw new Error('mạng lỗi') },
+    }))
+    setup()
+    expect(await screen.findByTestId('audio-row-l1')).toHaveTextContent('pigago-dfzm')
   })
 })
