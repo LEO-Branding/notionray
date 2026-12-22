@@ -166,6 +166,8 @@ jobs:
         if: always()
         with:
           name: e2e-artifacts
+          # About 23 MB per run: the 90-day default filled the account-wide artifact quota.
+          retention-days: 7
           if-no-files-found: ignore
           path: e2e-artifacts/
       # Enforce harness-spec v1.3 §3 trên FILE report thật (unit test chỉ validate
