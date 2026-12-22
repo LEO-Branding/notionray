@@ -63,7 +63,7 @@ function bangPhuDe(id: string): BlockLike {
   return { id, type: 'table', props: {}, content: { type: 'tableContent', rows: hang.map((cells) => ({ cells: cells.map(o) })) } }
 }
 
-function dung(source: string, sau: BlockLike[] = [], isEditable = true, laBanXem = false, strict = false) {
+function dung(source: string, sau: BlockLike[] = [], isEditable = true, laBanXem = false, strict = false, ctx: YoutubeContext | null = null) {
   const updateBlock = vi.fn()
   const block = { id: 'y1', props: { source } }
   const taiLieu: BlockLike[] = [{ id: 'y1', type: 'youtube', props: { source } }, ...sau]
@@ -81,7 +81,7 @@ function dung(source: string, sau: BlockLike[] = [], isEditable = true, laBanXem
     getExtension: vi.fn(() => ({ key: 'youtube-sync', laBanXem })),
   }
   const props = { block, editor } as unknown as ReactCustomBlockRenderProps<YoutubeBlockConfig>
-  const ui = <YoutubeBlockUI {...props} ctx={null} />
+  const ui = <YoutubeBlockUI {...props} ctx={ctx} />
   const { unmount } = render(strict ? <StrictMode>{ui}</StrictMode> : ui)
   return { updateBlock, block, editor, unmount }
 }
@@ -272,6 +272,71 @@ describe('YoutubeBlockUI → Player', () => {
     fireEvent.click(screen.getByTestId('youtube-duyet'))
     await screen.findByTestId('duyet-gia')
     expect(mo.duyet[mo.duyet.length - 1]?.dubtrack.giong).toBe('BV421_vivn_streaming')
+  })
+})
+
+describe('YoutubeBlockUI → tên giọng local không cần ctx (trang công khai)', () => {
+  const dub = (id: string, giong: string) => ({
+    id,
+    type: 'dubtrack',
+    props: {
+      source: JSON.stringify({
+        videoId: VIDEO_ID, giong, taoLuc: '2026-12-01T00:00:00.000Z',
+        files: [{ id: 'f', url: '/api/files/f', ms: 4000 }],
+        segments: [{ i: 0, file: 0, offset: 0, dur: 1000, playStart: 0, playDur: 1000, batDauMs: 0 }],
+      }),
+    },
+  })
+  const trang = () => [dub('d1', 'local:p-my-duyen'), dub('d2', 'local:pigago-dfzm')]
+  const nguon = JSON.stringify({ url: LINK, videoId: VIDEO_ID })
+
+  afterEach(() => {
+    mo.props.length = 0
+    vi.unstubAllGlobals()
+  })
+
+  it('không ctx + giọng local → lấy tên từ /api/dubbing/giong, cacBan hiện tên thay vì id', async () => {
+    const fetchGia = vi.fn(async (_url: string) =>
+      new Response(JSON.stringify({ giong: [{ id: 'local:p-my-duyen', ten: 'Mỹ Duyên' }, { id: 'local:pigago-dfzm', ten: 'Pigago' }] })))
+    vi.stubGlobal('fetch', fetchGia)
+    dung(nguon, trang(), false)
+    await screen.findByTestId('player-gia')
+    await vi.waitFor(() => expect(propsCuoi().cacBan?.map((b) => b.ten)).toEqual(['Mỹ Duyên', 'Pigago']))
+    expect(fetchGia).toHaveBeenCalledTimes(1)
+    expect(String(fetchGia.mock.calls[0]?.[0])).toContain('/api/dubbing/giong')
+  })
+
+  it('fetch lỗi (dubbing tắt → 404) → giữ id làm tên, không ném lỗi', async () => {
+    const fetchGia = vi.fn(async () => new Response('{}', { status: 404 }))
+    vi.stubGlobal('fetch', fetchGia)
+    dung(nguon, trang(), false)
+    await screen.findByTestId('player-gia')
+    await vi.waitFor(() => expect(fetchGia).toHaveBeenCalled())
+    expect(propsCuoi().cacBan?.map((b) => b.ten)).toEqual(['p-my-duyen', 'pigago-dfzm'])
+  })
+
+  it('admin có docGiongLocal → tên lấy từ ctx, không gọi /api/dubbing/giong', async () => {
+    const fetchGia = vi.fn(async () => new Response('{}'))
+    vi.stubGlobal('fetch', fetchGia)
+    const ctx: YoutubeContext = {
+      pageId: 'p1',
+      guiTask: vi.fn(async () => 'task-1'),
+      theoDoiTaskAi: vi.fn(() => () => {}),
+      thongBao: vi.fn(),
+      docGiongLocal: vi.fn(async () => [{ id: 'local:p-my-duyen', ten: 'Mỹ Duyên (ctx)' }, { id: 'local:pigago-dfzm', ten: 'Pigago (ctx)' }]),
+    }
+    dung(nguon, trang(), false, false, false, ctx)
+    await screen.findByTestId('player-gia')
+    await vi.waitFor(() => expect(propsCuoi().cacBan?.map((b) => b.ten)).toEqual(['Mỹ Duyên (ctx)', 'Pigago (ctx)']))
+    expect(fetchGia).not.toHaveBeenCalled()
+  })
+
+  it('trang không có giọng local → không gọi mạng', async () => {
+    const fetchGia = vi.fn(async () => new Response('{}'))
+    vi.stubGlobal('fetch', fetchGia)
+    dung(nguon, [dub('d1', 'alloy')], false)
+    await screen.findByTestId('player-gia')
+    expect(fetchGia).not.toHaveBeenCalled()
   })
 })
 
