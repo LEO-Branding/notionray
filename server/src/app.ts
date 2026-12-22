@@ -145,6 +145,8 @@ export function buildApp(deps: AppDeps): Hono<Env> {
   // matcher only: Hono's `/demo/*` also matches `/demo` itself, so a second
   // `app.use('/api/dubbing/demo', …)` would count every list request twice.
   if (config.dubbing) app.use('/api/dubbing/demo/*', rateLimitCongKhai)
+  // Public voice names (dubbingDemo.ts); a single exact path, so no double count.
+  if (config.dubbing) app.use('/api/dubbing/giong', rateLimitCongKhai)
   // Same invariant as the SSO exchange route above: `start` returns the deviceCode that redeems
   // into a live key, `poll` returns the live key itself once san_sang.
   app.use('/api/device/*', async (c, next) => {

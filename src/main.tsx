@@ -17,12 +17,13 @@ import { CAC_VUNG_APP } from './i18n/vungApp.ts'
 import { khoiDongNgonNgu } from './i18n/khoiDong.ts'
 import { requestPersistentStorage } from './persistence/persistentStorage.ts'
 import { xoaDuLieuCucBoNeuDanhDau } from './persistence/xoaDuLieuCucBo.ts'
-import { setGiaiUrlTep } from './lib/giaiUrlTep.ts'
-import { urlTep } from './lib/gocServer.ts'
+import { setGiaiUrlTep, setUrlServer } from './lib/giaiUrlTep.ts'
+import { urlServer, urlTep } from './lib/gocServer.ts'
 
 // Block trong schema.ts giải URL file qua lib/giaiUrlTep (không được import gocServer vì
 // bundle agent ở server cũng kéo chúng). Cài trước render để lượt vẽ đầu đã đúng gốc server.
 setGiaiUrlTep(urlTep)
+setUrlServer(urlServer)
 
 // KHÔNG await: đây là tăng cường cho IndexedDB, không phải điều kiện để app
 // chạy. Chờ nó là hoãn khung hình đầu tiên vì một thứ có thể mất vài trăm ms
