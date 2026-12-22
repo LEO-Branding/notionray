@@ -11,15 +11,14 @@ Server NotionRay phải có bundle chuyển đổi headless đã build (`npm run
 
 ## Cài và lấy key
 
-Cài từ mã nguồn (gói npm chưa được phát hành):
+Gói có trên npm với tên `notionray-mcp`; `npx` tự tải, không cần cài:
 
 ```bash
-npm run build --prefix mcp
-(cd mcp && npm link)          # tạo lệnh notionray-mcp; hoặc: npm install -g ./mcp
-notionray-mcp login --url https://notes.example.com
+npx -y notionray-mcp login --url https://notes.example.com
 ```
 
-Không muốn cài lệnh: chạy `node <repo>/mcp/dist/index.js` thay cho `notionray-mcp`.
+Cài từ mã nguồn thì chạy `npm run build --prefix mcp`, rồi `(cd mcp && npm link)` để có lệnh
+`notionray-mcp`, hoặc chạy `node <repo>/mcp/dist/index.js` thay cho lệnh đó.
 
 Lệnh `login` mở trình duyệt để bạn đăng nhập/duyệt thiết bị, rồi lưu key vào
 `~/.notionray/agent-key` (đọc mặc định nếu không đặt `NOTION_AGENT_KEY`; file cũ
@@ -30,7 +29,7 @@ Lệnh `login` mở trình duyệt để bạn đăng nhập/duyệt thiết b�
 
 ```json
 { "mcpServers": { "notionray": {
-  "type": "stdio", "command": "notionray-mcp",
+  "type": "stdio", "command": "npx", "args": ["-y", "notionray-mcp"],
   "env": { "NOTION_AGENT_URL": "https://notes.example.com" } } } }
 ```
 

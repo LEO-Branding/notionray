@@ -138,16 +138,15 @@ Open http://localhost:8080 and paste the key into the Sync section of the sideba
 
 ### Connect an AI agent
 
-Build the MCP server, sign in once, then register it in your agent's `.mcp.json`:
+Sign in once with the `notionray-mcp` package from npm, then register it in your agent's `.mcp.json`:
 
 ```bash
-npm run build --prefix mcp && (cd mcp && npm link)
-notionray-mcp login --url https://notes.example.com
+npx -y notionray-mcp login --url https://notes.example.com
 ```
 
 ```json
 { "mcpServers": { "notionray": {
-  "type": "stdio", "command": "notionray-mcp",
+  "type": "stdio", "command": "npx", "args": ["-y", "notionray-mcp"],
   "env": { "NOTION_AGENT_URL": "https://notes.example.com" } } } }
 ```
 

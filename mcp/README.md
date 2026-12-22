@@ -11,15 +11,14 @@ The NotionRay server must have its headless converter bundle built (`npm run bui
 
 ## Install and get a key
 
-Install from source (the npm package has not been published):
+The package is on npm as `notionray-mcp`; `npx` fetches it, nothing to install:
 
 ```bash
-npm run build --prefix mcp
-(cd mcp && npm link)          # creates the notionray-mcp command; or: npm install -g ./mcp
-notionray-mcp login --url https://notes.example.com
+npx -y notionray-mcp login --url https://notes.example.com
 ```
 
-If you would rather not install a command, run `node <repo>/mcp/dist/index.js` in place of `notionray-mcp`.
+From source instead: `npm run build --prefix mcp`, then `(cd mcp && npm link)` for a
+`notionray-mcp` command, or run `node <repo>/mcp/dist/index.js` in its place.
 
 `login` opens a browser so you can sign in and approve the device, then stores the key in
 `~/.notionray/agent-key` (read by default when `NOTION_AGENT_KEY` is not set; the old file
@@ -30,7 +29,7 @@ If you would rather not install a command, run `node <repo>/mcp/dist/index.js` i
 
 ```json
 { "mcpServers": { "notionray": {
-  "type": "stdio", "command": "notionray-mcp",
+  "type": "stdio", "command": "npx", "args": ["-y", "notionray-mcp"],
   "env": { "NOTION_AGENT_URL": "https://notes.example.com" } } } }
 ```
 
