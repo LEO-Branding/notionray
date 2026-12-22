@@ -63,7 +63,10 @@ describe('SearchModal', () => {
     const onClose = vi.fn()
     render(<SearchModal open={true} pages={pages} getPageText={GET_TEXT} onSelectPage={() => {}} onClose={onClose} />)
     await new Promise((resolve) => setTimeout(resolve, 0))
+    // A left-button press is only acted on at the following `click` (Radix defers it), and jsdom >= 27
+    // reports button 0 for a synthetic pointerdown, so send the pair a real click produces.
     fireEvent.pointerDown(screen.getByTestId('search-overlay'))
+    fireEvent.click(screen.getByTestId('search-overlay'))
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
