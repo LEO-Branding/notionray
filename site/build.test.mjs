@@ -222,6 +222,12 @@ test('both pages show the second brain, the prompt library and YouTube dubbing a
       assert.match(img, /alt="[^"]{60,}"/, file + ': ' + name + ' needs an alt that describes the screen');
     }
     for (const part of note[file]) assert.ok(section[0].includes(part), file + ': #spotlight note lacks "' + part + '"');
+    // Each screenshot is backed by the same page in the public demo workspace, so a visitor can check it is real.
+    const demo = 'https://app.notionray.com/p/notionray-demo-workspace';
+    const rows = section[0].match(/<article class="row">[\s\S]*?<\/article>/g) ?? [];
+    assert.equal(rows.length, 3, file + ': #spotlight should have three rows');
+    for (const row of rows) assert.match(row, new RegExp('<a class="b3" href="' + demo + '/[0-9a-f-]{36}">'), file + ': a #spotlight row does not link to its demo page');
+    assert.ok(section[0].includes('<a href="' + demo + '">'), file + ': #spotlight note does not link to the demo workspace');
   }
   for (const name of images) assert.ok(ASSETS.includes(name), name + ' is not copied by build()');
 });
