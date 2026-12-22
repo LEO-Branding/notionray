@@ -133,12 +133,10 @@ curl -sS "$BASE/api/agent/pages/<id>" -H "Authorization: Bearer $NOTION_AGENT_KE
 
 ## Dùng qua MCP
 
-Package `mcp/` là một MCP server stdio nhỏ bọc các route này thành 12 tool, để client không phải tự ghép JSON hay vật lộn với việc quote trong shell. Nó chạy trên máy của bạn và gọi server của bạn qua HTTPS. Build và cài từ mã nguồn:
+Package `mcp/` là một MCP server stdio nhỏ bọc các route này thành 12 tool, để client không phải tự ghép JSON hay vật lộn với việc quote trong shell. Nó chạy trên máy của bạn và gọi server của bạn qua HTTPS. Gói có trên npm với tên `notionray-mcp`:
 
 ```bash
-npm run build --prefix mcp
-(cd mcp && npm link)
-notionray-mcp login --url https://notes.example.com
+npx -y notionray-mcp login --url https://notes.example.com
 ```
 
 `login` chạy luồng device ở trên và lưu key vào `~/.notionray/agent-key`; hoặc đặt `NOTION_AGENT_KEY`. `NOTION_AGENT_URL` (hoặc `--url`) là bắt buộc và phải là `https` (trừ `localhost`, `127.0.0.1` và `::1`), không có query, fragment hay thông tin đăng nhập. Đừng đặt key vào `.mcp.json` nằm trong một repo.
