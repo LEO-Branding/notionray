@@ -63,7 +63,7 @@ function bangPhuDe(id: string): BlockLike {
   return { id, type: 'table', props: {}, content: { type: 'tableContent', rows: hang.map((cells) => ({ cells: cells.map(o) })) } }
 }
 
-function dung(source: string, sau: BlockLike[] = [], isEditable = true, laBanXem = false, strict = false) {
+function dung(source: string, sau: BlockLike[] = [], isEditable = true, laBanXem = false, strict = false, ctx: YoutubeContext | null = null) {
   const updateBlock = vi.fn()
   const block = { id: 'y1', props: { source } }
   const taiLieu: BlockLike[] = [{ id: 'y1', type: 'youtube', props: { source } }, ...sau]
@@ -81,7 +81,7 @@ function dung(source: string, sau: BlockLike[] = [], isEditable = true, laBanXem
     getExtension: vi.fn(() => ({ key: 'youtube-sync', laBanXem })),
   }
   const props = { block, editor } as unknown as ReactCustomBlockRenderProps<YoutubeBlockConfig>
-  const ui = <YoutubeBlockUI {...props} ctx={null} />
+  const ui = <YoutubeBlockUI {...props} ctx={ctx} />
   const { unmount } = render(strict ? <StrictMode>{ui}</StrictMode> : ui)
   return { updateBlock, block, editor, unmount }
 }
@@ -313,6 +313,22 @@ describe('YoutubeBlockUI → tên giọng local không cần ctx (trang công kh
     await screen.findByTestId('player-gia')
     await vi.waitFor(() => expect(fetchGia).toHaveBeenCalled())
     expect(propsCuoi().cacBan?.map((b) => b.ten)).toEqual(['p-my-duyen', 'pigago-dfzm'])
+  })
+
+  it('admin có docGiongLocal → tên lấy từ ctx, không gọi /api/dubbing/giong', async () => {
+    const fetchGia = vi.fn(async () => new Response('{}'))
+    vi.stubGlobal('fetch', fetchGia)
+    const ctx: YoutubeContext = {
+      pageId: 'p1',
+      guiTask: vi.fn(async () => 'task-1'),
+      theoDoiTaskAi: vi.fn(() => () => {}),
+      thongBao: vi.fn(),
+      docGiongLocal: vi.fn(async () => [{ id: 'local:p-my-duyen', ten: 'Mỹ Duyên (ctx)' }, { id: 'local:pigago-dfzm', ten: 'Pigago (ctx)' }]),
+    }
+    dung(nguon, trang(), false, false, false, ctx)
+    await screen.findByTestId('player-gia')
+    await vi.waitFor(() => expect(propsCuoi().cacBan?.map((b) => b.ten)).toEqual(['Mỹ Duyên (ctx)', 'Pigago (ctx)']))
+    expect(fetchGia).not.toHaveBeenCalled()
   })
 
   it('trang không có giọng local → không gọi mạng', async () => {
