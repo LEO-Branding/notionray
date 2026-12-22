@@ -76,7 +76,7 @@
     "ajv-formats": "3.0.1",
     "fake-indexeddb": "6.2.5",
     "fontkit": "^2.0.4",
-    "jsdom": "26.1.0",
+    "jsdom": "27.4.0",
     "oxlint": "1.76.0",
     "pg": "8.22.0",
     "postcss": "8.5.23",
