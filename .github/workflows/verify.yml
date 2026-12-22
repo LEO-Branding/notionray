@@ -148,6 +148,9 @@ jobs:
         run: |
           for f in /tmp/*.log; do echo "--- $f"; tail -n 200 "$f"; done || true
       - uses: actions/upload-artifact@v4
+        # Storage quota for artifacts is account-wide; when it is full the upload fails although
+        # the gate itself passed. The report is still validated below, so do not fail the job on it.
+        continue-on-error: true
         if: always()
         with:
           name: verification-report
@@ -157,6 +160,9 @@ jobs:
             verification-report.json
             verification-report.md
       - uses: actions/upload-artifact@v4
+        # Storage quota for artifacts is account-wide; when it is full the upload fails although
+        # the gate itself passed. The report is still validated below, so do not fail the job on it.
+        continue-on-error: true
         if: always()
         with:
           name: e2e-artifacts
