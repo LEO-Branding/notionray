@@ -18,7 +18,7 @@ import type { DieuKhienPlayer } from './Player'
 import type { YoutubeContext } from './youtubeContext'
 import { moTaLyDo, type KetQuaTask } from '../../../ai/guiTaskNen'
 import { t, tSo } from '../../../i18n/dich'
-import { urlServer } from '../../../lib/gocServer'
+import { urlServer } from '../../../lib/giaiUrlTep'
 
 /** 5 s thay cho mặc định 30 s của `theoDoiTaskAi` — xem docblock `YoutubeContext`. */
 const NHIP_POLL_MS = 5_000
