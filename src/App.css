@@ -3362,6 +3362,27 @@ input[type='checkbox']:focus-visible {
   color: var(--text-secondary);
   font-size: var(--text-caption-size);
 }
+.audio-quota-nhan {
+  font-weight: 600;
+}
+.audio-quota-canh-bao {
+  margin: var(--space-1) 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--error-border);
+  border-radius: var(--radius);
+  background: var(--error-bg);
+  color: var(--error-text);
+}
+/* Quota toàn hệ thống (admin): khối riêng, tách khỏi quota của chính người dùng. */
+.audio-quota-he-thong {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
 .audio-quota-bar {
   height: 4px;
   margin-bottom: var(--space-1);
@@ -3369,12 +3390,77 @@ input[type='checkbox']:focus-visible {
   border-radius: 2px;
   overflow: hidden;
 }
-.api-key-create .audio-loc {
+.audio-modal {
+  max-height: 80vh;
+}
+.audio-toolbar {
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.audio-tabs {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.audio-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+/* Tab = radio thật được ẩn khỏi mắt nhưng vẫn focus được; nhãn là phần nhìn thấy. */
+.audio-tab {
+  position: relative;
+  cursor: pointer;
+}
+.audio-tab-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.audio-tab-nhan {
+  display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   color: var(--text-secondary);
   font-size: var(--text-caption-size);
+  white-space: nowrap;
+}
+.audio-tab:hover .audio-tab-nhan {
+  background: var(--bg-hover);
+}
+.audio-tab-input:checked + .audio-tab-nhan {
+  background: var(--bg-hover);
+  border-color: var(--text-secondary);
+  color: var(--text);
+  font-weight: 600;
+}
+.audio-tab-input:focus-visible + .audio-tab-nhan {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.audio-tab-dem {
+  font-variant-numeric: tabular-nums;
+}
+/* Nút xoá chỉ mang màu nguy hiểm khi đang bật. */
+.api-key-create button.audio-nut-nguy-hiem {
+  color: var(--error-text);
+  border-color: var(--error-border);
+}
+.audio-chon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
   cursor: pointer;
 }
 .api-key-create button:disabled {
@@ -3385,11 +3471,41 @@ input[type='checkbox']:focus-visible {
   background: transparent;
 }
 .audio-xac-nhan {
+  flex-wrap: wrap;
   margin: var(--space-2) var(--space-1) 0;
 }
-.audio-nhom-title {
-  margin: 0;
+.audio-nhom-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   padding: var(--space-2) var(--space-3) var(--space-1);
+}
+.audio-nhom-size {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: var(--text-caption-size);
+}
+/* Tên trang ở đầu nhóm là nút mở trang: trông như liên kết. */
+.audio-nhom-trang {
+  max-width: 100%;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  overflow: hidden;
+  text-decoration: underline;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.audio-nhom-trang:hover {
+  color: var(--accent-text);
+}
+.audio-nhom-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
   color: var(--text-secondary);
   font-size: var(--text-caption-size);
   font-weight: 600;
@@ -3405,16 +3521,49 @@ input[type='checkbox']:focus-visible {
 .audio-row-title {
   display: flex;
   flex-direction: column;
+  /* Cho xuống dòng: meta phải hiện tới tận nhãn "Mồ côi / Đang dùng" ở 390 px. */
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
-.audio-row-name,
-.audio-row-title .trash-item-meta {
+.audio-row-name {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .audio-quota-bar > span {
   display: block;
   height: 100%;
   background: var(--accent-bar);
+}
+.audio-quota-bar-vuot > span {
+  background: var(--error-text);
+}
+/* Vùng chạm tối thiểu 44 px cho mọi thứ người dùng phải bấm ở màn điện thoại. */
+@media (max-width: 767px) {
+  .audio-chon {
+    width: 44px;
+    height: 44px;
+  }
+  .audio-tab-nhan,
+  .api-key-create.audio-toolbar button,
+  .audio-xac-nhan button,
+  .audio-nhom-trang {
+    min-height: 44px;
+  }
+  .audio-nhom-trang {
+    display: inline-flex;
+    align-items: center;
+  }
+  .audio-toolbar-actions {
+    width: 100%;
+  }
+  .audio-toolbar-actions button {
+    flex: 1;
+  }
+  .audio-modal .trash-close-button {
+    width: 44px;
+    height: 44px;
+  }
 }
 /* Dialog xác nhận kéo trang vào cây đang công khai — dùng chung khung
    .search-overlay/.search-modal như TrashModal, chỉ thêm phần riêng. */
