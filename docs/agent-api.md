@@ -133,12 +133,10 @@ curl -sS "$BASE/api/agent/pages/<id>" -H "Authorization: Bearer $NOTION_AGENT_KE
 
 ## Using it through MCP
 
-The `mcp/` package is a small stdio MCP server that wraps these routes in 12 tools, so a client never has to build JSON by hand or fight shell quoting. It runs on your own machine and calls your server over HTTPS. Build and install from source:
+The `mcp/` package is a small stdio MCP server that wraps these routes in 12 tools, so a client never has to build JSON by hand or fight shell quoting. It runs on your own machine and calls your server over HTTPS. It is published on npm as `notionray-mcp`:
 
 ```bash
-npm run build --prefix mcp
-(cd mcp && npm link)
-notionray-mcp login --url https://notes.example.com
+npx -y notionray-mcp login --url https://notes.example.com
 ```
 
 `login` runs the device flow above and stores the key in `~/.notionray/agent-key`; or set `NOTION_AGENT_KEY`. `NOTION_AGENT_URL` (or `--url`) is required and must be `https` (except `localhost`, `127.0.0.1` and `::1`) with no query, fragment or credentials. Never put the key in a `.mcp.json` that lives in a repository.

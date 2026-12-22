@@ -138,16 +138,15 @@ Mở http://localhost:8080 và dán key vào mục Đồng bộ (Sync) ở sideb
 
 ### Nối một AI agent
 
-Build MCP server, đăng nhập một lần, rồi khai báo trong `.mcp.json` của agent:
+Đăng nhập một lần bằng gói `notionray-mcp` trên npm, rồi khai báo trong `.mcp.json` của agent:
 
 ```bash
-npm run build --prefix mcp && (cd mcp && npm link)
-notionray-mcp login --url https://notes.example.com
+npx -y notionray-mcp login --url https://notes.example.com
 ```
 
 ```json
 { "mcpServers": { "notionray": {
-  "type": "stdio", "command": "notionray-mcp",
+  "type": "stdio", "command": "npx", "args": ["-y", "notionray-mcp"],
   "env": { "NOTION_AGENT_URL": "https://notes.example.com" } } } }
 ```
 
