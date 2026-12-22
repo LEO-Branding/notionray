@@ -204,8 +204,8 @@ test('both pages show the second brain, the prompt library and YouTube dubbing a
   const images = ['graph.webp', 'prompt-library.webp', 'dubbing.webp'];
   // The workspace in the screenshots is made up and the dub uses a CC BY film; both must be said on the page.
   const note = {
-    'index.html': ['made-up demo workspace', 'Tears of Steel</i> © Blender Foundation', 'CC BY 3.0'],
-    [path.join('vi', 'index.html')]: ['dữ liệu là bịa', 'Tears of Steel</i> © Blender Foundation', 'CC BY 3.0'],
+    'index.html': ['made-up demo workspace', 'Tears of Steel</i> © Blender Foundation', 'CC BY 3.0', 'World Economic Forum'],
+    [path.join('vi', 'index.html')]: ['dữ liệu là bịa', 'Tears of Steel</i> © Blender Foundation', 'CC BY 3.0', 'World Economic Forum'],
   };
   for (const file of Object.keys(note)) {
     const html = await readFile(path.join(ROOT, 'site', 'src', file), 'utf8');
@@ -228,6 +228,8 @@ test('both pages show the second brain, the prompt library and YouTube dubbing a
     assert.equal(rows.length, 3, file + ': #spotlight should have three rows');
     for (const row of rows) assert.match(row, new RegExp('<a class="b3" href="' + demo + '/[0-9a-f-]{36}">'), file + ': a #spotlight row does not link to its demo page');
     assert.ok(section[0].includes('<a href="' + demo + '">'), file + ': #spotlight note does not link to the demo workspace');
+    // The dubbing row opens the clip dubbed in every local voice, so a visitor can switch voices.
+    assert.ok(rows[2].includes(demo + '/94b218b9-4890-45d8-a625-b8a7e39e3b16"'), file + ': the dubbing row does not open the five-voice clip');
   }
   for (const name of images) assert.ok(ASSETS.includes(name), name + ' is not copied by build()');
 });
