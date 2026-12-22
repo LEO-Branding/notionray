@@ -52,6 +52,9 @@ jobs:
       - run: ./gradlew assembleDebug --no-daemon
         working-directory: mobile/android
       - uses: actions/upload-artifact@v4
+        # Storage quota for artifacts is account-wide; when it is full the upload fails although
+        # the APK built. The build is the check, so do not fail the job on the upload.
+        continue-on-error: true
         with:
           name: notionray-debug-apk
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
