@@ -14,5 +14,8 @@
     "@capacitor/cli": "8.7.1",
     "@capacitor/core": "8.7.1",
     "@capacitor/ios": "8.7.1"
+  },
+  "overrides": {
+    "plist": "5.2.2"
   }
 }
