@@ -1035,6 +1035,7 @@ function AppContent() {
             open
             onClose={() => setAudioOpen(false)}
             laAdmin={nguoiDung?.role === 'admin'}
+            onMoTrang={handleSelectPage}
           />
         </Suspense>
       )}

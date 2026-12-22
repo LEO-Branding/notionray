@@ -77,7 +77,7 @@ function dungModal() {
   return render(
     <Tooltip.Provider delayDuration={0}>
       <AppStoreProvider>
-        <QuanLyAudioModal open onClose={() => {}} laAdmin />
+        <QuanLyAudioModal open onClose={() => {}} laAdmin onMoTrang={() => {}} />
         <ToastHost onUndoDelete={() => {}} />
       </AppStoreProvider>
     </Tooltip.Provider>,
@@ -85,36 +85,48 @@ function dungModal() {
 }
 
 describe('QuanLyAudioModal ở en', () => {
-  it('danh sách, nhóm mồ côi, xác nhận xoá 1 và 3 tệp, toast số ít', async () => {
+  it('danh sách, nhóm mồ côi, xác nhận xoá 1 và 3 bản, toast số ít', async () => {
     vi.stubGlobal('fetch', fetchGia(DS, { daXoa: 1, boQua: [], dung: null }))
     const { container } = dungModal()
     await screen.findByTestId('audio-row-a')
     expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Dubbing audio')
     expect(screen.getByTestId('audio-nhom-mo-coi')).toHaveTextContent('Unknown page / orphaned')
     expect(screen.getByTestId('audio-row-a')).toHaveTextContent('In use')
-    expect(screen.getByTestId('audio-row-a')).toHaveTextContent('(deleted)')
+    expect(screen.getByTestId('audio-row-a')).toHaveTextContent('1 part')
+    expect(screen.getByTestId('audio-row-a')).toHaveTextContent('alloy · OpenAI')
     expect(screen.getByTestId('audio-row-b')).toHaveTextContent('Orphaned')
-    expect(screen.getByTestId('audio-xoa-mo-coi')).toHaveTextContent('Delete all orphaned (3)')
-    expect(screen.getByTestId('audio-check-a')).toHaveAttribute('aria-label', 'Select a.m4a')
-    expect(screen.getByTestId('audio-quota-he-thong')).toHaveTextContent('System:')
+    expect(screen.getByTestId('audio-xoa-mo-coi')).toHaveTextContent('Delete orphaned (3)')
+    expect(screen.getByTestId('audio-check-a')).toHaveAttribute('aria-label', 'Select alloy · OpenAI')
+    expect(screen.getByTestId('audio-quota-he-thong')).toHaveTextContent('Whole system (admin)')
+    expect(screen.getByTestId('audio-loc-tat-ca').closest('label')).toHaveTextContent('All')
     khangDinhKhongConViet(container)
 
     await userEvent.click(screen.getByTestId('audio-check-b'))
     await userEvent.click(screen.getByTestId('audio-xoa-da-chon'))
-    expect(screen.getByTestId('audio-xoa-xac-nhan')).toHaveTextContent('Delete 1 file for sure?')
+    expect(screen.getByTestId('audio-xoa-xac-nhan')).toHaveTextContent('Delete 1 dub (1 file)?')
     expect(screen.getByTestId('audio-xoa-huy')).toHaveTextContent('Cancel')
     await userEvent.click(screen.getByTestId('audio-xoa-huy'))
 
     await userEvent.click(screen.getByTestId('audio-xoa-mo-coi'))
-    expect(screen.getByTestId('audio-xoa-xac-nhan')).toHaveTextContent('Delete 3 files for sure?')
+    expect(screen.getByTestId('audio-xoa-xac-nhan')).toHaveTextContent('Delete 3 dubs (3 files)?')
     await userEvent.click(screen.getByTestId('audio-check-b'))
     await userEvent.click(screen.getByTestId('audio-check-a'))
     await userEvent.click(screen.getByTestId('audio-xoa-da-chon'))
-    expect(screen.getByTestId('audio-xoa-xac-nhan')).toHaveTextContent('Delete 1 file for sure — 1 page in use?')
+    expect(screen.getByTestId('audio-xoa-xac-nhan')).toHaveTextContent('Delete 1 dub (1 file) — 1 page in use?')
     khangDinhKhongConViet(container)
 
     await userEvent.click(screen.getByTestId('audio-xoa-xac-nhan'))
     expect(await screen.findByText('Deleted 1 file.')).toBeInTheDocument()
+    khangDinhKhongConViet(container)
+  })
+
+  it('cảnh báo vượt quota và dòng "cũng dùng ở trang khác" bằng tiếng Anh', async () => {
+    const dung = { daDung: 300 * 1_048_576, tran: 200 * 1_048_576 }
+    const a = tep('a', false, [ref, { ...ref, pageId: 'p2', tieuDe: 'Copy' }])
+    vi.stubGlobal('fetch', fetchGia({ files: [a], dung }))
+    const { container } = dungModal()
+    expect(await screen.findByRole('alert')).toHaveTextContent('You are over the limit by 100 MB. The next dub will be refused')
+    expect(screen.getByTestId('audio-row-a')).toHaveTextContent('also used on 1 other page')
     khangDinhKhongConViet(container)
   })
 
