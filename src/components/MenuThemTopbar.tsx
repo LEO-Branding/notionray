@@ -71,7 +71,12 @@ const MenuThemTopbar = forwardRef<HTMLButtonElement, MenuThemTopbarProps>(functi
         >
           <span className="menu-them-icon" aria-hidden="true">{opts.icon}</span>
           {opts.nhan}
-          {opts.srOnly !== undefined && <span className="sr-only"> {opts.srOnly}</span>}
+          {opts.srOnly !== undefined && (
+            <>
+              {' '}
+              <span className="sr-only">{opts.srOnly}</span>
+            </>
+          )}
         </button>
       </li>
     )
