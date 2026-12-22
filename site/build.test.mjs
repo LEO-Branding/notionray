@@ -200,22 +200,36 @@ test('the real site/src builds with no failures', async () => {
   }
 });
 
-test('both pages illustrate the second brain, the prompt library and YouTube dubbing in #spotlight', async () => {
-  const images = ['feature-graph.webp', 'feature-prompts.webp', 'feature-dubbing.webp'];
-  const altPrefix = { 'index.html': 'Illustration: ', [path.join('vi', 'index.html')]: 'Hình minh hoạ: ' };
-  for (const file of Object.keys(altPrefix)) {
+test('both pages show the second brain, the prompt library and YouTube dubbing as app screenshots in #spotlight', async () => {
+  const images = ['graph.webp', 'prompt-library.webp', 'dubbing.webp'];
+  // The workspace in the screenshots is made up and the dub uses a CC BY film; both must be said on the page.
+  const note = {
+    'index.html': ['made-up demo workspace', 'Tears of Steel</i> © Blender Foundation', 'CC BY 3.0', 'World Economic Forum'],
+    [path.join('vi', 'index.html')]: ['dữ liệu là bịa', 'Tears of Steel</i> © Blender Foundation', 'CC BY 3.0', 'World Economic Forum'],
+  };
+  for (const file of Object.keys(note)) {
     const html = await readFile(path.join(ROOT, 'site', 'src', file), 'utf8');
     const section = html.match(/<section id="spotlight"[\s\S]*?<\/section>/);
     assert.ok(section, file + ' has no #spotlight section');
+    assert.doesNotMatch(section[0], /feature-|Illustration|minh hoạ/, file + ': #spotlight still points at the old illustrations');
     for (const name of images) {
-      const img = section[0].match(new RegExp('<img src="/assets/' + name.replace('.', '\\.') + '"[^>]*>'));
-      assert.ok(img, file + ' #spotlight does not show ' + name);
-      assert.match(img[0], /loading="lazy"/, file + ': ' + name + ' is below the fold and must be lazy');
-      assert.match(img[0], /width="\d+" height="\d+"/, file + ': ' + name + ' needs explicit dimensions');
-      assert.match(img[0], /alt="[^"]{20,}"/, file + ': ' + name + ' needs a descriptive alt');
-      // These are model-made illustrations, not screenshots; the alt must not let them pass for the real app.
-      assert.ok(img[0].includes('alt="' + altPrefix[file]), file + ': ' + name + ' alt must start with "' + altPrefix[file] + '"');
+      const fig = section[0].match(new RegExp('<figure class="win art">((?:(?!</figure>)[\\s\\S])*<img src="/assets/' + name.replace('.', '\\.') + '"[^>]*>)</figure>'));
+      assert.ok(fig, file + ' #spotlight does not show ' + name + ' inside an app window frame');
+      assert.match(fig[1], /<div class="wbar" aria-hidden="true">/, file + ': ' + name + ' frame has no window bar');
+      const img = fig[1].match(/<img [^>]*>/)[0];
+      assert.match(img, /loading="lazy"/, file + ': ' + name + ' is below the fold and must be lazy');
+      assert.match(img, /width="1600" height="\d+"/, file + ': ' + name + ' needs explicit dimensions');
+      assert.match(img, /alt="[^"]{60,}"/, file + ': ' + name + ' needs an alt that describes the screen');
     }
+    for (const part of note[file]) assert.ok(section[0].includes(part), file + ': #spotlight note lacks "' + part + '"');
+    // Each screenshot is backed by the same page in the public demo workspace, so a visitor can check it is real.
+    const demo = 'https://app.notionray.com/p/notionray-demo-workspace';
+    const rows = section[0].match(/<article class="row">[\s\S]*?<\/article>/g) ?? [];
+    assert.equal(rows.length, 3, file + ': #spotlight should have three rows');
+    for (const row of rows) assert.match(row, new RegExp('<a class="b3" href="' + demo + '/[0-9a-f-]{36}">'), file + ': a #spotlight row does not link to its demo page');
+    assert.ok(section[0].includes('<a href="' + demo + '">'), file + ': #spotlight note does not link to the demo workspace');
+    // The dubbing row opens the clip dubbed in every local voice, so a visitor can switch voices.
+    assert.ok(rows[2].includes(demo + '/94b218b9-4890-45d8-a625-b8a7e39e3b16"'), file + ': the dubbing row does not open the five-voice clip');
   }
   for (const name of images) assert.ok(ASSETS.includes(name), name + ' is not copied by build()');
 });

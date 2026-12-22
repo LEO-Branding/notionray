@@ -13,9 +13,9 @@ The design and its rules are in [docs/design/2026-12-20-landing-notionray-com-de
 | `build.mjs` | Builds `dist/` and runs the checks (exit 1 on any failure) |
 | `build.test.mjs` | `node:test` tests for each check |
 
-The build copies nine files from `docs/assets/` (five screenshots, `demo.gif` and the three `feature-*.webp` illustrations) into `dist/assets/` and `public/favicon.svg` and `public/apple-touch-icon.png` into `dist/`. `dist/` is ignored by git.
+The build copies nine files from `docs/assets/` (the four `spec-*`/`tracker-*` screenshots, `social-preview.png`, `demo.gif` and the three Spotlight screenshots `graph.webp`, `prompt-library.webp` and `dubbing.webp`) into `dist/assets/` and `public/favicon.svg` and `public/apple-touch-icon.png` into `dist/`. `dist/` is ignored by git.
 
-The `feature-*.webp` images in the Spotlight section are illustrations made with an image model, not screenshots: they contain no text, logos, people or real page names, and their `alt` text starts with "Illustration:". Keep them at 1200 × 800 and under about 100 KB each.
+The three Spotlight images are real screenshots of the app (1440 × 900 window at 2x, scaled to 1600 px wide WebP, each under about 150 KB) taken on a made-up demo workspace: the page names, prompts and notes are invented, the prompt thumbnails were rendered by an image model from each card's own prompt, and the dubbed video is *Tears of Steel* (Blender Foundation, CC BY 3.0). The section ends with a note that says so and credits the film; keep that note if you replace the images, and never shoot a real workspace. The same workspace is public at https://app.notionray.com/p/notionray-demo-workspace (account `demo`); each Spotlight row links to its page there, so re-shoot from that account if the pages change. The dubbing row links to a different page than its screenshot: a short World Economic Forum clip dubbed in every local voice, so a visitor can switch voices; the note credits that clip too.
 
 ## Build, test, preview
 
