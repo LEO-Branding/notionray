@@ -163,10 +163,10 @@ jobs:
         # Storage quota for artifacts is account-wide; when it is full the upload fails although
         # the gate itself passed. The report is still validated below, so do not fail the job on it.
         continue-on-error: true
-        if: always()
+        # Failed runs only: about 23 MB per run, and uploading green runs too filled the quota.
+        if: failure()
         with:
           name: e2e-artifacts
-          # About 23 MB per run: the 90-day default filled the account-wide artifact quota.
           retention-days: 7
           if-no-files-found: ignore
           path: e2e-artifacts/
