@@ -378,7 +378,7 @@ export interface Db extends DocumentStore {
   listDemo(gioiHan: number): Promise<DemoRow[]>
   docDemo(id: string): Promise<DemoRow | null>
   listDemoCuaChu(owner: string): Promise<DemoRow[]>
-  /** Idempotent per (owner, pageId): an existing pin keeps its id and its original `videoId` (a re-pin with another `videoId` does not change it) and returns `moi: false`. */
+  /** Idempotent per (owner, pageId): an existing pin keeps its id and order, takes the new `videoId`, and returns `moi: false`. */
   ghimDemo(r: { id: string; owner: string; pageId: string; videoId: string }): Promise<{ id: string; moi: boolean }>
   /** Only the pin's owner can remove it; false when nothing matched. */
   boGhimDemo(owner: string, id: string): Promise<boolean>

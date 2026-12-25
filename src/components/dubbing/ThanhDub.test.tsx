@@ -44,6 +44,17 @@ describe('ThanhDub', () => {
     expect(screen.getByTestId('dub-gui')).toHaveTextContent('Lồng tiếng')
   })
 
+  it('desktop guest on a demo: "Về danh sách" goes back to the demo list', async () => {
+    const { props } = dung({ kieu: 'khach', man: { man: 'demo', id: 'd1' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Về danh sách' }))
+    expect(props.onVeNha).toHaveBeenCalledTimes(1)
+  })
+
+  it('desktop guest already on the list: no back button', () => {
+    dung({ kieu: 'khach', man: { man: 'nha' } })
+    expect(screen.queryByRole('button', { name: 'Về danh sách' })).toBeNull()
+  })
+
   it('gõ vào ô link gọi onDoiUrl; gửi form gọi onGui', async () => {
     const { props } = dung()
     await userEvent.type(screen.getByTestId('dub-url'), 'a')
