@@ -183,7 +183,17 @@ export default function ThanhDub({
           </nav>
         </>
       ) : (
-        dangNhap
+        <>
+          {/* A guest arriving on a shared `?demo=` link has no other way to the demo list. */}
+          {man.man === 'demo' && (
+            <div className="dub-thanh-nut">
+              <button type="button" data-testid="dub-khach-ve-danh-sach" onClick={onVeNha}>
+                {t('khung.dub.veDanhSach')}
+              </button>
+            </div>
+          )}
+          {dangNhap}
+        </>
       )}
     </header>
   )

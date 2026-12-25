@@ -1460,6 +1460,16 @@ describe.skipIf(!url)('db (Postgres thật)', () => {
       expect(await db.listDemo(10)).toHaveLength(1)
     })
 
+    it('re-pinning a page with another video keeps the id and order, and stores the new video', async () => {
+      await ghim('d1', 'leo', 'p1')
+      await ghim('d2', 'leo', 'p2')
+      expect(await db.ghimDemo({ id: 'd3', owner: 'leo', pageId: 'p1', videoId: 'AAAAAAAAAAA' })).toEqual({ id: 'd1', moi: false })
+      expect(await db.listDemo(10)).toEqual([
+        { id: 'd1', owner: 'leo', pageId: 'p1', videoId: 'AAAAAAAAAAA', thuTu: 1 },
+        { id: 'd2', owner: 'leo', pageId: 'p2', videoId: 'dQw4w9WgXcQ', thuTu: 2 },
+      ])
+    })
+
     it('thu tu tang dan', async () => {
       await ghim('d1', 'leo', 'p1')
       await ghim('d2', 'leo', 'p2')

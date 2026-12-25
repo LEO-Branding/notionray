@@ -30,16 +30,17 @@ export function taoDbDemo(pool: pg.Pool): Pick<Db, 'listDemo' | 'docDemo' | 'lis
       return res.rows.map(mapDemo)
     },
     async ghimDemo(r) {
-      // DO NOTHING + re-select (not DO UPDATE) keeps the public id stable for an already pinned page.
-      const ins = await pool.query(
+      // Only `video_id` is updated on conflict: the public id and the order stay stable for an already
+      // pinned page, while a page whose video changed does not keep a dead demo.
+      const res = await pool.query<{ id: string }>(
         `INSERT INTO dubbing_demo (id, owner, page_id, video_id, thu_tu)
          SELECT $1, $2, $3, $4, coalesce(max(thu_tu), 0) + 1 FROM dubbing_demo
-         ON CONFLICT (owner, page_id) DO NOTHING`,
+         ON CONFLICT (owner, page_id) DO UPDATE SET video_id = EXCLUDED.video_id
+         RETURNING id`,
         [r.id, r.owner, r.pageId, r.videoId],
       )
-      if (ins.rowCount === 1) return { id: r.id, moi: true }
-      const cu = await pool.query<{ id: string }>('SELECT id FROM dubbing_demo WHERE owner = $1 AND page_id = $2', [r.owner, r.pageId])
-      return { id: cu.rows[0].id, moi: false }
+      const { id } = res.rows[0]
+      return { id, moi: id === r.id }
     },
     async boGhimDemo(owner, id) {
       const res = await pool.query('DELETE FROM dubbing_demo WHERE owner = $1 AND id = $2', [owner, id])

@@ -26,7 +26,10 @@ function ganDemoGia(db: object): DemoRow[] {
     },
     async ghimDemo(r) {
       const cu = hang.find((h) => h.owner === r.owner && h.pageId === r.pageId)
-      if (cu !== undefined) return { id: cu.id, moi: false }
+      if (cu !== undefined) {
+        cu.videoId = r.videoId
+        return { id: cu.id, moi: false }
+      }
       hang.push({ ...r, thuTu: Math.max(0, ...hang.map((h) => h.thuTu)) + 1 })
       return { id: r.id, moi: true }
     },
