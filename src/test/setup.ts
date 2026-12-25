@@ -1,9 +1,10 @@
 import '@testing-library/jest-dom/vitest'
-import { afterEach, beforeEach, vi } from 'vitest'
+import { afterAll, afterEach, beforeEach, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import { napNgonNgu } from '../i18n/dich'
 import { CAC_VUNG_APP } from '../i18n/vungApp'
 import { caiResizeObserverGia, donResizeObserverGia } from './resizeObserverGia'
+import { xaTimerConLai } from './xaTimer'
 
 // Test hiện có khớp chữ tiếng Việt, còn jsdom mặc định en-US: chốt vi (đủ mọi vùng,
 // vì napNgonNgu thay cả kho) để không phải sửa từng assertion.
@@ -20,6 +21,9 @@ afterEach(() => {
   cleanup()
   donResizeObserverGia()
 })
+
+// Once per file, just before jsdom goes away: see xaTimer.ts.
+afterAll(xaTimerConLai)
 
 // @radix-ui/react-use-size gọi `new ResizeObserver` VÔ ĐIỀU KIỆN trong
 // PopperContent (floating-ui thì tự tắt khi thiếu API — nó KHÔNG phải lý do).
