@@ -75,6 +75,25 @@ describe("matchProtected", () => {
       "tools/brand/x.svg",
     ]);
   });
+  it("rules protect the manifests, lockfiles and tsconfigs of the nested packages", async () => {
+    const rules = JSON.parse(
+      await readFile(new URL("../../rules/protected-paths.json", import.meta.url), "utf8"),
+    ) as { patterns: string[] };
+    // Patterns are anchored at the repo root, so `package.json` alone does not cover these.
+    const nested = [
+      "server/package.json",
+      "server/package-lock.json",
+      "server/tsconfig.json",
+      "server/tsconfig.build.json",
+      "mcp/package.json",
+      "mcp/package-lock.json",
+      "mcp/tsconfig.json",
+      "mcp/tsconfig.build.json",
+      "mobile/package.json",
+      "mobile/package-lock.json",
+    ];
+    expect(matchProtected(nested, rules.patterns)).toEqual(nested);
+  });
   it("rules file hợp lệ với protected-paths.schema.json vendored (§6a)", async () => {
     const schema = JSON.parse(
       await readFile(new URL("../../spec/protected-paths.schema.json", import.meta.url), "utf8"),
