@@ -1,21 +1,19 @@
-import { useEffect, useState } from 'react'
-import { onDoanDangPhat } from './youtubeBus'
+import type { ChiSoHangSong } from './youtubeBus'
 import type { DoanPhuDe } from './timDuLieu'
 
 export interface BangNgheProps {
   doan: readonly DoanPhuDe[]
+  /** Row the owning player is reading. A prop, not the bus: several players share the bus. */
+  hang: ChiSoHangSong | null
   tenGiong: string
   dangChay: boolean
 }
 
 /** Listen-mode subtitle panel. The three lines always render (empty when there is no current
  *  line) so the row keeps its height and nothing jumps between lines. */
-export default function BangNghe({ doan, tenGiong, dangChay }: BangNgheProps) {
-  const [i, setI] = useState<number | null>(null)
-  useEffect(() => onDoanDangPhat(setI), [])
-
-  const hien = i === null ? undefined : doan[i]
-  const ke = i === null ? undefined : doan[i + 1]
+export default function BangNghe({ doan, hang, tenGiong, dangChay }: BangNgheProps) {
+  const hien = hang === null ? undefined : doan[hang]
+  const ke = hang === null ? undefined : doan[hang + 1]
 
   return (
     <div className="youtube-bang-nghe" data-testid="youtube-bang-nghe">
