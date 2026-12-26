@@ -11,7 +11,7 @@ const DangNhapApp = lazy(() => import('../../mobile/DangNhapApp'))
 export default function ManDangNhapDub({ returnTo }: { returnTo: string }) {
   const dangNhap = layDangNhap()
   return (
-    <main className="dub-dang-nhap" data-testid="dub-dang-nhap">
+    <section className="dub-dang-nhap" data-testid="dub-dang-nhap">
       <h1 className="dub-dang-nhap-tieu-de">{t('khung.dub.dangNhapTieuDe')}</h1>
       <p className="dub-dang-nhap-mo-ta">{t('khung.dub.dangNhapMoTa')}</p>
       {dangNhap !== null ? (
@@ -25,6 +25,6 @@ export default function ManDangNhapDub({ returnTo }: { returnTo: string }) {
       ) : (
         <DangNhapBangKey returnTo={returnTo} />
       )}
-    </main>
+    </section>
   )
 }

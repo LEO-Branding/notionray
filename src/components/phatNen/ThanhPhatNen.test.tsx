@@ -295,6 +295,18 @@ describe('ThanhPhatNen mobile', () => {
     expect(screen.getByTestId('phat-nen-o')).toHaveAttribute('hidden')
   })
 
+  it('thu gon thi go cho danh san cho o; phat lai hoac dong thanh thi tra ve', async () => {
+    dung()
+    expect(document.documentElement.dataset.phatNenAn).toBeUndefined()
+    await userEvent.click(screen.getByTestId('phat-nen-thu-gon'))
+    expect(document.documentElement.dataset.phatNenAn).toBe('co')
+    await userEvent.click(screen.getByTestId('phat-nen-phat'))
+    expect(document.documentElement.dataset.phatNenAn).toBeUndefined()
+    await userEvent.click(screen.getByTestId('phat-nen-thu-gon'))
+    act(() => dong())
+    expect(document.documentElement.dataset.phatNenAn).toBeUndefined()
+  })
+
   it('Bam de nghe tiep cung hien lai o', async () => {
     dung()
     await userEvent.click(screen.getByTestId('phat-nen-thu-gon'))

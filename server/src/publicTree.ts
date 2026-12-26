@@ -108,6 +108,22 @@ export function trongCayCongKhai(
 }
 
 /**
+ * True when the page or any of its ancestors is trashed. Trashing marks every descendant,
+ * except a child another device created at that same moment: it only shows through its parent.
+ * An orphaned parent or a cycle is not trashed; `daTham` ends the walk (CRDT merges can make cycles).
+ */
+export function coToTienDaXoa(cay: ReadonlyMap<string, PageNode>, pageId: string): boolean {
+  const daTham = new Set<string>()
+  let hienTai = cay.get(pageId)
+  while (hienTai !== undefined && !daTham.has(hienTai.id)) {
+    if (hienTai.deleted) return true
+    daTham.add(hienTai.id)
+    hienTai = hienTai.parentId === null ? undefined : cay.get(hienTai.parentId)
+  }
+  return false
+}
+
+/**
  * Quyết định DUY NHẤT về "trang này có đọc được qua link công khai của gốc
  * không" — dùng chung cho route JSON (`publicLinks.ts`) và route vỏ HTML
  * (`app.ts`).

@@ -151,7 +151,8 @@ describe('phatNen.css', () => {
     })
 
     it('the tile is min(360px, 100vw - 16px) wide: 360 at 390px, never under 200', () => {
-      expect(movil(":root[data-phat-nen='bat']", '--phat-nen-o-rong')).toBe('min(360px, calc(100vw - 16px))')
+      expect(movil(":root[data-phat-nen='bat']", '--phat-nen-o-rong-dt')).toBe('min(360px, calc(100vw - 16px))')
+      expect(movil(":root[data-phat-nen='bat']", '--phat-nen-o-rong')).toBe('var(--phat-nen-o-rong-dt)')
       expect(movil('.phat-nen-o', 'max-width')).toBe('none')
     })
 
@@ -183,7 +184,7 @@ describe('phatNen.css — Nghe mode (mobile)', () => {
   const nghe = (s: string) => `.phat-nen[data-che-do='nghe'] ${s}`
 
   it('the mobile root override beats the desktop one: same selector, later in source order', () => {
-    expect(movil(raiz, '--phat-nen-o-rong')).toBe('min(360px, calc(100vw - 16px))')
+    expect(movil(raiz, '--phat-nen-o-rong')).toBe('var(--phat-nen-o-rong-dt)')
     expect(movil(raiz, '--phat-nen-o-cao')).toBe('calc(200px + 98px)')
     let desktop = -1
     let mobile = -1
@@ -195,6 +196,19 @@ describe('phatNen.css — Nghe mode (mobile)', () => {
     })
     expect(desktop).toBeGreaterThan(-1)
     expect(mobile).toBeGreaterThan(desktop)
+  })
+
+  it('a collapsed tile gives its height back: same specificity as Nghe, later in source order', () => {
+    const an = ":root[data-phat-nen='bat'][data-phat-nen-an='co']"
+    expect(movil(an, '--phat-nen-o-cao')).toBe('0px')
+    const pos = (sel: string) => {
+      let v = -1
+      root.walkRules((r) => {
+        if (r.selectors.includes(sel)) v = r.source?.start?.offset ?? -1
+      })
+      return v
+    }
+    expect(pos(an)).toBeGreaterThan(pos(raiz))
   })
 
   it('the tile is centred and the video centred on top', () => {

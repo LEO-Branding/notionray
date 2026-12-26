@@ -66,11 +66,13 @@ export default function KhachDub({
         giongChon={null}
         onChonGiong={() => {}}
       />
-      {man.man === 'demo' ? (
-        <ManXemDemo id={man.id} onVeDanhSach={veNha} />
-      ) : (
-        <NhaKhach returnTo={returnTo} dieuHuong={dieuHuong} />
-      )}
+      <main className="app-dub-main">
+        {man.man === 'demo' ? (
+          <ManXemDemo id={man.id} onVeDanhSach={veNha} />
+        ) : (
+          <NhaKhach returnTo={returnTo} dieuHuong={dieuHuong} />
+        )}
+      </main>
     </>
   )
 }

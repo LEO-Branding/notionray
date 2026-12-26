@@ -60,9 +60,20 @@ export function ghiCheDo(c: CheDoXem): void {
   for (const fn of [...nguoiNgheCheDo]) fn()
 }
 
+// `docCheDo` reads storage on every render, so without this another tab's change would show up
+// at some unrelated re-render instead of at once. `key === null` is `localStorage.clear()`.
+function ngheTabKhac(e: StorageEvent): void {
+  if (e.key !== KHOA_CHE_DO && e.key !== null) return
+  for (const fn of [...nguoiNgheCheDo]) fn()
+}
+
 export function onCheDoDoi(fn: () => void): () => void {
+  if (nguoiNgheCheDo.size === 0) window.addEventListener('storage', ngheTabKhac)
   nguoiNgheCheDo.add(fn)
-  return () => { nguoiNgheCheDo.delete(fn) }
+  return () => {
+    nguoiNgheCheDo.delete(fn)
+    if (nguoiNgheCheDo.size === 0) window.removeEventListener('storage', ngheTabKhac)
+  }
 }
 
 export function docRongNoi(): number {

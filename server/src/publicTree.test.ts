@@ -5,6 +5,7 @@ import {
   docCayTrang,
   pageIdDuocMention,
   quyetDinhDocTrang,
+  coToTienDaXoa,
   trongCayCongKhai,
   type PageNode,
 } from './publicTree.js'
@@ -113,6 +114,23 @@ describe('trongCayCongKhai', () => {
   it('parentId mồ côi (trỏ trang không có mặt) → false, không treo', () => {
     const c = cayTu([{ id: 'goc' }, { id: 'x', parentId: 'bay-hoi' }])
     expect(trongCayCongKhai(c, 'goc', 'x')).toBe(false)
+  })
+})
+
+describe('coToTienDaXoa', () => {
+  it('một tổ tiên đã xoá là đủ, kể cả khi chính trang còn sống', () => {
+    const cay = cayTu([{ id: 'ong', deletedAt: '2026-01-01' }, { id: 'cha', parentId: 'ong' }, { id: 'con', parentId: 'cha' }])
+    expect(coToTienDaXoa(cay, 'con')).toBe(true)
+  })
+
+  it('chính trang đã xoá cũng tính', () => {
+    expect(coToTienDaXoa(cayTu([{ id: 'a', deletedAt: '2026-01-01' }]), 'a')).toBe(true)
+  })
+
+  it('cả chuỗi còn sống, cha mồ côi hay chu trình → false, không treo', () => {
+    expect(coToTienDaXoa(cayTu([{ id: 'cha' }, { id: 'con', parentId: 'cha' }]), 'con')).toBe(false)
+    expect(coToTienDaXoa(cayTu([{ id: 'con', parentId: 'khong-co' }]), 'con')).toBe(false)
+    expect(coToTienDaXoa(cayTu([{ id: 'a', parentId: 'b' }, { id: 'b', parentId: 'a' }]), 'a')).toBe(false)
   })
 })
 
