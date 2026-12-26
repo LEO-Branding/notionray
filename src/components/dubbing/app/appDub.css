@@ -8,8 +8,8 @@
 }
 
 /* Video screen */
-/* `width: 100%`: in the guest shell this is a flex item of `.app-shell`, and its auto margins would
-   otherwise shrink it to its widest line, so the video resized with every subtitle. */
+/* `width: 100%`: as a flex item its auto margins would shrink it to its widest line, and the video
+   would resize with every subtitle. */
 .dub-xem {
   display: flex;
   flex-direction: column;
@@ -97,6 +97,20 @@
   display: flex;
   gap: var(--space-2);
   padding: 0 var(--space-3);
+}
+
+/* A screen that is only an error message: centred in the space a video would take. */
+.dub-xem-chi-loi {
+  min-height: 60vh;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  text-align: center;
+}
+
+.dub-xem-chi-loi .dub-loi {
+  justify-content: center;
+  font-size: 1.125rem;
 }
 
 .dub-xem .dub-nut {

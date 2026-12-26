@@ -40,7 +40,7 @@ function nhoGiong(id: string, giong: string): void {
 
 function LoiDemo({ ma, onVeDanhSach }: { ma: 'khong_con' | 'loi'; onVeDanhSach(): void }) {
   return (
-    <section className="dub-xem" data-testid="dub-xem-demo">
+    <section className="dub-xem dub-xem-chi-loi" data-testid="dub-xem-demo">
       <p className="dub-loi" role="alert" data-testid="dub-demo-loi">
         {ma === 'khong_con' ? t('khung.dub.demoKhongCon') : t('khung.dub.khongMoDuoc')}
       </p>

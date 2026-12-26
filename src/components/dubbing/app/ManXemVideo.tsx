@@ -283,7 +283,7 @@ export default function ManXemVideo({
     // error block below carries the retry that repairs it.
     if (metaHong || !(dangGui || loiGuiThatBai)) {
       return (
-        <section className="dub-xem" data-testid="dub-xem">
+        <section className="dub-xem dub-xem-chi-loi" data-testid="dub-xem">
           <p className="dub-loi" role="alert" data-testid="dub-loi">
             {dich('khung.dub.khongMoDuoc')}
           </p>

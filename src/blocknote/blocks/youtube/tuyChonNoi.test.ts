@@ -99,6 +99,37 @@ describe('cheDo', () => {
   })
 })
 
+describe('tuyChonNoi — Xem/Nghe changed in another tab', () => {
+  const tuTabKhac = (key: string | null) => window.dispatchEvent(new StorageEvent('storage', { key }))
+
+  it('notifies while subscribed, for this key and for a full clear only', () => {
+    const fn = vi.fn()
+    const huy = onCheDoDoi(fn)
+    tuTabKhac(KHOA_CHE_DO)
+    expect(fn).toHaveBeenCalledTimes(1)
+    tuTabKhac(KHOA_PHU_DE)
+    expect(fn).toHaveBeenCalledTimes(1)
+    tuTabKhac(null)
+    expect(fn).toHaveBeenCalledTimes(2)
+    huy()
+    tuTabKhac(KHOA_CHE_DO)
+    expect(fn).toHaveBeenCalledTimes(2)
+  })
+
+  it('one event reaches each subscriber once, and unsubscribing one keeps the other', () => {
+    const a = vi.fn()
+    const b = vi.fn()
+    const huyA = onCheDoDoi(a)
+    const huyB = onCheDoDoi(b)
+    tuTabKhac(KHOA_CHE_DO)
+    expect([a.mock.calls.length, b.mock.calls.length]).toEqual([1, 1])
+    huyA()
+    tuTabKhac(KHOA_CHE_DO)
+    expect([a.mock.calls.length, b.mock.calls.length]).toEqual([1, 2])
+    huyB()
+  })
+})
+
 describe('tuyChonNoi — original-track level while the dub speaks', () => {
   it('absent → 0 (original muted); written value reads back as an integer', () => {
     expect(docAmLuongGoc()).toBe(0)
