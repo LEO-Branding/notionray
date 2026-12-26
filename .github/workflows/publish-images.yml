@@ -1,5 +1,8 @@
-# Publishes the self-hosting images to GHCR for each release tag.
-# `latest` moves only after the published version passed the compose smoke test.
+# Publishes the self-hosting images to GHCR for each release tag. Images are pushed under a
+# candidate tag first; the version tag and `latest` are set only after an anonymous pull of the
+# candidate passed the compose smoke test.
+# GHCR creates packages as private: on the very first run the anonymous pull fails until an owner
+# makes both packages public. Then re-run the job.
 name: publish-images
 
 on:
@@ -8,8 +11,12 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing release tag to publish again, e.g. v0.1.2 (does not move "latest")'
+        description: 'Existing release tag to publish again (v0.1.2 or later)'
         required: true
+      move_latest:
+        description: 'Also move "latest" to this version'
+        type: boolean
+        default: false
 
 concurrency:
   group: publish-images
@@ -42,17 +49,23 @@ jobs:
             echo "package.json says $version but the tag is $TAG" >&2
             exit 1
           fi
+          # Older tags carry a smoke script that would build locally and test nothing published.
+          if ! grep -q SMOKE_PULL scripts/test/compose-smoke.sh; then
+            echo "$TAG predates published images" >&2
+            exit 1
+          fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "CANDIDATE=candidate-$version" >> "$GITHUB_ENV"
           echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      # No emulation needed: the Dockerfile runs nothing on the target platform.
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       # One builder for both targets, so the second one reuses the shared build stage.
-      - name: Build and push both images
+      - name: Build and push candidates
         run: |
           for target in server web; do
             docker buildx build . \
@@ -63,14 +76,36 @@ jobs:
               --label "org.opencontainers.image.version=$VERSION" \
               --label "org.opencontainers.image.revision=$SHA" \
               --label "org.opencontainers.image.licenses=AGPL-3.0-only" \
-              --tag "$IMAGE_PREFIX-$target:$VERSION" \
+              --tag "$IMAGE_PREFIX-$target:$CANDIDATE" \
               --push
           done
-      - name: Smoke test the published images
-        run: NOTIONRAY_VERSION="$VERSION" SMOKE_PULL=1 bash scripts/test/compose-smoke.sh
-      - name: Move latest
-        if: github.event_name == 'push'
+      # Empty Docker config = no credentials, like a self-hoster.
+      - name: Candidates must be publicly pullable
         run: |
+          anonymous="$(mktemp -d)"
+          for target in server web; do
+            if ! docker --config "$anonymous" pull -q "$IMAGE_PREFIX-$target:$CANDIDATE"; then
+              echo "::error::notionray-$target is not public. Set the package visibility to Public, then re-run this job."
+              exit 1
+            fi
+          done
+      - name: Smoke test the candidates
+        run: NOTIONRAY_VERSION="$CANDIDATE" SMOKE_PULL=1 bash scripts/test/compose-smoke.sh
+      - name: Set the version tag
+        run: |
+          for target in server web; do
+            docker buildx imagetools create --tag "$IMAGE_PREFIX-$target:$VERSION" "$IMAGE_PREFIX-$target:$CANDIDATE"
+          done
+      - name: Move latest
+        env:
+          MOVE_LATEST: ${{ inputs.move_latest }}
+        run: |
+          # A hotfix of an older line must not move "latest" backwards.
+          newest="$(git ls-remote --tags --refs origin 'v*' | sed 's|.*refs/tags/||' | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+$' | sort -V | tail -n 1)"
+          if [ "$MOVE_LATEST" != true ] && { [ "$GITHUB_EVENT_NAME" != push ] || [ "$TAG" != "$newest" ]; }; then
+            echo "latest stays where it is (newest tag: $newest)"
+            exit 0
+          fi
           for target in server web; do
             docker buildx imagetools create --tag "$IMAGE_PREFIX-$target:latest" "$IMAGE_PREFIX-$target:$VERSION"
           done

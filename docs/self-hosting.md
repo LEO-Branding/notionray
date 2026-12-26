@@ -79,7 +79,7 @@ Do not set it when the web port is open directly to the Internet: visitors could
 
 On Docker Desktop (Windows or macOS) and rootless Docker, a published port does not keep the source address, so all visitors share one rate-limit bucket.
 
-`docker/Caddyfile` is copied into the image and `.env` is read by Compose only when it creates a container, so after editing either run `docker compose up -d --build` again: `docker compose restart` neither rebuilds the image nor re-reads `.env`.
+After editing `.env`, run `docker compose up -d` again: Compose reads it only when it creates a container, so `docker compose restart` ignores the change. `docker/Caddyfile` is copied into the image, so an edited one takes effect only in a build from source: use the build command from [Start](#start), for later upgrades too, because `docker compose pull` brings back the published image without your edit.
 
 ## Data, backup and upgrades
 

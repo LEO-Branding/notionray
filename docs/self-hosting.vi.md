@@ -79,7 +79,7 @@ servers {
 
 Trên Docker Desktop (Windows hoặc macOS) và Docker rootless, cổng publish không giữ địa chỉ nguồn nên mọi khách chung một xô rate limit.
 
-`docker/Caddyfile` được COPY vào image và `.env` chỉ được Compose đọc lúc tạo container, nên sau khi sửa một trong hai phải chạy lại `docker compose up -d --build`: `docker compose restart` không build lại image và không đọc lại `.env`.
+Sửa `.env` xong thì chạy lại `docker compose up -d`: Compose chỉ đọc file này lúc tạo container, nên `docker compose restart` bỏ qua thay đổi. `docker/Caddyfile` nằm trong image, nên bản đã sửa chỉ có tác dụng khi tự build từ mã nguồn: dùng lệnh build ở mục [Khởi động](#khởi-động), kể cả những lần nâng cấp sau, vì `docker compose pull` sẽ đưa image phát hành về và mất phần bạn sửa.
 
 ## Dữ liệu, sao lưu và nâng cấp
 
