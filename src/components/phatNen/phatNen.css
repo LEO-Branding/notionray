@@ -399,8 +399,8 @@
 }
 
 /* Narrow phones: the sheet row does not fit at full padding, so the "Back to video page" label wrapped
-   (up to 360px in English). */
-@media (max-width: 374px) {
+   (the English one needs about 410px at full padding). */
+@media (max-width: 413px) {
   .phat-nen-sheet .phat-nen-hanh-dong {
     gap: 6px;
   }

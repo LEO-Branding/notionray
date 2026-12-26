@@ -58,6 +58,14 @@ test('S21 xem / nghe: Nghe thu video về 200×200 kèm phụ đề lớn, nhớ
   await page.goto(`/?page=${pageId}`)
   await page.getByTestId('youtube-che-do-nghe').click()
   await expect(page.getByTestId('youtube-che-do-nghe')).toHaveAttribute('aria-pressed', 'true')
+  // The pressed rule ties in specificity with the block's generic button hover, so only computed style tells.
+  const nen = (id: string) => page.getByTestId(id).evaluate((el) => getComputedStyle(el).backgroundColor)
+  await page.mouse.move(0, 0)
+  const nenChon = await nen('youtube-che-do-nghe')
+  expect(nenChon).not.toBe(await nen('youtube-che-do-xem'))
+  await page.getByTestId('youtube-che-do-nghe').hover()
+  await expect(page.getByTestId('youtube-che-do-nghe')).toHaveCSS('background-color', nenChon)
+
   const khung = page.getByTestId('youtube-iframe')
   expectKichThuoc(await hop(khung), 200, 200)
   const bang = page.getByTestId('youtube-bang-nghe')
@@ -93,12 +101,14 @@ test('S21 xem / nghe: Nghe thu video về 200×200 kèm phụ đề lớn, nhớ
   await nutXem.hover()
   await expect(nutXem).toHaveCSS('background-color', NEN_RE_CHUOT)
 
-  // 768-1023px keeps the desktop bar: the toggle group must not run into the time text.
+  // 768-1023px keeps the desktop bar: time text, volume slider and toggle must not overlap.
   await page.setViewportSize({ width: 800, height: 900 })
   await expect(page.getByTestId('phat-nen-mo-rong')).toHaveCount(0)
   const thoiGian = await hop(page.getByTestId('phat-nen-thoi-gian'))
   const nhomCheDo = await hop(page.getByTestId('phat-nen-che-do'))
-  expect(thoiGian.x + thoiGian.width).toBeLessThanOrEqual(nhomCheDo.x)
+  const amLuong = await hop(page.getByTestId('phat-nen-am-luong-goc'))
+  expect(thoiGian.x + thoiGian.width).toBeLessThanOrEqual(amLuong.x)
+  expect(amLuong.x + amLuong.width).toBeLessThanOrEqual(nhomCheDo.x)
   const nutDong = await hop(page.getByTestId('phat-nen-dong'))
   expect(nutDong.x + nutDong.width).toBeLessThanOrEqual(800)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(800)

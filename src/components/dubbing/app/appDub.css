@@ -8,8 +8,8 @@
 }
 
 /* Video screen */
-/* `width: 100%`: in the guest shell this is a flex item of `.app-shell`, and its auto margins would
-   otherwise shrink it to its widest line, so the video resized with every subtitle. */
+/* `width: 100%`: as a flex item its auto margins would shrink it to its widest line, and the video
+   would resize with every subtitle. */
 .dub-xem {
   display: flex;
   flex-direction: column;
