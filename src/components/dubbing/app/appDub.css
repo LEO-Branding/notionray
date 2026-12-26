@@ -99,6 +99,20 @@
   padding: 0 var(--space-3);
 }
 
+/* A screen that is only an error message: centred in the space a video would take. */
+.dub-xem-chi-loi {
+  min-height: 60vh;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  text-align: center;
+}
+
+.dub-xem-chi-loi .dub-loi {
+  justify-content: center;
+  font-size: 1.125rem;
+}
+
 .dub-xem .dub-nut {
   display: inline-flex;
   align-items: center;

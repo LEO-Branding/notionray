@@ -62,7 +62,8 @@
 }
 
 /* Listen mode: square box, never below 200x200 (the inline width is CO_NGHE;
-   min-* also hold it when a narrow column would squeeze it). */
+   min-* also hold it when a narrow column would squeeze it). Every 200px in the listen-mode
+   rules of this file is that same constant: change them together. */
 .youtube-hop[data-nghe='true'] .youtube-khung {
   aspect-ratio: 1 / 1;
   min-width: 200px;

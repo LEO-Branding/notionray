@@ -74,6 +74,15 @@ export default function ThanhPhatNen({ tieuDeTrang, onVeTrang }: PhatNenProps) {
     if (bamAn && dangChay) tamDung()
   }, [bamAn, dangChay])
 
+  // A hidden tile frees its spot: the toast and the mini player drop back to just above the bar.
+  useEffect(() => {
+    if (!bamAn) return
+    document.documentElement.dataset.phatNenAn = 'co'
+    return () => {
+      delete document.documentElement.dataset.phatNenAn
+    }
+  }, [bamAn])
+
   // Any play action reveals the tile first: YouTube policy forbids playing the video hidden.
   const batDauNghe = useCallback(() => {
     setAnPhien(null)
@@ -85,7 +94,6 @@ export default function ThanhPhatNen({ tieuDeTrang, onVeTrang }: PhatNenProps) {
   const tieuDe = tieuDeTrang(duLieu.pageId)
   const idxDoan = timDoanTheoMs(duLieu.doan, trangThai.thoiGianMs)
   const phuDe = idxDoan === null ? '' : duLieu.doan[idxDoan].viet
-  const oAn = dienThoai && anPhien === phien
   // Desktop Nghe: the subtitle takes the info column and the voice label moves under the video (R6).
   const doiCho = cheDo === 'nghe' && !dienThoai
   const coLoiAm = loiAm !== null && loiAm.phien === phien
@@ -170,7 +178,7 @@ export default function ThanhPhatNen({ tieuDeTrang, onVeTrang }: PhatNenProps) {
       <button
         type="button"
         data-testid="phat-nen-che-do-xem"
-        aria-pressed={cheDo !== 'nghe'}
+        aria-pressed={cheDo === 'xem'}
         onClick={() => ghiCheDo('xem')}
       >
         {t('editor.youtube.xem')}
@@ -205,7 +213,7 @@ export default function ThanhPhatNen({ tieuDeTrang, onVeTrang }: PhatNenProps) {
 
   return (
     <div className="phat-nen" data-testid="phat-nen" data-che-do={cheDo} role="region" aria-label={t('editor.youtube.phatNen')}>
-      <div className="phat-nen-o" data-testid="phat-nen-o" hidden={oAn}>
+      <div className="phat-nen-o" data-testid="phat-nen-o" hidden={bamAn}>
         <div className="phat-nen-video">
           <Player
             key={phien}

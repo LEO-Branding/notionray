@@ -310,7 +310,8 @@
   /* Sheet (3 rows of 44px + 2 gaps + padding) pushes the tile and the lifted layers up while open. */
   :root[data-phat-nen='bat'] {
     --phat-nen-cao: 64px;
-    --phat-nen-o-rong: min(360px, calc(100vw - 16px));
+    --phat-nen-o-rong-dt: min(360px, calc(100vw - 16px));
+    --phat-nen-o-rong: var(--phat-nen-o-rong-dt);
   }
 
   :root[data-phat-nen-sheet='mo'] {
@@ -340,8 +341,13 @@
      98px = 96px (the `.phat-nen-chan` height below; 3 lines of 18px x 1.35 + 16px padding need ~89px)
      + 2px tile border. Keep in sync with that height. */
   :root[data-phat-nen='bat'][data-phat-nen-che-do='nghe'] {
-    --phat-nen-o-rong: min(360px, calc(100vw - 16px));
+    --phat-nen-o-rong: var(--phat-nen-o-rong-dt);
     --phat-nen-o-cao: calc(200px + 98px);
+  }
+
+  /* Collapsed tile: nothing to clear. Same specificity as the Nghe rule above, so it must stay after it. */
+  :root[data-phat-nen='bat'][data-phat-nen-an='co'] {
+    --phat-nen-o-cao: 0px;
   }
 
   .phat-nen[data-che-do='nghe'] .phat-nen-o {
@@ -389,5 +395,19 @@
   .phat-nen-sheet .phat-nen-am-luong input {
     flex: 1 1 auto;
     width: auto;
+  }
+}
+
+/* Narrow phones: the sheet row does not fit at full padding, so the "Back to video page" label wrapped
+   (up to 360px in English). */
+@media (max-width: 374px) {
+  .phat-nen-sheet .phat-nen-hanh-dong {
+    gap: 6px;
+  }
+
+  .phat-nen-sheet .phat-nen-hanh-dong button {
+    padding-inline: 8px;
+    font-size: 13px;
+    white-space: nowrap;
   }
 }

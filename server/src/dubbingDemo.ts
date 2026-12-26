@@ -11,6 +11,7 @@ import type { AgentDeps, BoChuyenDoi, DuLieuLongTieng } from './agentApi.js'
 import type { Db, DemoRow } from './db.js'
 import type { Env } from './env.js'
 import { headerCongKhai } from './headerCongKhai.js'
+import { coToTienDaXoa } from './publicTree.js'
 import { docCay } from './publicTreeCache.js'
 
 type DbDemo = Pick<Db,
@@ -106,7 +107,7 @@ function trichDuLieu(chuyenDoi: BoChuyenDoi, bytes: Uint8Array, videoId: string,
 
 /**
  * The live rule, for the public list, the detail and the pin alike: the page is
- * in the owner's tree and not trashed (checked on every call, so trashing takes
+ * in the owner's tree and neither it nor an ancestor is trashed (checked on every call, so trashing takes
  * effect at once), the owner is currently an admin (also per call), and its persisted snapshot has ≥ 1 dubtrack for `videoId`.
  */
 async function xetDemo(
@@ -114,8 +115,9 @@ async function xetDemo(
 ): Promise<DemoSong | LyDoBo> {
   // Before the cache: a demotion changes no page `updated_at`, so a cached entry would keep serving it.
   if ((await db.docNguoiDung(row.owner))?.role !== 'admin') return 'khong_tim_thay'
-  const node = (await docCay(db, `${row.owner}/workspace`)).get(row.pageId)
-  if (node === undefined || node.deleted) return 'khong_tim_thay'
+  const cay = await docCay(db, `${row.owner}/workspace`)
+  const node = cay.get(row.pageId)
+  if (node === undefined || coToTienDaXoa(cay, row.pageId)) return 'khong_tim_thay'
   const ten = `${row.owner}/page:${row.pageId}`
   const updatedAt = await db.fetchDocumentUpdatedAt(ten)
   if (updatedAt === null) return 'khong_co_long_tieng'
@@ -132,6 +134,8 @@ async function xetDemo(
     const cuNhat = cache.keys().next()
     if (!cuNhat.done) cache.delete(cuNhat.value)
   }
+  // An unreadable page (`duLieu: null`) is cached too: the same bytes fail the same way, and
+  // skipping it would let anonymous requests force a full decode each time.
   cache.set(khoa, muc)
   if (muc.duLieu === null) return 'khong_co_long_tieng'
   return { videoId: row.videoId, tieuDe: node.title.trim() === '' ? TIEU_DE_MAC_DINH : node.title, ...muc.duLieu }

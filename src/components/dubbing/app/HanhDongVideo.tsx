@@ -90,7 +90,7 @@ export default function HanhDongVideo({
     <div className="dub-hanh-dong" data-testid="dub-hanh-dong">
       <div className="dub-hanh-dong-hang">
         <div className="dub-che-do" role="group" aria-label={t('editor.youtube.cheDoXem')}>
-          <button type="button" className="dub-chip" aria-pressed={cheDo !== 'nghe'} onClick={() => ghiCheDo('xem')}>
+          <button type="button" className="dub-chip" aria-pressed={cheDo === 'xem'} onClick={() => ghiCheDo('xem')}>
             {t('editor.youtube.xem')}
           </button>
           <button type="button" className="dub-chip" aria-pressed={cheDo === 'nghe'} onClick={() => ghiCheDo('nghe')}>

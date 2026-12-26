@@ -126,6 +126,25 @@ describe('dubbing demo — public routes', () => {
     expect(res.headers.get('Cache-Control')).toBe('no-store')
   })
 
+  // The child itself carries no `deletedAt`: two devices can create it and trash its parent at the same moment.
+  it('bo trang con cua trang da xoa', async () => {
+    const { app, ghimId, danhSach, chiTiet, hocuspocus, coKeyAlice } = await dung()
+    const tao = async (body: Record<string, unknown>) => {
+      const res = await app.request('/api/agent/pages', {
+        method: 'POST', headers: { ...coKeyAlice, 'content-type': 'application/json' }, body: JSON.stringify(body),
+      })
+      expect(res.status).toBe(201)
+      return (await res.json()).id as string
+    }
+    const cha = await tao({ title: 'Cha', markdown: 'x' })
+    const con = await tao({ title: 'Con', markdown: trangDub('Xin chào', M1), parentId: cha })
+    const id = await ghimId(coKeyAlice, con)
+    expect((await chiTiet(id)).status).toBe(200)
+    await xoaTrangMem(hocuspocus, 'alice', cha)
+    expect((await (await danhSach()).json()).items).toEqual([])
+    expect((await chiTiet(id)).status).toBe(404)
+  })
+
   it('bo trang khong con long tieng', async () => {
     const { taoTrangTen, ghimId, danhSach, chiTiet, thayNoiDung, coKeyAlice } = await dung()
     const p1 = await taoTrangTen(coKeyAlice, 'Một', trangDub('Xin chào', M1))
