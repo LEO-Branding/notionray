@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Ch
 import { taoDongBo } from './dongBo'
 import { taoFadeAmLuong } from './fadeAmLuong'
 import { SAI_SO_TOC_DO, taoDatTocDoVideo } from './tocDoYoutube'
-import { baoDoanDangPhat, onYeuCauSeek } from './youtubeBus'
+import { baoDoanDangPhat, onYeuCauSeek, type ChiSoHangSong } from './youtubeBus'
 import { layPhatNen, onPhatNenDoi, tamDung as tamDungPhatNen, type TrangThaiPlayer } from './phatNen'
 import { napYtApi, type YtPlayer } from './ytIframeApi'
 import { chiSoHangSong, KHONG_DOAN, timDoanTheoMs, type DoanPhuDe } from './timDuLieu'
@@ -11,7 +11,7 @@ import BangNghe from './BangNghe'
 import { docAmLuongGoc, docCheDo, ghiAmLuongGoc, ghiCheDo, onCheDoDoi } from './tuyChonNoi'
 import { khoaDubtrack, laPhanMoRong } from './dubtrackTungPhan'
 import { taoNguonBufferDan, type NguonBufferDan } from './nguonBufferDan'
-import type { Dubtrack } from './youtubeModel'
+import type { Dubtrack, DubtrackSegment } from './youtubeModel'
 import { tenGiong as tenGiongDub } from '../../../components/dubbing/giongDub'
 import { t, tSo } from '../../../i18n/dich'
 import { giaiUrlTep } from '../../../lib/giaiUrlTep'
@@ -216,6 +216,14 @@ export default function Player({
    */
   const [dangChay, setDangChay] = useState(false)
   const [chipCho, setChipCho] = useState<ChipCho | null>(null)
+  /** Live row THIS player is reading. The bus is shared by every player on the page, so it cannot say whose line it is. */
+  const [hangDangDoc, setHangDangDoc] = useState<ChiSoHangSong | null>(null)
+  const baoHang = useCallback((i: ChiSoHangSong | null) => {
+    setHangDangDoc(i)
+    baoDoanDangPhat(i)
+  }, [])
+  /** Dub segment being read: its live row must be looked up again when the table changes under it. */
+  const segDangDocRef = useRef<DubtrackSegment | null>(null)
   const boQuaHenRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const ctxRef = useRef<AudioContext | null>(null)
@@ -327,7 +335,7 @@ export default function Player({
     // Bản xem không đăng ký lên bus (xem `laBanXem` ở dưới) — báo `null` ở đây
     // vẫn chạy trên MỌI unmount (kể cả của bản xem) nên phải tự loại, nếu
     // không mỗi lần đóng dialog lịch sử lại xoá highlight của trang sống.
-    if (!laBanXem && !trongNenRef.current) baoDoanDangPhat(null)
+    if (!laBanXem && !trongNenRef.current) baoHang(null)
     // Lượt nạp bị cắt ngang không còn gọi `onSanSang` nên không tự tắt được chip.
     setDangTaiAm(false)
     const ctx = ctxRef.current
@@ -335,7 +343,7 @@ export default function Player({
     // close() reject khi context đã đóng (tắt hai lần, unmount sau lỗi); không
     // có gì để cứu và cũng không có gì để báo cho người dùng.
     if (ctx !== null) void Promise.resolve(ctx.close()).catch(() => {})
-  }, [datChipCho, fade, laBanXem, nghiTick])
+  }, [baoHang, datChipCho, fade, laBanXem, nghiTick])
 
   /**
    * Lớp lồng tiếng phải đi theo trạng thái của video: `AudioBufferSourceNode`
@@ -531,7 +539,8 @@ export default function Player({
         // ở đây, nơi duy nhất cầm cả hai (`doanRef` là bảng lúc này).
         onDoan: (seg) => {
           if (trongNenRef.current) return
-          baoDoanDangPhat(seg === null ? null : chiSoHangSong(doanRef.current, seg))
+          segDangDocRef.current = seg
+          baoHang(seg === null ? null : chiSoHangSong(doanRef.current, seg))
         },
         coAm: (i) => nb.coAm(i),
         choAm: (cho, boQua) => {
@@ -559,7 +568,7 @@ export default function Player({
       tamDungRef.current = tt !== undefined && tt !== ttDangChayRef.current
       if (!tamDungRef.current) chayTick()
     },
-    [baoLoiAm, chayTick, datChipCho, datTocDoVideo, fade, hongLongTieng, layPlayer],
+    [baoHang, baoLoiAm, chayTick, datChipCho, datTocDoVideo, fade, hongLongTieng, layPlayer],
   )
 
   // Khai báo TRƯỚC effect dựng player: lúc unmount React chạy cleanup theo thứ
@@ -711,6 +720,12 @@ export default function Player({
   const doanRef = useRef(doan)
   doanRef.current = doan
 
+  // The engine reports a segment only on entry, so an edit of the table mid-line would leave the old row number.
+  useEffect(() => {
+    const seg = segDangDocRef.current
+    if (seg !== null) baoHang(chiSoHangSong(doan, seg))
+  }, [doan, baoHang])
+
   /**
    * Hàng phụ đề đang đọc khi KHÔNG lồng tiếng. Lúc lồng tiếng, `taoDongBo` đã
    * báo `onDoan` theo segment đang đọc (quy về hàng sống ở `chiSoHangSong`)
@@ -736,14 +751,14 @@ export default function Player({
       const i = timDoanTheoMs(doanRef.current, ms)
       if (i === truoc) return
       truoc = i
-      baoDoanDangPhat(i)
+      baoHang(i)
     }, NHIP_PHU_DE_MS)
     return () => {
       clearInterval(id)
       // Chỉ xoá dấu của CHÍNH nhịp này: lúc lồng tiếng, `dungLongTieng` tự báo null.
-      if (truoc !== null && dongBoRef.current === null) baoDoanDangPhat(null)
+      if (truoc !== null && dongBoRef.current === null) baoHang(null)
     }
-  }, [sanSang, dangChay, laBanXem, trongNen])
+  }, [sanSang, dangChay, laBanXem, trongNen, baoHang])
 
   const coTrangThai = onTrangThai !== undefined
   useEffect(() => {
@@ -936,7 +951,7 @@ export default function Player({
         <div ref={hostRef} className="youtube-player-host" data-testid="youtube-player-host" />
       </KhungVideo>
 
-      {nghe ? <BangNghe doan={doan} tenGiong={tenGiong} dangChay={dangChay} /> : null}
+      {nghe ? <BangNghe doan={doan} hang={hangDangDoc} tenGiong={tenGiong} dangChay={dangChay} /> : null}
 
       {khoiLoiApi}
 

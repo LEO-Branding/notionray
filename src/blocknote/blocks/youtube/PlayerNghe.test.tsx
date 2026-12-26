@@ -4,6 +4,7 @@ import Player, { type PlayerProps } from './Player'
 import type { Dubtrack } from './youtubeModel'
 import { dong } from './phatNen'
 import { ghiCheDo } from './tuyChonNoi'
+import { onDoanDangPhat } from './youtubeBus'
 import { caiIntersectionObserverGia, goIntersectionObserverGia } from '../../../test/intersectionObserverGia'
 import { AudioContextGia, PlayerGia, fetchGia, ytGia } from '../../../test/youtubePlayerGia'
 
@@ -122,6 +123,63 @@ describe('Player Xem | Nghe', () => {
     const ds = r.container.querySelectorAll<HTMLElement>('.youtube-player')
     expect(ds).toHaveLength(2)
     ds.forEach((d) => expect(d.dataset.cheDo).toBe('nghe'))
+  })
+
+  describe('the listen panel line', () => {
+    const DOAN = [
+      { batDauMs: 0, ketThucMs: 1_000, goc: 'zero', viet: 'không' },
+      { batDauMs: 1_000, ketThucMs: 3_000, goc: 'one', viet: 'một' },
+    ]
+    const DOAN_KHAC = DOAN.map((d) => ({ ...d, viet: `${d.viet} khác` }))
+    const nhip = (ms: number) => act(async () => void vi.advanceTimersByTime(ms))
+    const batLongTieng = async (thu = 0) => {
+      await act(async () => void fireEvent.click(screen.getAllByTestId('youtube-nghe-long-tieng')[thu]))
+      await act(async () => {})
+    }
+    const viet = () => screen.getAllByTestId('youtube-nghe-viet').map((e) => e.textContent)
+
+    beforeEach(() => void vi.useFakeTimers())
+    afterEach(() => void vi.useRealTimers())
+
+    it('a player that is not playing ignores the lines of another player on the page', async () => {
+      ghiCheDo('nghe')
+      render(
+        <>
+          <Player videoId={VIDEO_ID} dubtrack={DUBTRACK} doan={DOAN} />
+          <Player videoId={VIDEO_ID} dubtrack={DUBTRACK} doan={DOAN_KHAC} />
+        </>,
+      )
+      await act(async () => {})
+      await batLongTieng(0)
+      PlayerGia.daDung[0].giay = 1.5
+      await nhip(50)
+      expect(viet()).toEqual(['một', ''])
+    })
+
+    it('switching to Listen in the middle of a line shows that line at once', async () => {
+      await dung({ doan: DOAN })
+      await batLongTieng()
+      ;(PlayerGia.moiNhat as PlayerGia).giay = 1.5
+      await nhip(50)
+      fireEvent.click(screen.getByTestId('youtube-che-do-nghe'))
+      expect(viet()).toEqual(['một'])
+    })
+
+    it('a row deleted above the current line keeps the line on screen', async () => {
+      ghiCheDo('nghe')
+      const { rerender } = await dung({ doan: DOAN })
+      await batLongTieng()
+      ;(PlayerGia.moiNhat as PlayerGia).giay = 1.5
+      await nhip(50)
+      expect(viet()).toEqual(['một'])
+      const nhanHang = vi.fn()
+      const bo = onDoanDangPhat(nhanHang)
+      rerender(<Player videoId={VIDEO_ID} dubtrack={DUBTRACK} doan={[DOAN[1]]} />)
+      bo()
+      expect(viet()).toEqual(['một'])
+      // The table highlight follows the same move.
+      expect(nhanHang.mock.calls).toEqual([[0]])
+    })
   })
 
   it('ten giong tu cacBan', async () => {
