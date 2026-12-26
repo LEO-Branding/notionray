@@ -1,4 +1,5 @@
 # Self-hosted NotionRay: PostgreSQL, the sync/API server and Caddy serving the app. Guide: docs/self-hosting.md
+# `up -d` pulls the published images; `up -d --build` builds them from this checkout instead.
 name: notionray
 
 services:
@@ -18,6 +19,7 @@ services:
       retries: 20
 
   server:
+    image: ghcr.io/leo-branding/notionray-server:${NOTIONRAY_VERSION:-latest}
     build:
       context: .
       target: server
@@ -46,6 +48,7 @@ services:
       start_period: 10s
 
   web:
+    image: ghcr.io/leo-branding/notionray-web:${NOTIONRAY_VERSION:-latest}
     build:
       context: .
       target: web

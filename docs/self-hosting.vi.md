@@ -13,15 +13,21 @@ Chạy NotionRay trên máy của bạn bằng một lệnh: PostgreSQL, server 
 
 ## Yêu cầu
 
-Docker Engine có Compose v2. Bước build image chạy toàn bộ frontend build; nếu bị kill (exit 137), hãy tăng bộ nhớ cho Docker.
+Docker Engine có Compose v2, chạy trên amd64 hoặc arm64. Build từ mã nguồn là tuỳ chọn, bước này chạy toàn bộ frontend build; nếu bị kill (exit 137), hãy tăng bộ nhớ cho Docker.
 
 ## Khởi động
+
+```bash
+docker compose up -d
+```
+
+Lệnh này tải `ghcr.io/leo-branding/notionray-server` và `ghcr.io/leo-branding/notionray-web`. Muốn tự build từ checkout của bạn:
 
 ```bash
 GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build
 ```
 
-Bỏ `GIT_SHA` thì `version.json` báo `000000000000`. Mở `http://localhost:8080`, rồi tạo API key đầu tiên (chỉ in một lần):
+Khi tự build mà bỏ `GIT_SHA` thì `version.json` báo `000000000000`. Mở `http://localhost:8080`, rồi tạo API key đầu tiên (chỉ in một lần):
 
 ```bash
 docker compose exec server node server/dist/cli/taoKey.js --user <id> --admin
@@ -41,7 +47,8 @@ docker compose exec server node server/dist/cli/taoKey.js --user <id> --admin
 | `NOTIONRAY_LANG` | rỗng | Ngôn ngữ thông báo của server. |
 | `LLM_API_KEY`, `LLM_PROVIDER`, `LLM_MODEL` | rỗng | Tính năng AI trong editor. |
 | `TELEGRAM_BOT_TOKEN` | rỗng | Thông báo qua Telegram. |
-| `GIT_SHA` | `000000000000` | Phiên bản `version.json` báo. |
+| `NOTIONRAY_VERSION` | `latest` | Tag image sẽ chạy, ví dụ `0.1.2`. Đặt để ghim một bản phát hành. |
+| `GIT_SHA` | `000000000000` | Commit mà `version.json` báo khi bạn tự build từ mã nguồn. |
 
 Biến server khác ([`server/.env.example`](../server/.env.example)) thêm qua `docker-compose.override.yml` ở mục `services.server.environment`. `BIND_HOST` đã là `0.0.0.0` trong image để `web` tới được `server`; đừng đổi.
 
@@ -72,14 +79,14 @@ servers {
 
 Trên Docker Desktop (Windows hoặc macOS) và Docker rootless, cổng publish không giữ địa chỉ nguồn nên mọi khách chung một xô rate limit.
 
-`docker/Caddyfile` được COPY vào image và `.env` chỉ được Compose đọc lúc tạo container, nên sau khi sửa một trong hai phải chạy lại `docker compose up -d --build`: `docker compose restart` không build lại image và không đọc lại `.env`.
+Sửa `.env` xong thì chạy lại `docker compose up -d`: Compose chỉ đọc file này lúc tạo container, nên `docker compose restart` bỏ qua thay đổi. `docker/Caddyfile` nằm trong image, nên bản đã sửa chỉ có tác dụng khi tự build từ mã nguồn: dùng lệnh build ở mục [Khởi động](#khởi-động), kể cả những lần nâng cấp sau, vì `docker compose pull` sẽ đưa image phát hành về và mất phần bạn sửa.
 
 ## Dữ liệu, sao lưu và nâng cấp
 
 - `docker compose down` giữ dữ liệu; `docker compose down -v` xoá volume.
 - Sao lưu: `docker compose exec -T db pg_dump -U notionray notionray > notionray.sql`
 - Khôi phục vào volume mới: chạy `docker compose up -d db` trước (trước khi server tạo schema), rồi `docker compose exec -T db psql -U notionray notionray < notionray.sql`, rồi `docker compose up -d`.
-- Nâng cấp: `git pull`, rồi lặp lại lệnh Khởi động. Schema tự tạo/cập nhật lúc server khởi động.
+- Nâng cấp: `git pull`, rồi `docker compose pull && docker compose up -d` (hoặc lệnh build ở trên nếu bạn tự build). Nếu có đặt `NOTIONRAY_VERSION` thì đổi giá trị đó trước. Schema tự tạo/cập nhật lúc server khởi động.
 
 ## Xử lý sự cố
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Acceptance test of the docker-compose stack: builds the images and drives everything
+# Acceptance test of the docker-compose stack: builds the images (SMOKE_PULL=1: pulls the
+# published NOTIONRAY_VERSION instead) and drives everything
 # through the web port, the way a real user would.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -44,8 +45,14 @@ status_of() {
   curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "$@"
 }
 
-dc build
-dc up -d
+if [ "${SMOKE_PULL:-0}" = 1 ]; then
+  dc pull
+else
+  # A tag of its own, so a local run never replaces the published images on this machine.
+  export NOTIONRAY_VERSION="${NOTIONRAY_VERSION:-smoke}"
+  dc build
+fi
+dc up -d --no-build
 
 wait_health '"status":"ok"'
 wait_health '"agent":true'
@@ -100,7 +107,7 @@ uid="$(dc exec -T server id -u | tr -d '\r')"
 echo "ok: server and db unpublished, server not root"
 
 dc down
-dc up -d
+dc up -d --no-build
 wait_health '"status":"ok"'
 again_status="$(status_of -H "Authorization: Bearer $key" "$BASE_URL/api/me")"
 [ "$again_status" = 200 ] || fail "key lost after down/up: $again_status"

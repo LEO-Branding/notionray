@@ -59,7 +59,11 @@ test('S21 xem / nghe: Nghe thu video về 200×200 kèm phụ đề lớn, nhớ
   await page.getByTestId('youtube-che-do-nghe').click()
   await expect(page.getByTestId('youtube-che-do-nghe')).toHaveAttribute('aria-pressed', 'true')
   // The pressed rule ties in specificity with the block's generic button hover, so only computed style tells.
-  const nen = (id: string) => page.getByTestId(id).evaluate((el) => getComputedStyle(el).backgroundColor)
+  // The buttons fade their background, so let running transitions end before reading the colour.
+  const nen = (id: string) => page.getByTestId(id).evaluate(async (el) => {
+    await Promise.allSettled(el.getAnimations().map((a) => a.finished))
+    return getComputedStyle(el).backgroundColor
+  })
   await page.mouse.move(0, 0)
   const nenChon = await nen('youtube-che-do-nghe')
   expect(nenChon).not.toBe(await nen('youtube-che-do-xem'))

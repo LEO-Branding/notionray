@@ -13,15 +13,21 @@ Run NotionRay on your own machine with one command: PostgreSQL, the sync/API ser
 
 ## Requirements
 
-Docker Engine with Compose v2. The image build runs the whole frontend build; if it is killed (exit 137), give Docker more memory.
+Docker Engine with Compose v2, on amd64 or arm64. Building from source is optional and runs the whole frontend build; if it is killed (exit 137), give Docker more memory.
 
 ## Start
+
+```bash
+docker compose up -d
+```
+
+This pulls `ghcr.io/leo-branding/notionray-server` and `ghcr.io/leo-branding/notionray-web`. To build them from your checkout instead:
 
 ```bash
 GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build
 ```
 
-Without `GIT_SHA`, `version.json` reports `000000000000`. Open `http://localhost:8080`, then create the first API key (it is printed once):
+Without `GIT_SHA`, `version.json` of a build from source reports `000000000000`. Open `http://localhost:8080`, then create the first API key (it is printed once):
 
 ```bash
 docker compose exec server node server/dist/cli/taoKey.js --user <id> --admin
@@ -41,7 +47,8 @@ Put settings in a `.env` file next to `docker-compose.yml`; Compose reads it aut
 | `NOTIONRAY_LANG` | empty | Language of server messages. |
 | `LLM_API_KEY`, `LLM_PROVIDER`, `LLM_MODEL` | empty | AI features in the editor. |
 | `TELEGRAM_BOT_TOKEN` | empty | Telegram notifications. |
-| `GIT_SHA` | `000000000000` | Version reported by `version.json`. |
+| `NOTIONRAY_VERSION` | `latest` | Image tag to run, for example `0.1.2`. Set it to pin a release. |
+| `GIT_SHA` | `000000000000` | Commit reported by `version.json` when you build from source. |
 
 Other server variables ([`server/.env.example`](../server/.env.example)) go in a `docker-compose.override.yml` under `services.server.environment`. `BIND_HOST` is already `0.0.0.0` inside the image so `web` can reach `server`; leave it.
 
@@ -72,14 +79,14 @@ Do not set it when the web port is open directly to the Internet: visitors could
 
 On Docker Desktop (Windows or macOS) and rootless Docker, a published port does not keep the source address, so all visitors share one rate-limit bucket.
 
-`docker/Caddyfile` is copied into the image and `.env` is read by Compose only when it creates a container, so after editing either run `docker compose up -d --build` again: `docker compose restart` neither rebuilds the image nor re-reads `.env`.
+After editing `.env`, run `docker compose up -d` again: Compose reads it only when it creates a container, so `docker compose restart` ignores the change. `docker/Caddyfile` is copied into the image, so an edited one takes effect only in a build from source: use the build command from [Start](#start), for later upgrades too, because `docker compose pull` brings back the published image without your edit.
 
 ## Data, backup and upgrades
 
 - `docker compose down` keeps your data; `docker compose down -v` deletes the volume.
 - Back up: `docker compose exec -T db pg_dump -U notionray notionray > notionray.sql`
 - Restore into a fresh volume: run `docker compose up -d db` first (before the server creates the schema), then `docker compose exec -T db psql -U notionray notionray < notionray.sql`, then `docker compose up -d`.
-- Upgrade: `git pull`, then repeat the Start command. The schema is created and updated when the server starts.
+- Upgrade: `git pull`, then `docker compose pull && docker compose up -d` (or the build command above if you build from source). With `NOTIONRAY_VERSION` set, change it first. The schema is created and updated when the server starts.
 
 ## Troubleshooting
 
