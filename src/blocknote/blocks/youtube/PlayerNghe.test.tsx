@@ -180,6 +180,19 @@ describe('Player Xem | Nghe', () => {
       // The table highlight follows the same move.
       expect(nhanHang.mock.calls).toEqual([[0]])
     })
+
+    it('an edit that does not move the current row reports nothing on the shared bus', async () => {
+      const { rerender } = await dung({ doan: DOAN })
+      await batLongTieng()
+      ;(PlayerGia.moiNhat as PlayerGia).giay = 1.5
+      await nhip(50)
+      const nhanHang = vi.fn()
+      const bo = onDoanDangPhat(nhanHang)
+      // The editor hands down a new array on every keystroke anywhere on the page.
+      rerender(<Player videoId={VIDEO_ID} dubtrack={DUBTRACK} doan={[...DOAN]} />)
+      bo()
+      expect(nhanHang).not.toHaveBeenCalled()
+    })
   })
 
   it('ten giong tu cacBan', async () => {

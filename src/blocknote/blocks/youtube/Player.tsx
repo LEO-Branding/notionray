@@ -218,7 +218,9 @@ export default function Player({
   const [chipCho, setChipCho] = useState<ChipCho | null>(null)
   /** Live row THIS player is reading. The bus is shared by every player on the page, so it cannot say whose line it is. */
   const [hangDangDoc, setHangDangDoc] = useState<ChiSoHangSong | null>(null)
+  const hangRef = useRef<ChiSoHangSong | null>(null)
   const baoHang = useCallback((i: ChiSoHangSong | null) => {
+    hangRef.current = i
     setHangDangDoc(i)
     baoDoanDangPhat(i)
   }, [])
@@ -723,7 +725,11 @@ export default function Player({
   // The engine reports a segment only on entry, so an edit of the table mid-line would leave the old row number.
   useEffect(() => {
     const seg = segDangDocRef.current
-    if (seg !== null) baoHang(chiSoHangSong(doan, seg))
+    if (seg === null) return
+    const i = chiSoHangSong(doan, seg)
+    // `doan` is a new array on every edit of the page: repeating an unmoved row would take the shared
+    // highlight back from another video playing at the same time.
+    if (i !== hangRef.current) baoHang(i)
   }, [doan, baoHang])
 
   /**
