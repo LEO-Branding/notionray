@@ -1,5 +1,6 @@
 # One build stage feeds both runtime images of docker-compose.yml.
-FROM node:22-bookworm AS build
+# Its output is plain JS, so a multi-platform build runs it once, natively.
+FROM --platform=$BUILDPLATFORM node:22-bookworm AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY server/package.json server/package-lock.json ./server/

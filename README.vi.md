@@ -130,11 +130,11 @@ Mở http://localhost:5173. Trang được lưu trong trình duyệt. Trang côn
 ### Tự host bằng Docker
 
 ```bash
-GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build
+docker compose up -d
 docker compose exec server node server/dist/cli/taoKey.js --user <id> --admin
 ```
 
-Mở http://localhost:8080 và dán key vào mục Đồng bộ (Sync) ở sidebar. Cấu hình, HTTPS và sao lưu: [docs/self-hosting.vi.md](docs/self-hosting.vi.md).
+Lệnh này tải image đã phát hành; thêm `--build` để build từ mã nguồn. Mở http://localhost:8080 và dán key vào mục Đồng bộ (Sync) ở sidebar. Cấu hình, HTTPS và sao lưu: [docs/self-hosting.vi.md](docs/self-hosting.vi.md).
 
 ### Nối một AI agent
 
@@ -186,8 +186,8 @@ Các module tuỳ chọn bật bằng biến môi trường, theo cặp server v
 - [x] Website dự án tại [notionray.com](https://notionray.com)
 - [x] Bản phát hành có tag, bắt đầu từ [v0.1.0](https://github.com/LEO-Branding/notionray/releases/tag/v0.1.0)
 - [x] Vỏ Android và iOS (Capacitor) bọc web app, build được từ mã nguồn
+- [x] Phát hành image container (amd64 và arm64) trên GitHub Container Registry
 - [ ] App Android và iOS trên kho ứng dụng
-- [ ] Phát hành image container
 
 Ý tưởng và báo lỗi xin gửi ở [Issues](https://github.com/LEO-Branding/notionray/issues).
 

@@ -130,11 +130,11 @@ Open http://localhost:5173. Pages are stored in your browser. Public pages (`/p/
 ### Self-host with Docker
 
 ```bash
-GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build
+docker compose up -d
 docker compose exec server node server/dist/cli/taoKey.js --user <id> --admin
 ```
 
-Open http://localhost:8080 and paste the key into the Sync section of the sidebar. Configuration, HTTPS and backups: [docs/self-hosting.md](docs/self-hosting.md).
+This pulls the published images; add `--build` to build from source. Open http://localhost:8080 and paste the key into the Sync section of the sidebar. Configuration, HTTPS and backups: [docs/self-hosting.md](docs/self-hosting.md).
 
 ### Connect an AI agent
 
@@ -186,8 +186,8 @@ Optional modules are switched on with environment variables, in pairs for the se
 - [x] Project website at [notionray.com](https://notionray.com)
 - [x] Tagged releases, starting with [v0.1.0](https://github.com/LEO-Branding/notionray/releases/tag/v0.1.0)
 - [x] Android and iOS shell (Capacitor) around the web app, buildable from source
+- [x] Published container images (amd64 and arm64) on GitHub Container Registry
 - [ ] Android and iOS apps in the app stores
-- [ ] Published container images
 
 Ideas and bug reports are welcome in [Issues](https://github.com/LEO-Branding/notionray/issues).
 

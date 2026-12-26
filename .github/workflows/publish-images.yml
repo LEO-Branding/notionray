@@ -1,0 +1,76 @@
+# Publishes the self-hosting images to GHCR for each release tag.
+# `latest` moves only after the published version passed the compose smoke test.
+name: publish-images
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to publish again, e.g. v0.1.2 (does not move "latest")'
+        required: true
+
+concurrency:
+  group: publish-images
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+  IMAGE_PREFIX: ghcr.io/leo-branding/notionray
+
+jobs:
+  publish:
+    # Downstream copies of this repository share the file but must not publish.
+    if: github.repository == 'LEO-Branding/notionray'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.TAG }}
+      - name: Version must match the tag
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$TAG" ]; then
+            echo "package.json says $version but the tag is $TAG" >&2
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # One builder for both targets, so the second one reuses the shared build stage.
+      - name: Build and push both images
+        run: |
+          for target in server web; do
+            docker buildx build . \
+              --target "$target" \
+              --platform linux/amd64,linux/arm64 \
+              --build-arg "GIT_SHA=$SHA" \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.version=$VERSION" \
+              --label "org.opencontainers.image.revision=$SHA" \
+              --label "org.opencontainers.image.licenses=AGPL-3.0-only" \
+              --tag "$IMAGE_PREFIX-$target:$VERSION" \
+              --push
+          done
+      - name: Smoke test the published images
+        run: NOTIONRAY_VERSION="$VERSION" SMOKE_PULL=1 bash scripts/test/compose-smoke.sh
+      - name: Move latest
+        if: github.event_name == 'push'
+        run: |
+          for target in server web; do
+            docker buildx imagetools create --tag "$IMAGE_PREFIX-$target:latest" "$IMAGE_PREFIX-$target:$VERSION"
+          done

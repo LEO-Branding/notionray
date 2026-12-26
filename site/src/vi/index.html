@@ -139,7 +139,7 @@
 <div class="grid g3">
 <article class="tile step"><span class="num" aria-hidden="true">1</span><h3>Chạy thử trong trình duyệt</h3><p>Mở app.notionray.com. Trang được lưu trong trình duyệt; chỉ đồng bộ và chia sẻ mới cần đăng nhập.</p><a class="btn b1" href="https://app.notionray.com">Mở app</a></article>
 <article class="tile step"><span class="num" aria-hidden="true">2</span><h3>Tự host bằng Docker</h3><p>Chạy hai lệnh:</p>
-<div class="term"><div class="wbar" aria-hidden="true"><i></i><span>terminal</span></div><pre tabindex="0" aria-label="Lệnh Docker"><code>GIT_SHA=$(git rev-parse HEAD) <b>docker compose</b> up -d --build
+<div class="term"><div class="wbar" aria-hidden="true"><i></i><span>terminal</span></div><pre tabindex="0" aria-label="Lệnh Docker"><code><b>docker compose</b> up -d
 <b>docker compose</b> exec server node server/dist/cli/taoKey.js --user &lt;id&gt; --admin</code></pre></div>
 <p>Sau đó mở app trên server của bạn và dán key vào mục Đồng bộ (Sync) ở sidebar.</p>
 <div class="links"><a class="go" href="https://github.com/LEO-Branding/notionray/blob/main/docs/self-hosting.vi.md">Hướng dẫn tự host đầy đủ<svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div><p class="fine">Cấu hình, HTTPS và sao lưu.</p></article>
@@ -161,10 +161,10 @@
 <li><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.5l2.7 2.7L16 9.5"/></svg><span><span class="sr">Đã xong: </span>Website dự án tại notionray.com</span></li>
 <li><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.5l2.7 2.7L16 9.5"/></svg><span><span class="sr">Đã xong: </span>Bản phát hành có tag, bắt đầu từ <a href="https://github.com/LEO-Branding/notionray/releases/tag/v0.1.0">v0.1.0</a></span></li>
 <li><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.5l2.7 2.7L16 9.5"/></svg><span><span class="sr">Đã xong: </span>Vỏ Android và iOS (Capacitor) bọc web app, build được từ mã nguồn</span></li>
+<li><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.5l2.7 2.7L16 9.5"/></svg><span><span class="sr">Đã xong: </span>Phát hành image container (amd64 và arm64)</span></li>
 </ul></div>
 <div class="nx"><h3>Tiếp theo</h3><ul>
 <li><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" stroke-dasharray="3 3"/></svg><span><span class="sr">Dự kiến: </span>App Android và iOS trên kho ứng dụng</span></li>
-<li><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" stroke-dasharray="3 3"/></svg><span><span class="sr">Dự kiến: </span>Phát hành image container</span></li>
 </ul></div>
 </div>
 <p class="after">Ý tưởng và báo lỗi xin gửi ở <a href="https://github.com/LEO-Branding/notionray/issues">Issues</a>.</p>
